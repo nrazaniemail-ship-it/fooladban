@@ -29,6 +29,25 @@ test('admin source write remains protected',async()=>{
  assert.equal(accepted.status,201);
  assert.ok(DB.calls.some(x=>x.sql.includes('ON CONFLICT(id)')));
 });
+test('the same upstream URL can be registered for separate product keys',async()=>{
+ const calls=[];
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async run(){calls.push({sql,args:this.args});return{success:true}},async all(){return{results:[]}},async first(){return null}}}};
+ const env={DB,APP_ORIGIN:'https://nrazaniemail-ship-it.github.io',ALLOWED_HOSTS:'prices.example.com',API_TOKEN:'secret'};
+ for(const source of [
+  {id:'flat-source',product_key:'hot-rolled-black-flat',product_name:'ورق گرم سیاه تخت',url:'https://prices.example.com/sheets',source_kind:'factory'},
+  {id:'coil-source',product_key:'hot-rolled-black-coil',product_name:'ورق گرم سیاه کلاف',url:'https://prices.example.com/sheets',source_kind:'factory'}
+ ]){
+  const res=await worker.default.fetch(new Request('https://api.example.workers.dev/sources',{method:'POST',headers:{authorization:'Bearer secret','content-type':'application/json'},body:JSON.stringify(source)}),env);
+  assert.equal(res.status,201);
+ }
+ const inserts=calls.filter(x=>x.sql.includes('INSERT INTO sources'));
+ assert.equal(inserts.length,2);
+ assert.deepEqual(inserts.map(x=>[x.args[0],x.args[1],x.args[6]]),[
+  ['flat-source','hot-rolled-black-flat','https://prices.example.com/sheets'],
+  ['coil-source','hot-rolled-black-coil','https://prices.example.com/sheets']
+ ]);
+});
+
 test('public history requires a product key',async()=>{
  const env={DB:dbMock()};
  const res=await worker.default.fetch(new Request('https://api.example.workers.dev/public/observations'),env);
