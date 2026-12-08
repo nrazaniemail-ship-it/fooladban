@@ -1,4 +1,5 @@
 name: Deploy Fooladban to GitHub Pages
+# Pages was enabled in repository settings; trigger a fresh deployment.
 on:
   push:
     branches: [main]
