@@ -43,6 +43,31 @@ jobs:
           echo "$response"
           printf '%s' "$response" | grep -q '"hot-rolled-black-flat"'
           printf '%s' "$response" | grep -q '"hot-rolled-black-coil"'
+      - name: Inspect live Pivan sheet row structure
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import html, re, urllib.request
+          url = "https://pivan.co/product-category/sheet/st37-sheet/st37-size-2mm/"
+          req = urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36","Accept":"text/html"})
+          try:
+              page = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", "replace")
+              print("Pivan HTML bytes:", len(page))
+              rows = re.findall(r"<tr\\b[^>]*>[\\s\\S]*?</tr>", page, re.I)
+              hits = 0
+              for row in rows:
+                  plain = html.unescape(re.sub(r"<[^>]+>", " ", row))
+                  plain = re.sub(r"\\s+", " ", plain).strip()
+                  if "ورق سیاه" in plain and ("رول" in plain or "برش خورده" in plain):
+                      print("ROW TEXT:", plain[:700])
+                      print("ROW HTML:", row[:1800])
+                      hits += 1
+                      if hits >= 4:
+                          break
+              print("Matching Pivan rows:", hits)
+          except Exception as error:
+              print("Pivan raw-page inspection unavailable:", type(error).__name__, str(error)[:240])
+          PY
       - run: npm install --no-save playwright@latest
       - run: npx playwright install chromium
       - run: python3 -m http.server 4173 >/tmp/fooladban-http.log 2>&1 & sleep 2; node tests/browser.smoke.cjs && node tests/ime.smoke.cjs && node tests/spread.smoke.cjs
