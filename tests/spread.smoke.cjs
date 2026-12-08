@@ -15,5 +15,5 @@ await p.waitForFunction(()=>document.querySelector('#fbSpread .sp-above'),null,{
 let n=await p.evaluate(()=>JSON.parse(localStorage.getItem('fooladban.spread.v1')).alerts.length);assert.equal(n,1);
 await p.evaluate(()=>window.dispatchEvent(new CustomEvent('fooladban:product-updated')));await p.waitForTimeout(800);
 n=await p.evaluate(()=>JSON.parse(localStorage.getItem('fooladban.spread.v1')).alerts.length);assert.equal(n,1,'no repeated alert');
-await p.evaluate(()=>document.querySelector('#fbSpread').scrollIntoView());await p.screenshot({path:'/home/claude/spread-card.png'});
+await p.evaluate(()=>document.querySelector('#fbSpread').scrollIntoView());
 console.log('ok errors',errs);assert.equal(errs.length,0);await b.close()})().catch(e=>{console.error(e);process.exit(1)});
