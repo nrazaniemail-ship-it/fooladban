@@ -48,10 +48,11 @@ jobs:
         run: |
           python3 - <<'PY'
           import html, re, urllib.request
-          url = "https://pivan.co/product-category/sheet/st37-sheet/st37-size-2mm/"
+          url = "https://pivan.co/product-category/sheet/st37-sheet/"
           req = urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36","Accept":"text/html"})
           try:
               page = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", "replace")
+              open("/tmp/pivan.html", "w", encoding="utf-8").write(page)
               print("Pivan HTML bytes:", len(page))
               rows = re.findall(r"<tr[^>]*>.*?</tr>", page, re.I | re.S)
               hits = 0
@@ -73,6 +74,30 @@ jobs:
           except Exception as error:
               print("Pivan raw-page inspection unavailable:", type(error).__name__, str(error)[:240])
           PY
+      - name: Test Pivan parser against live HTML
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'JS'
+          import { readFile } from 'node:fs/promises';
+          import { extractPivanTablePrice } from './workers/source-adapters.js';
+          const html = await readFile('/tmp/pivan.html', 'utf8');
+          const flat = extractPivanTablePrice(html, {
+            product_key: 'hot-rolled-black-flat',
+            specification: 'ST37 · ۲×۱۰۰۰×۲۰۰۰ · فولاد مبارکه',
+            url: 'https://pivan.co/product-category/sheet/st37-sheet/',
+            delivery: 'انبار تهران',
+            tax_basis: 'ex_vat'
+          });
+          const coil = extractPivanTablePrice(html, {
+            product_key: 'hot-rolled-black-coil',
+            specification: 'ST37 · ۲×۱۰۰۰ · فولاد مبارکه',
+            url: 'https://pivan.co/product-category/sheet/st37-sheet/',
+            delivery: 'اصفهان',
+            tax_basis: 'ex_vat'
+          });
+          console.log(JSON.stringify({flat_matched: flat !== null, coil_matched: coil !== null}));
+          if (flat === null || coil === null) process.exitCode = 1;
+          JS
       - run: npm install --no-save playwright@latest
       - run: npx playwright install chromium
       - run: python3 -m http.server 4173 >/tmp/fooladban-http.log 2>&1 & sleep 2; node tests/browser.smoke.cjs && node tests/ime.smoke.cjs && node tests/spread.smoke.cjs

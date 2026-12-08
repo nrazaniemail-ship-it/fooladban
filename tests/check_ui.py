@@ -22,5 +22,6 @@ for key, label in (
 ):
     assert key in catalog and label in catalog, f"Missing catalog entry: {key}"
 assert "محصول" not in html and "محصول" not in catalog, "Legacy product terminology remains in the Persian UI"
+assert "sharedPivanPage" in html and "p.productGrade,p.productSize,p.productManufacturer" in html, "Pivan shared-page specification matching is not wired"
 assert "'hot-rolled-black-flat':" in catalog and "'hot-rolled-black-coil':" in catalog, "Flat and coil variants need separate specification maps"
 print("PWA inline JavaScript syntax and independent steel-sheet catalog checks passed")
