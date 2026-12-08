@@ -52,3 +52,18 @@ test('authenticated immediate check fetches, normalizes and appends a price obse
   assert.ok(calls.some(x=>x.sql.includes('INSERT INTO observations')));
  }finally{global.fetch=oldFetch}
 });
+
+test('D1 diagnostic endpoint verifies authenticated write, read and cleanup',async()=>{
+ const rows=new Map(),calls=[];
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async run(){calls.push(sql);if(sql.startsWith('INSERT INTO d1_diagnostics'))rows.set(this.args[0],{nonce:this.args[1],checked_at:this.args[2]});if(sql.startsWith('DELETE FROM d1_diagnostics'))rows.delete(this.args[0]);return{success:true}},async first(){calls.push(sql);return rows.get(this.args[0])||null},async all(){return{results:[]}}}}};
+ const env={DB,API_TOKEN:'secret',APP_ORIGIN:'https://nrazaniemail-ship-it.github.io'};
+ const denied=await worker.default.fetch(new Request('https://api.example.workers.dev/admin/diagnostics/d1',{method:'POST'}),{...env,API_TOKEN:'secret'});
+ assert.equal(denied.status,401);
+ const res=await worker.default.fetch(new Request('https://api.example.workers.dev/admin/diagnostics/d1',{method:'POST',headers:{authorization:'Bearer secret'}}),env);
+ const body=await res.json();
+ assert.equal(res.status,200);
+ assert.deepEqual({ok:body.ok,read:body.read,write:body.write,cleanup:body.cleanup},{ok:true,read:true,write:true,cleanup:true});
+ assert.equal(rows.size,0);
+ assert.ok(calls.some(x=>x.startsWith('INSERT INTO d1_diagnostics')));
+ assert.ok(calls.some(x=>x.startsWith('SELECT nonce')));
+});

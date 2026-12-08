@@ -57,3 +57,14 @@ jobs:
             value="$(printenv "$name" || true)"
             if [ -n "$value" ]; then printf '%s' "$value" | npx --yes wrangler@4 secret put "$name" --config workers/wrangler.toml; fi
           done
+      - name: Verify live D1 write, read and cleanup
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
+        run: |
+          test -n "$API_TOKEN" || (echo "Missing FOOLADB_API_TOKEN secret" && exit 1)
+          response="$(curl --retry 8 --retry-delay 5 --retry-all-errors --fail --silent --show-error -X POST "$API_URL/admin/diagnostics/d1" -H "Authorization: Bearer $API_TOKEN")"
+          echo "$response"
+          printf '%s' "$response" | grep -q '"write":true'
+          printf '%s' "$response" | grep -q '"read":true'
+          printf '%s' "$response" | grep -q '"cleanup":true'

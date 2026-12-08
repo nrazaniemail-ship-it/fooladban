@@ -133,6 +133,22 @@ export default {
   if (!env.DB) return json({ error:'D1 binding DB is not configured' }, 503, cors);
   const authorized = !!env.API_TOKEN && await safeEqual(request.headers.get('authorization') || '', 'Bearer ' + env.API_TOKEN);
   try {
+   if (u.pathname === '/admin/diagnostics/d1' && request.method === 'POST') {
+    if (!authorized) return json({ error:'unauthorized' },401,cors);
+    const id=crypto.randomUUID(), nonce=crypto.randomUUID(), checkedAt=now();
+    try {
+     await env.DB.prepare('INSERT INTO d1_diagnostics(id,nonce,checked_at) VALUES(?,?,?)').bind(id,nonce,checkedAt).run();
+     const row=await env.DB.prepare('SELECT nonce,checked_at FROM d1_diagnostics WHERE id=?').bind(id).first();
+     if (!row || row.nonce!==nonce || Number(row.checked_at)!==checkedAt) throw Error('d1_roundtrip_mismatch');
+     await env.DB.prepare('DELETE FROM d1_diagnostics WHERE id=?').bind(id).run();
+     const remaining=await env.DB.prepare('SELECT id FROM d1_diagnostics WHERE id=?').bind(id).first();
+     if (remaining) throw Error('d1_cleanup_failed');
+     return json({ok:true,read:true,write:true,cleanup:true,checked_at:checkedAt},200,cors);
+    } catch (error) {
+     try { await env.DB.prepare('DELETE FROM d1_diagnostics WHERE id=?').bind(id).run(); } catch {}
+     return json({ok:false,error:'d1_roundtrip_failed'},500,cors);
+    }
+   }
    if (u.pathname === '/public/market' && request.method === 'GET') {
     const r = await env.DB.prepare(`SELECT o.id,o.source_id,o.product_key,o.source_kind,o.raw_price,o.currency,o.measure_unit,o.irr_per_kg,o.observed_at,o.recorded_at,s.product_name,s.specification,s.market,s.delivery,s.tax_basis,s.enabled,s.last_attempt_at,s.last_success_at,s.last_error,s.consecutive_failures
      FROM observations o JOIN sources s ON s.id=o.source_id
