@@ -53,7 +53,7 @@ jobs:
           try:
               page = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", "replace")
               print("Pivan HTML bytes:", len(page))
-              rows = re.findall(r"<tr\b[^>]*>[\s\S]*?</tr>", page, re.I)
+              rows = re.findall(r"<tr[^>]*>.*?</tr>", page, re.I | re.S)
               hits = 0
               for row in rows:
                   plain = html.unescape(re.sub(r"<[^>]+>", " ", row))
@@ -65,6 +65,11 @@ jobs:
                       if hits >= 4:
                           break
               print("Matching Pivan rows:", hits)
+              if not hits:
+                  for term in ("ورق سیاه - 2", "رول عرض 100", "200x100"):
+                      pos = page.find(term)
+                      if pos >= 0:
+                          print("RAW CONTEXT", term, page[max(0,pos-160):pos+900])
           except Exception as error:
               print("Pivan raw-page inspection unavailable:", type(error).__name__, str(error)[:240])
           PY
