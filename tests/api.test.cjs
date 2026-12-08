@@ -137,3 +137,11 @@ test('Pivan checks write the matched flat and coil prices under distinct D1 prod
   ]);
  }finally{global.fetch=oldFetch}
 });
+
+test('CORS allows the GitHub Pages origin without a repository path',async()=>{
+ const DB={prepare(){return{async all(){return{results:[]}}}}};
+ const origin='https://nrazaniemail-ship-it.github.io';
+ const response=await worker.default.fetch(new Request('https://api.example.workers.dev/public/sources',{headers:{origin}}),{DB,APP_ORIGIN:origin,API_TOKEN:'secret'});
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('access-control-allow-origin'),origin);
+});
