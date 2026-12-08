@@ -2,9 +2,9 @@ name: Fooladban tests
 on:
   push:
     branches: [main]
-    paths: ['core/**','workers/**','tests/**','package.json','index.html','sw.js','README.md','docs/**','.github/workflows/test.yml','.github/workflows/pages.yml','.github/workflows/android.yml']
+    paths: ['core/**','workers/**','tests/**','package.json','index.html','sw.js','icons/**','README.md','docs/**','.github/workflows/test.yml','.github/workflows/pages.yml','.github/workflows/android.yml']
   pull_request:
-    paths: ['core/**','workers/**','tests/**','package.json','index.html','sw.js']
+    paths: ['core/**','workers/**','tests/**','package.json','index.html','sw.js','app/**','.github/workflows/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --check workers/source-adapters.js && node --check workers/steel-api.js && node --check workers/price-proxy.js && node --check sw.js && node --check core/market-config.js && node --check core/app-shell.js && node --check core/freight.js
+      - run: node --check workers/source-adapters.js && node --check workers/steel-api.js && node --check workers/price-proxy.js && node --check sw.js && node --check core/market-config.js && node --check core/app-shell.js && node --check core/freight.js && node --check core/trader-toolkit.js
       - name: Validate Cloudflare Worker bundle
         run: |
           sed -i 's/REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID/00000000-0000-4000-8000-000000000001/' workers/wrangler.toml
@@ -26,6 +26,7 @@ jobs:
       - run: npm test
       - run: python3 tests/schema_test.py
       - run: python3 tests/check_ui.py
+      - run: python3 -I bridge/test_bridge.py
       - run: npm install --no-save playwright@latest
       - run: npx playwright install chromium
-      - run: python3 -m http.server 4173 >/tmp/fooladban-http.log 2>&1 & sleep 2; node tests/browser.smoke.cjs
+      - run: python3 -m http.server 4173 >/tmp/fooladban-http.log 2>&1 & sleep 2; node tests/browser.smoke.cjs && node tests/ime.smoke.cjs && node tests/spread.smoke.cjs
