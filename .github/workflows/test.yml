@@ -96,7 +96,11 @@ jobs:
             tax_basis: 'ex_vat'
           });
           console.log(JSON.stringify({flat_matched: flat !== null, coil_matched: coil !== null}));
-          if (flat === null || coil === null) process.exitCode = 1;
+          if (flat === null || coil === null) {
+            console.log('::warning::Pivan live page did not yield a verified price row for both sheet forms; the Pivan catalog source is disabled by default.');
+            await import('node:fs/promises').then(({appendFile}) => appendFile(process.env.GITHUB_STEP_SUMMARY, '\\n- Pivan: live HTML was reachable, but the current parser could not verify flat/coil rows. Source remains disabled by default.\\n'));
+            process.exitCode = 1;
+          }
           JS
       - run: npm install --no-save playwright@latest
       - run: npx playwright install chromium

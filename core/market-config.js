@@ -14,7 +14,7 @@ const defaults=[
  {id:'ime',name:'بورس کالای ایران (IME)',market:'iran',url:'https://www.ime.co.ir/',enabled:true,priority:1,type:'منبع رسمی · قیمت پایه و معاملات عمده'},
  {id:'ahanonline',name:'آهن آنلاین',market:'iran',url:'https://ahanonline.com/',enabled:true,priority:2,type:'مرجع خصوصی بازار · فروشنده'},
  {id:'markazeahan',name:'مرکز آهن',market:'iran',url:'https://markazeahan.com/',enabled:true,priority:3,type:'مرجع خصوصی بازار · فروشنده'},
- {id:'pivan',name:'پیوان',market:'iran',url:'https://pivan.co/product-category/sheet/st37-sheet/',enabled:true,priority:4,type:'مرجع خصوصی بازار · فروشنده · تطبیق ردیف بر اساس مشخصات'},
+ {id:'pivan',name:'پیوان',market:'iran',url:'https://pivan.co/product-category/sheet/st37-sheet/',enabled:false,priority:4,type:'فعلاً غیرفعال · ساختار زنده صفحه با استخراج‌کننده قیمت تطبیق ندارد'},
  {id:'iromart',name:'آیرومارت',market:'iran',url:'https://iromart.com/',enabled:true,priority:5,type:'مرجع خصوصی بازار · فروشنده'},
  {id:'ahanprice',name:'آهن پرایس',market:'iran',url:'https://ahanprice.com/',enabled:true,priority:6,type:'مرجع خصوصی بازار · جدول قیمت روز'},
  {id:'tradingeconomics',name:'Trading Economics',market:'global',url:'https://fa.tradingeconomics.com/',enabled:true,priority:1,type:'مرجع قیمت جهانی'}
@@ -25,11 +25,19 @@ try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}');if(!cfg||typeof cfg!=='objec
 if(Array.isArray(cfg.sources))cfg.sources=cfg.sources.filter(x=>x&&typeof x==='object');
 const storedSources=Array.isArray(cfg.sources)?cfg.sources:[];
 let migratedSources=[...storedSources];
-if((Number(cfg.sourceCatalogVersion)||0)<3){
+if((Number(cfg.sourceCatalogVersion)||0)<4){
  const officialIds=new Set(defaults.map(x=>x.id));
  migratedSources=migratedSources.filter(x=>officialIds.has(x.id)||String(x.id||'').startsWith('custom-'));
- for(const item of defaults){const existing=migratedSources.find(x=>x.id===item.id);if(!existing)migratedSources.push({...item});else Object.assign(existing,item)}
- cfg.sourceCatalogVersion=3;
+ for(const item of defaults){
+  const existing=migratedSources.find(x=>x.id===item.id);
+  if(!existing)migratedSources.push({...item});
+  else if(item.id==='pivan'){
+   // Keep the user's URL/specification settings, but prevent an unverified parser from writing bad prices.
+   existing.enabled=false;
+   existing.type=item.type;
+  }
+ }
+ cfg.sourceCatalogVersion=4;
 }
 cfg={...cfg,selected:Array.isArray(cfg.selected)?cfg.selected:[],order:Array.isArray(cfg.order)?cfg.order:[],sources:migratedSources};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(cfg));
