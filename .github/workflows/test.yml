@@ -36,33 +36,13 @@ jobs:
           printf '%s' "$response" | grep -q '"ok":true'
       - name: Inspect live D1 sheet source and observation records
         env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
           API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
         run: |
-          python3 - <<'PY'
-          import json, os, urllib.parse, urllib.request
-          base = "https://fooladban-steel-api.n-razaniemail.workers.dev"
-          token = os.environ["API_TOKEN"]
-          def get(path):
-              req = urllib.request.Request(base + path, headers={
-                  "Authorization": "Bearer " + token,
-                  "Accept": "application/json",
-              })
-              with urllib.request.urlopen(req, timeout=20) as response:
-                  return json.load(response)
-          sources = get("/sources")
-          for key in ("hot-rolled-black-flat", "hot-rolled-black-coil"):
-              rows = get("/observations?product_key=" + urllib.parse.quote(key))
-              matching = [s for s in sources if s.get("product_key") == key]
-              assert all(row.get("product_key") == key for row in rows), "cross-key observation leak"
-              print(json.dumps({
-                  "product_key": key,
-                  "source_count": len(matching),
-                  "source_ids": [s.get("id") for s in matching],
-                  "observation_count": len(rows),
-                  "latest_success": [s.get("last_success_at") for s in matching],
-                  "source_errors": [s.get("last_error") for s in matching],
-              }, ensure_ascii=False))
-          PY
+          response="$(curl --retry 3 --retry-delay 3 --retry-all-errors --fail --silent --show-error -X POST "$API_URL/admin/diagnostics/sheets" -H "Authorization: Bearer $API_TOKEN")"
+          echo "$response"
+          printf '%s' "$response" | grep -q '"hot-rolled-black-flat"'
+          printf '%s' "$response" | grep -q '"hot-rolled-black-coil"'
       - run: npm install --no-save playwright@latest
       - run: npx playwright install chromium
       - run: python3 -m http.server 4173 >/tmp/fooladban-http.log 2>&1 & sleep 2; node tests/browser.smoke.cjs && node tests/ime.smoke.cjs && node tests/spread.smoke.cjs

@@ -149,6 +149,20 @@ export default {
      return json({ok:false,error:'d1_roundtrip_failed'},500,cors);
     }
    }
+   if (u.pathname === '/admin/diagnostics/sheets' && request.method === 'POST') {
+    if (!authorized) return json({error:'unauthorized'},401,cors);
+    const keys=['hot-rolled-black-flat','hot-rolled-black-coil'];
+    const [sourceRows,observationRows]=await Promise.all([
+     env.DB.prepare('SELECT id,product_key,last_success_at,last_error,consecutive_failures FROM sources WHERE product_key IN (?,?) ORDER BY product_key').bind(...keys).all(),
+     env.DB.prepare('SELECT product_key,COUNT(*) AS observation_count,MAX(observed_at) AS latest_observed_at FROM observations WHERE product_key IN (?,?) GROUP BY product_key').bind(...keys).all()
+    ]);
+    const products=keys.map(key=>{
+     const matched=(sourceRows.results||[]).filter(row=>row.product_key===key);
+     const history=(observationRows.results||[]).find(row=>row.product_key===key);
+     return {product_key:key,source_count:matched.length,sources:matched,observation_count:Number(history?.observation_count||0),latest_observed_at:history?.latest_observed_at||null};
+    });
+    return json({ok:true,products},200,cors);
+   }
    if (u.pathname === '/public/market' && request.method === 'GET') {
     const r = await env.DB.prepare(`SELECT o.id,o.source_id,o.product_key,o.source_kind,o.raw_price,o.currency,o.measure_unit,o.irr_per_kg,o.observed_at,o.recorded_at,s.product_name,s.specification,s.market,s.delivery,s.tax_basis,s.enabled,s.last_attempt_at,s.last_success_at,s.last_error,s.consecutive_failures
      FROM observations o JOIN sources s ON s.id=o.source_id

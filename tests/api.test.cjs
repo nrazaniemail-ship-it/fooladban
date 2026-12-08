@@ -67,3 +67,25 @@ test('D1 diagnostic endpoint verifies authenticated write, read and cleanup',asy
  assert.ok(calls.some(x=>x.startsWith('INSERT INTO d1_diagnostics')));
  assert.ok(calls.some(x=>x.startsWith('SELECT nonce')));
 });
+
+test('sheet D1 diagnostic reports independent source and observation buckets',async()=>{
+ const DB={prepare(sql){return{bind(...args){this.args=args;return this},async all(){
+  if(sql.includes('FROM sources WHERE product_key'))return{results:[
+   {id:'flat-source',product_key:'hot-rolled-black-flat',last_success_at:100,last_error:null,consecutive_failures:0},
+   {id:'coil-source',product_key:'hot-rolled-black-coil',last_success_at:200,last_error:null,consecutive_failures:0}
+  ]};
+  if(sql.includes('FROM observations WHERE product_key'))return{results:[
+   {product_key:'hot-rolled-black-flat',observation_count:2,latest_observed_at:150},
+   {product_key:'hot-rolled-black-coil',observation_count:1,latest_observed_at:250}
+  ]};
+  return{results:[]};
+ }}}};
+ const env={DB,API_TOKEN:'secret'};
+ const res=await worker.default.fetch(new Request('https://api.example.workers.dev/admin/diagnostics/sheets',{method:'POST',headers:{authorization:'Bearer secret'}}),env);
+ const body=await res.json();
+ assert.equal(res.status,200);
+ assert.equal(body.ok,true);
+ assert.deepEqual(body.products.map(x=>[x.product_key,x.source_count,x.observation_count]),[
+  ['hot-rolled-black-flat',1,2],['hot-rolled-black-coil',1,1]
+ ]);
+});
