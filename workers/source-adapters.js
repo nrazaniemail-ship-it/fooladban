@@ -1,6 +1,6 @@
 const TE_SLUGS = Object.freeze({
   steel: 'steel', 'billet-bloom': 'steel', rebar: 'steel',
-  'hot-rolled': 'hrc-steel', 'cold-rolled': 'hrc-steel',
+  'hot-rolled': 'hrc-steel', 'hot-rolled-black-flat': 'hrc-steel', 'hot-rolled-black-coil': 'hrc-steel', 'black-sheet': 'hrc-steel', 'cold-rolled': 'hrc-steel',
   'iron-ore-lump': 'iron-ore', 'iron-ore-fines': 'iron-ore',
   'iron-concentrate': 'iron-ore', pellet: 'iron-ore',
   'sponge-iron': 'steel', hbi: 'steel', 'scrap-steel': 'scrap-steel'

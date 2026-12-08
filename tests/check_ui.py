@@ -14,4 +14,13 @@ if not source.strip():
 with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as f:
     f.write(source); f.flush()
     subprocess.run(["node", "--check", f.name], check=True)
-print("PWA inline JavaScript syntax check passed")
+catalog = Path("core/market-config.js").read_text(encoding="utf-8")
+for key, label in (
+    ("hot-rolled-black-flat", "ورق گرم (سیاه)-تخت"),
+    ("hot-rolled-black-coil", "ورق گرم (سیاه)-کلاف"),
+    ("black-sheet", "ورق سیاه"),
+):
+    assert key in catalog and label in catalog, f"Missing catalog entry: {key}"
+assert "محصول" not in html and "محصول" not in catalog, "Legacy product terminology remains in the Persian UI"
+assert "'hot-rolled-black-flat':" in catalog and "'hot-rolled-black-coil':" in catalog, "Flat and coil variants need separate specification maps"
+print("PWA inline JavaScript syntax and independent steel-sheet catalog checks passed")
