@@ -1,5 +1,6 @@
 name: Import verified FooladBan source archive
 
+# Triggered on this workflow file to import the SHA-256-verified release asset.
 on:
   workflow_dispatch:
   push:
