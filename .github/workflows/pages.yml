@@ -24,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Assemble web-only release bundle
         run: |
           mkdir -p dist/core dist/icons
