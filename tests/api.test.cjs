@@ -89,3 +89,27 @@ test('sheet D1 diagnostic reports independent source and observation buckets',as
   ['hot-rolled-black-flat',1,2],['hot-rolled-black-coil',1,1]
  ]);
 });
+
+test('flat-sheet and coil price checks keep separate product keys and observations',async()=>{
+ const sources={
+  flat:{id:'flat-src',product_key:'hot-rolled-black-flat',product_name:'ورق گرم (سیاه)-تخت',specification:'۲×۱۰۰۰×۲۰۰۰ · ST37 · فولاد مبارکه',url:'https://prices.example.com/flat',source_kind:'factory',parser_mode:'regex',regex:'price: ([0-9]+)',currency:'IRT',measure_unit:'kg',enabled:1},
+  coil:{id:'coil-src',product_key:'hot-rolled-black-coil',product_name:'ورق گرم (سیاه)-کلاف',specification:'۲×۱۰۰۰ · ST37 · فولاد مبارکه',url:'https://prices.example.com/coil',source_kind:'factory',parser_mode:'regex',regex:'price: ([0-9]+)',currency:'IRT',measure_unit:'kg',enabled:1}
+ };
+ const inserts=[];
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async first(){
+  if(sql.includes('SELECT * FROM sources'))return sources[this.args[0]==='flat-src'?'flat':'coil'];
+  return null;
+ },async run(){if(sql.includes('INSERT INTO observations'))inserts.push({sql,args:this.args});return{success:true}},async all(){return{results:[]}}}}};
+ const oldFetch=global.fetch;
+ global.fetch=async url=>new Response(String(url).includes('/flat')?'price: 111':'price: 222',{status:200,headers:{'content-type':'text/plain'}});
+ try{
+  const env={DB,APP_ORIGIN:'https://nrazaniemail-ship-it.github.io',ALLOWED_HOSTS:'prices.example.com',API_TOKEN:'secret'};
+  for(const id of ['flat-src','coil-src']){
+   const res=await worker.default.fetch(new Request('https://api.example.workers.dev/sources/'+id+'/check',{method:'POST',headers:{authorization:'Bearer secret'}}),env);
+   assert.equal(res.status,200);
+  }
+  assert.deepEqual(inserts.map(x=>[x.args[2],x.args[4]]),[
+   ['hot-rolled-black-flat',111],['hot-rolled-black-coil',222]
+  ]);
+ }finally{global.fetch=oldFetch}
+});
