@@ -27,6 +27,13 @@ jobs:
       - run: python3 tests/schema_test.py
       - run: python3 tests/check_ui.py
       - run: python3 -I bridge/test_bridge.py
+      - name: Verify live FooladBan API health
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+        run: |
+          response="$(curl --fail --silent --show-error "$API_URL/health")"
+          echo "$response"
+          printf '%s' "$response" | grep -q '"ok":true'
       - run: npm install --no-save playwright@latest
       - run: npx playwright install chromium
       - run: python3 -m http.server 4173 >/tmp/fooladban-http.log 2>&1 & sleep 2; node tests/browser.smoke.cjs && node tests/ime.smoke.cjs && node tests/spread.smoke.cjs
