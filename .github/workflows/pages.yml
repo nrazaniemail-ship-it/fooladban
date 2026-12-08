@@ -1,5 +1,4 @@
 name: Deploy Fooladban to GitHub Pages
-# Redeploy the current main branch after API client timeout diagnostics update.
 on:
   push:
     branches: [main]
@@ -7,10 +6,9 @@ on:
       - 'index.html'
       - 'manifest.webmanifest'
       - 'icon.svg'
+      - 'icons/**'
       - 'sw.js'
       - 'core/**'
-      - 'tests/live-deployed.smoke.cjs'
-      - '.github/workflows/live-deployed.yml'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -28,9 +26,10 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Assemble web-only release bundle
         run: |
-          mkdir -p dist/core
+          mkdir -p dist/core dist/icons
           cp index.html manifest.webmanifest icon.svg sw.js dist/
           cp core/*.js dist/core/
+          cp icons/*.png dist/icons/
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
