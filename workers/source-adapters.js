@@ -109,7 +109,7 @@ export function extractPivanTablePrice(body,source){
    const expected=[width,length].sort((a,b)=>a-b),actual=rowNumbers.slice(0,2).sort((a,b)=>a-b);
    if(expected[0]!==actual[0]||expected[1]!==actual[1])continue;
   }
-  const priceMatch=cells[6].match(new RegExp('<span[^>]*class=["\\'][^"\\']*\\b'+taxClass+'\\b[^"\\']*["\\'][^>]*>([\\s\\S]*?)<\\/span>','i'));
+  const priceMatch=cells[6].match(new RegExp('<span[^>]*class="[^"]*\\b'+taxClass+'\\b[^"]*"[^>]*>([\\s\\S]*?)<\\/span>','i'));
   const price=numericPrice(priceMatch?pivanText(priceMatch[1]):'');
   if(price)matches.push(price);
  }
