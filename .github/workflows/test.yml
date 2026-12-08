@@ -39,11 +39,20 @@ jobs:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
         run: |
           python3 - <<'PY'
-          import json, urllib.parse, urllib.request
+          import json, urllib.parse, urllib.request, urllib.error
           base = "https://fooladban-steel-api.n-razaniemail.workers.dev"
           def get(path):
-              with urllib.request.urlopen(base + path, timeout=20) as response:
-                  return json.load(response)
+              req = urllib.request.Request(base + path, headers={
+                  "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+                  "Origin": "https://nrazaniemail-ship-it.github.io",
+                  "Accept": "application/json",
+              })
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as error:
+                  print("API diagnostic HTTP", error.code, error.read().decode("utf-8", "replace")[:500])
+                  raise
           sources = get("/public/sources")
           for key in ("hot-rolled-black-flat", "hot-rolled-black-coil"):
               rows = get("/public/observations?product_key=" + urllib.parse.quote(key))
