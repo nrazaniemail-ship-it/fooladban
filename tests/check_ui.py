@@ -27,5 +27,7 @@ adapters = Path("workers/source-adapters.js").read_text(encoding="utf-8")
 for key in ("hot-rolled-black-flat", "hot-rolled-black-coil"):
     assert key in adapters, f"Pivan adapter does not distinguish {key}"
 assert "source.specification" in adapters and "wantedForm" in adapters, "Pivan specification matching is not wired"
+assert "const localSources=state.products.filter(p=>p.url&&p.productKey&&p.sourceKind)" in html, "API connection must synchronize locally configured sources to D1"
+assert "sheetTargets.map(p=>check(p))" in html, "API connection must independently check flat and coil sheet sources"
 assert "'hot-rolled-black-flat':" in catalog and "'hot-rolled-black-coil':" in catalog, "Flat and coil variants need separate specification maps"
 print("PWA inline JavaScript syntax and independent steel-sheet catalog checks passed")
