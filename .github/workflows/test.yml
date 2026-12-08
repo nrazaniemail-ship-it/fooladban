@@ -53,11 +53,11 @@ jobs:
           try:
               page = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", "replace")
               print("Pivan HTML bytes:", len(page))
-              rows = re.findall(r"<tr\\b[^>]*>[\\s\\S]*?</tr>", page, re.I)
+              rows = re.findall(r"<tr\b[^>]*>[\s\S]*?</tr>", page, re.I)
               hits = 0
               for row in rows:
                   plain = html.unescape(re.sub(r"<[^>]+>", " ", row))
-                  plain = re.sub(r"\\s+", " ", plain).strip()
+                  plain = re.sub(r"\s+", " ", plain).strip()
                   if "ورق سیاه" in plain and ("رول" in plain or "برش خورده" in plain):
                       print("ROW TEXT:", plain[:700])
                       print("ROW HTML:", row[:1800])
