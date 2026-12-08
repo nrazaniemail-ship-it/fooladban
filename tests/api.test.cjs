@@ -113,3 +113,27 @@ test('flat-sheet and coil price checks keep separate product keys and observatio
   ]);
  }finally{global.fetch=oldFetch}
 });
+
+test('Pivan checks write the matched flat and coil prices under distinct D1 product keys',async()=>{
+ const html='<table><tr><td>ورق سیاه - 2 - فولاد مبارکه - 200x100</td><td>۱۰۰<small>x</small>۲۰۰</td><td>فولاد مبارکه اصفهان</td><td>برش خورده</td><td>انبار تهران</td><td>کیلوگرم</td><td><span class="in-tax">۱۹۶,۴۴۰</span><span class="ex-tax">۱۷۸,۶۰۰</span></td></tr><tr><td>ورق سیاه - 2 - فولاد مبارکه - رول عرض 100</td><td>۱۰۰</td><td>فولاد مبارکه اصفهان</td><td>رول</td><td>اصفهان</td><td>کیلوگرم</td><td><span class="in-tax">۱۹۳,۴۴۰</span><span class="ex-tax">۱۷۵,۹۰۰</span></td></tr></table>';
+ const sources={
+  flat:{id:'pivan-flat',product_key:'hot-rolled-black-flat',product_name:'ورق گرم (سیاه)-تخت',specification:'ST37 · ۲×۱۰۰۰×۲۰۰۰ · فولاد مبارکه',url:'https://pivan.co/product-category/sheet/st37-sheet/',source_kind:'free_market',parser_mode:'auto',currency:'IRT',measure_unit:'kg',delivery:'انبار تهران',tax_basis:'ex_vat',enabled:1},
+  coil:{id:'pivan-coil',product_key:'hot-rolled-black-coil',product_name:'ورق گرم (سیاه)-کلاف',specification:'ST37 · ۲×۱۰۰۰ · فولاد مبارکه',url:'https://pivan.co/product-category/sheet/st37-sheet/',source_kind:'free_market',parser_mode:'auto',currency:'IRT',measure_unit:'kg',delivery:'اصفهان',tax_basis:'ex_vat',enabled:1}
+ };
+ const inserts=[];
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async first(){
+  if(sql.includes('SELECT * FROM sources'))return sources[this.args[0]==='pivan-flat'?'flat':'coil'];
+  return null;
+ },async run(){if(sql.includes('INSERT INTO observations'))inserts.push({args:this.args});return{success:true}},async all(){return{results:[]}}}}};
+ const oldFetch=global.fetch;global.fetch=async()=>new Response(html,{status:200,headers:{'content-type':'text/html'}});
+ try{
+  const env={DB,APP_ORIGIN:'https://nrazaniemail-ship-it.github.io',ALLOWED_HOSTS:'pivan.co',API_TOKEN:'secret'};
+  for(const id of ['pivan-flat','pivan-coil']){
+   const res=await worker.default.fetch(new Request('https://api.example.workers.dev/sources/'+id+'/check',{method:'POST',headers:{authorization:'Bearer secret'}}),env);
+   assert.equal(res.status,200);
+  }
+  assert.deepEqual(inserts.map(x=>[x.args[2],x.args[4]]),[
+   ['hot-rolled-black-flat',178600],['hot-rolled-black-coil',175900]
+  ]);
+ }finally{global.fetch=oldFetch}
+});

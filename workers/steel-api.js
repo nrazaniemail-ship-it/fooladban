@@ -1,4 +1,4 @@
-import { identifyAdapter, extractStructuredPrice } from './source-adapters.js';
+import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';
 const now = () => Date.now();
 function json(data, status = 200, cors = {}) {
  return new Response(JSON.stringify(data), { status, headers: { 'content-type':'application/json; charset=utf-8', 'cache-control':'no-store', ...cors } });
@@ -69,6 +69,11 @@ function parse(body, source) {
  if (source.parser_mode === 'selector') return normalize(selectorText(body, source.selector));
  if (source.parser_mode === 'auto') {
   const adapter=identifyAdapter(source.url);
+  if(adapter.id==='pivan' && ['hot-rolled-black-flat','hot-rolled-black-coil'].includes(source.product_key)){
+   const matched=extractPivanTablePrice(body,source);
+   if(matched===null)throw Error('pivan_specification_not_matched');
+   return normalize(matched);
+  }
   const structured=extractStructuredPrice(body,adapter.id);
   if(structured!==null)return normalize(structured);
   try { return normalize(selectorText(body, '[data-price]')); } catch {}

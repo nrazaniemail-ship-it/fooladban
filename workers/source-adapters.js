@@ -57,4 +57,62 @@ export function extractStructuredPrice(body, adapterId='custom'){
  }
  return null;
 }
+
+function pivanText(value){
+ return String(value??'')
+  .replace(/<script\b[\s\S]*?<\/script>/gi,' ')
+  .replace(/<style\b[\s\S]*?<\/style>/gi,' ')
+  .replace(/<[^>]+>/g,' ')
+  .replace(/&nbsp;|&#160;/gi,' ')
+  .replace(/&amp;/gi,'&')
+  .replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n)))
+  .replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCharCode(parseInt(n,16)))
+  .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+  .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+  .replace(/\s+/g,' ').trim();
+}
+function pivanCm(value){const n=Number(value);return n>300?n/10:n}
+export function extractPivanTablePrice(body,source){
+ const key=String(source?.product_key||'');
+ const isFlat=key==='hot-rolled-black-flat',isCoil=key==='hot-rolled-black-coil';
+ if(!isFlat&&!isCoil)return null;
+ const spec=pivanText(source.specification||'').replace(/[×*]/g,'x');
+ const dimensions=spec.match(/(?:^|\D)(\d+(?:\.\d+)?)\s*x\s*(\d+)(?:\s*x\s*(\d+))?/i);
+ if(!dimensions||!dimensions[3]&&isFlat)return null;
+ const thickness=Number(dimensions[1]),width=pivanCm(dimensions[2]),length=dimensions[3]?pivanCm(dimensions[3]):null;
+ if(!Number.isFinite(thickness)||!Number.isFinite(width)||width<=0)return null;
+ if(!['inc_vat','ex_vat'].includes(source.tax_basis))return null;
+ const grade=spec.match(/\bST\s*(\d{2})\b/i);
+ let pageGrade='';
+ try{pageGrade=new URL(source.url).pathname.match(/st(\d+)-sheet/i)?.[1]||''}catch{}
+ if(grade&&pageGrade&&grade[1]!==pageGrade)return null;
+ const makerList=['فولاد مبارکه','اکسین','کاویان','آتیه','فولاد اصفهان','فولاد خرم آباد','فولاد خرم‌آباد'];
+ const maker=makerList.find(name=>spec.includes(name))||'';
+ const delivery=pivanText(source.delivery||'');
+ const wantedForm=isCoil?'رول':'برش خورده';
+ const taxClass=source.tax_basis==='inc_vat'?'in-tax':'ex-tax';
+ const matches=[];
+ for(const match of String(body).matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
+  const cells=[...match[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(x=>x[1]);
+  if(cells.length<7)continue;
+  const title=pivanText(cells[0]),rowDims=pivanText(cells[1]),rowMaker=pivanText(cells[2]),form=pivanText(cells[3]),rowDelivery=pivanText(cells[4]);
+  const titleThickness=title.match(/ورق\s*سیاه\s*-\s*(\d+(?:\.\d+)?)/i);
+  if(!titleThickness||Number(titleThickness[1])!==thickness)continue;
+  if(!form.includes(wantedForm))continue;
+  if(maker&&!rowMaker.includes(maker)&&!title.includes(maker))continue;
+  if(delivery&&!rowDelivery.includes(delivery))continue;
+  const rowNumbers=(rowDims.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+  if(isCoil){
+   if(!rowNumbers.length||rowNumbers[0]!==width)continue;
+  }else{
+   if(rowNumbers.length<2||!length)continue;
+   const expected=[width,length].sort((a,b)=>a-b),actual=rowNumbers.slice(0,2).sort((a,b)=>a-b);
+   if(expected[0]!==actual[0]||expected[1]!==actual[1])continue;
+  }
+  const priceMatch=cells[6].match(new RegExp('<span[^>]*class=["\\'][^"\\']*\\b'+taxClass+'\\b[^"\\']*["\\'][^>]*>([\\s\\S]*?)<\\/span>','i'));
+  const price=numericPrice(priceMatch?pivanText(priceMatch[1]):'');
+  if(price)matches.push(price);
+ }
+ return matches.length===1?matches[0]:null;
+}
 export { ADAPTERS };

@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 test('source-specific steel price adapters',async t=>{
- const {identifyAdapter,extractStructuredPrice,tradingEconomicsUrl}=await import('../workers/source-adapters.js');
+ const {identifyAdapter,extractStructuredPrice,extractPivanTablePrice,tradingEconomicsUrl}=await import('../workers/source-adapters.js');
  await t.test('recognizes supported sources',()=>{
   assert.equal(identifyAdapter('https://ahanonline.com/product/example').id,'ahanonline');
   assert.equal(identifyAdapter('https://fa.tradingeconomics.com/commodity/steel').id,'tradingeconomics');
@@ -19,6 +19,15 @@ test('source-specific steel price adapters',async t=>{
  });
  await t.test('extracts OpenGraph price',()=>{
   assert.equal(extractStructuredPrice('<meta property="product:price:amount" content="1429.05">','tradingeconomics'),1429.05);
+ });
+ await t.test('matches Pivan flat and coil rows by dimensions, form, maker, delivery and tax',()=>{
+  const html='<table><tr><td>ورق سیاه - 2 - فولاد مبارکه - 200x100</td><td>۱۰۰<small>x</small>۲۰۰</td><td>فولاد مبارکه اصفهان</td><td>برش خورده</td><td>انبار تهران</td><td>کیلوگرم</td><td><span class="in-tax">۱۹۶,۴۴۰</span><span class="ex-tax">۱۷۸,۶۰۰</span></td></tr><tr><td>ورق سیاه - 2 - فولاد مبارکه - رول عرض 100</td><td>۱۰۰</td><td>فولاد مبارکه اصفهان</td><td>رول</td><td>اصفهان</td><td>کیلوگرم</td><td><span class="in-tax">۱۹۳,۴۴۰</span><span class="ex-tax">۱۷۵,۹۰۰</span></td></tr></table>';
+  const flat={product_key:'hot-rolled-black-flat',specification:'ST37 · ۲×۱۰۰۰×۲۰۰۰ · فولاد مبارکه',url:'https://pivan.co/product-category/sheet/st37-sheet/',delivery:'انبار تهران',tax_basis:'ex_vat'};
+  const coil={product_key:'hot-rolled-black-coil',specification:'ST37 · ۲×۱۰۰۰ · فولاد مبارکه',url:'https://pivan.co/product-category/sheet/st37-sheet/',delivery:'اصفهان',tax_basis:'ex_vat'};
+  assert.equal(extractPivanTablePrice(html,flat),178600);
+  assert.equal(extractPivanTablePrice(html,coil),175900);
+  assert.equal(extractPivanTablePrice(html,{...flat,specification:'ST37 · ۳×۱۰۰۰×۲۰۰۰ · فولاد مبارکه'}),null);
+  assert.equal(extractPivanTablePrice(html,{...flat,tax_basis:'unknown'}),null);
  });
  await t.test('does not guess when no structured price exists',()=>{
   assert.equal(extractStructuredPrice('<html><body>Steel market is stable</body></html>','custom'),null);

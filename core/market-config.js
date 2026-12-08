@@ -14,7 +14,7 @@ const defaults=[
  {id:'ime',name:'بورس کالای ایران (IME)',market:'iran',url:'https://www.ime.co.ir/',enabled:true,priority:1,type:'منبع رسمی · قیمت پایه و معاملات عمده'},
  {id:'ahanonline',name:'آهن آنلاین',market:'iran',url:'https://ahanonline.com/',enabled:true,priority:2,type:'مرجع خصوصی بازار · فروشنده'},
  {id:'markazeahan',name:'مرکز آهن',market:'iran',url:'https://markazeahan.com/',enabled:true,priority:3,type:'مرجع خصوصی بازار · فروشنده'},
- {id:'pivan',name:'پیوان',market:'iran',url:'https://pivan.co/',enabled:true,priority:4,type:'مرجع خصوصی بازار · فروشنده'},
+ {id:'pivan',name:'پیوان',market:'iran',url:'https://pivan.co/product-category/sheet/st37-sheet/',enabled:true,priority:4,type:'مرجع خصوصی بازار · فروشنده · تطبیق ردیف بر اساس مشخصات'},
  {id:'iromart',name:'آیرومارت',market:'iran',url:'https://iromart.com/',enabled:true,priority:5,type:'مرجع خصوصی بازار · فروشنده'},
  {id:'ahanprice',name:'آهن پرایس',market:'iran',url:'https://ahanprice.com/',enabled:true,priority:6,type:'مرجع خصوصی بازار · جدول قیمت روز'},
  {id:'tradingeconomics',name:'Trading Economics',market:'global',url:'https://fa.tradingeconomics.com/',enabled:true,priority:1,type:'مرجع قیمت جهانی'}
