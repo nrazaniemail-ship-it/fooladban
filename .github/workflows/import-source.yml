@@ -22,10 +22,14 @@ jobs:
 
       - name: Download and verify the exact release asset
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           curl --fail --location --retry 3 \
-            'https://github.com/nrazaniemail-ship-it/fooladban/releases/download/source-transfer-2026-12-07/fooladban-main.zip' \
+            -H 'Accept: application/octet-stream' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            'https://api.github.com/repos/nrazaniemail-ship-it/fooladban/releases/assets/852164101' \
             --output /tmp/fooladban-main.zip
           echo 'a7da5b0dd2fc5c7bcfe8447155fa1e86a34d64226ce8281e18e6a4ce37f215a2  /tmp/fooladban-main.zip' | sha256sum --check -
           unzip -q /tmp/fooladban-main.zip -d /tmp/fooladban-unpacked
