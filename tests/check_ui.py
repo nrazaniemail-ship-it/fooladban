@@ -22,6 +22,10 @@ for key, label in (
 ):
     assert key in catalog and label in catalog, f"Missing catalog entry: {key}"
 assert "محصول" not in html and "محصول" not in catalog, "Legacy product terminology remains in the Persian UI"
-assert "sharedPivanPage" in html and "p.productGrade,p.productSize,p.productManufacturer" in html, "Pivan shared-page specification matching is not wired"
+assert "p.productGrade,p.productSize,p.productManufacturer,p.specification" in html, "Product specifications are not synchronized to the API"
+adapters = Path("workers/source-adapters.js").read_text(encoding="utf-8")
+for key in ("hot-rolled-black-flat", "hot-rolled-black-coil"):
+    assert key in adapters, f"Pivan adapter does not distinguish {key}"
+assert "source.specification" in adapters and "wantedForm" in adapters, "Pivan specification matching is not wired"
 assert "'hot-rolled-black-flat':" in catalog and "'hot-rolled-black-coil':" in catalog, "Flat and coil variants need separate specification maps"
 print("PWA inline JavaScript syntax and independent steel-sheet catalog checks passed")
