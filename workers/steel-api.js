@@ -1,12 +1,10 @@
-import { identifyAdapter, extractStructuredPrice, extractImeTradePrice, extractMarkazAhanTelegramPrice, extractIranianSheetTablePrice, extractPivanSheetPrice, extractIromartTelegramPrice } from './source-adapters.js';
+import { identifyAdapter, extractStructuredPrice } from './source-adapters.js';
 const now = () => Date.now();
 function json(data, status = 200, cors = {}) {
  return new Response(JSON.stringify(data), { status, headers: { 'content-type':'application/json; charset=utf-8', 'cache-control':'no-store', ...cors } });
 }
 function originAllowed(origin, env) {
- const list = String(env.APP_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean).map(x => {
-  try { return new URL(x).origin; } catch { return x.replace(/\/+$/, ''); }
- });
+ const list = String(env.APP_ORIGIN || '').split(',').map(x => x.trim().replace(/\/+$/, '')).filter(Boolean);
  return !!origin && list.includes(origin.replace(/\/+$/, ''));
 }
 function corsHeaders(req, env) {
@@ -29,7 +27,7 @@ function normalize(value) {
  const s = String(value ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
   .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬,\s]/g, '')
   .replace('٫', '.').replace(/[^0-9.+-]/g, '');
- const n = Number(s); if (!(n > 0 && Number.isFinite(n))) throw Error('invalid_price'); if (n > 1e12) throw Error('implausible_price_magnitude'); return n;
+ const n = Number(s); if (!(n > 0 && Number.isFinite(n))) throw Error('invalid_price'); return n;
 }
 function attr(attrs, name) {
  const re = /([a-z-]+)\s*=\s*["']([^"']*)["']/gi; for (const m of attrs.matchAll(re)) if (m[1].toLowerCase() === name.toLowerCase()) return m[2]; return '';
@@ -98,79 +96,6 @@ async function fetchSafe(source, env) {
  if (!/text\/html|application\/json|text\/plain/i.test(response.headers.get('content-type') || '')) throw Error('unsupported_content_type');
  const body = await response.text(); if (body.length > 1500000) throw Error('response_too_large'); return body;
 }
-
-function jalaliDate(date) {
- const gy=date.getUTCFullYear(),gm=date.getUTCMonth()+1,gd=date.getUTCDate();
- const gdm=[0,31,59,90,120,151,181,212,243,273,304,334];
- const gy2=gm>2?gy+1:gy;
- let days=355666+365*gy+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)+gd+gdm[gm-1];
- let jy=-1595+33*Math.floor(days/12053);days%=12053;jy+=4*Math.floor(days/1461);days%=1461;
- if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365}
- const jm=days<186?1+Math.floor(days/31):7+Math.floor((days-186)/30);
- const jd=days<186?1+days%31:1+(days-186)%30;
- return jy+'/'+String(jm).padStart(2,'0')+'/'+String(jd).padStart(2,'0');
-}
-async function fetchImePrice(source,env) {
- const allowed=(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
- validPublicUrl(source.url,allowed);
- const tehranNow=new Date(now()+210*60000);
- const toDate=new Date(Date.UTC(tehranNow.getUTCFullYear(),tehranNow.getUTCMonth(),tehranNow.getUTCDate()));
- const fromDate=new Date(toDate.getTime()-30*86400000);
- const from=jalaliDate(fromDate),to=jalaliDate(toDate);
- const endpoint='https://www.ime.co.ir/SubSystems/IME/Services/Home/imedata.asmx/GetAmareMoamelatList';
- const payload={Language:8,fari:false,GregorianFromDate:from,GregorianToDate:to,MainCat:0,Cat:0,SubCat:0,Producer:0};
- let response;
- try {
-  response=await fetch(endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(30000),headers:{
-   'user-agent':'Mozilla/5.0 (compatible; FooladbanPriceMonitor/1.0)',
-   'accept':'text/plain, */*; q=0.01',
-   'content-type':'application/json; charset=utf-8',
-   'origin':'https://www.ime.co.ir',
-   'referer':'https://www.ime.co.ir/offer-stat.html',
-   'x-requested-with':'XMLHttpRequest'
-  },body:JSON.stringify(payload)});
- } catch(error) { throw Error('ime_network_error: '+(error?.message||'upstream_unreachable')); }
- if(response.status>=300&&response.status<400)throw Error('ime_redirect_blocked');
- if(!response.ok)throw Error('ime_http_'+response.status);
- const raw=await response.text();
- if(raw.length>8000000)throw Error('ime_response_too_large');
- let data;try{data=JSON.parse(raw)}catch{throw Error('ime_invalid_json_response')}
- const result=extractImeTradePrice(data,source);
- if(!result)throw Error('ime_no_matching_traded_price');
- return result;
-}
-async function fetchSourcePrice(source,env) {
- const adapter=identifyAdapter(source.url);
- if(adapter.id==='ime') {
-  const result=await fetchImePrice(source,env);
-  return {price:result.price,sourceDate:result.sourceDate};
- }
- if(adapter.id==='markazeahan' && ['hot-rolled','black-sheet'].includes(String(source.product_key))) {
-  const body=await fetchSafe({...source,url:'https://t.me/s/markazeahan4'},env);
-  const price=extractMarkazAhanTelegramPrice(body,source);
-  if(!price)throw Error('markazeahan_variant_not_found_or_ambiguous');
-  return {price,sourceDate:null};
- }
- if(adapter.id==='iromart' && ['hot-rolled','black-sheet'].includes(String(source.product_key))) {
-  const body=await fetchSafe({...source,url:'https://t.me/s/iromart'},env);
-  const result=extractIromartTelegramPrice(body,source);
-  if(!result)throw Error('iromart_price_requires_explicit_currency_unit_and_exact_variant');
-  return result;
- }
- const body=await fetchSafe(source,env);
- if(adapter.id==='pivan') {
-  const result=extractPivanSheetPrice(body,source);
-  if(!result)throw Error('pivan_variant_price_not_found_or_ambiguous');
-  return result;
- }
- if(['ahanonline','ahanprice'].includes(adapter.id)) {
-  const result=extractIranianSheetTablePrice(body,source,adapter.id);
-  if(!result)throw Error('variant_price_not_found_or_ambiguous');
-  return result;
- }
- return {price:parse(body,source),sourceDate:null};
-}
-
 async function safeEqual(a, b) {
  const enc = new TextEncoder(), [x, y] = await Promise.all([crypto.subtle.digest('SHA-256', enc.encode(a)), crypto.subtle.digest('SHA-256', enc.encode(b))]);
  const u = new Uint8Array(x), v = new Uint8Array(y); let d = 0; for (let i = 0; i < u.length; i++) d |= u[i] ^ v[i]; return d === 0;
@@ -179,7 +104,7 @@ const CLIENT_ERRORS = new Set(['invalid_url','https_required','port_not_allowed'
 // Reject implausible jumps so one bad scrape cannot poison the append-only ledger.
 function plausible(price, previous) {
  const p = Number(previous?.raw_price);
- if (!(p > 0) || p > 1e12) return;
+ if (!(p > 0)) return;
  if (price / p > 4 || price / p < 0.25) throw Error('implausible_price_change');
 }
 async function recordObservation(env, source, price, observedAt) {
@@ -189,7 +114,7 @@ async function recordObservation(env, source, price, observedAt) {
  const previous = await env.DB.prepare('SELECT raw_price FROM observations WHERE source_id=? ORDER BY observed_at DESC LIMIT 1').bind(source.id).first();
  plausible(price, previous);
  const stmts = [env.DB.prepare('INSERT INTO observations(id,source_id,product_key,source_kind,raw_price,currency,measure_unit,irr_per_kg,observed_at,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), source.id, source.product_key, source.source_kind, price, source.currency, source.measure_unit, normalized, observedAt, observedAt)];
- if (previous && Number(previous.raw_price) > 0 && Number(previous.raw_price) <= 1e12 && Number(previous.raw_price) !== price) {
+ if (previous && Number(previous.raw_price) !== price) {
   const pct = (price - Number(previous.raw_price)) / Number(previous.raw_price) * 100;
   stmts.push(env.DB.prepare('INSERT INTO market_events(id,product_key,source_id,old_price,new_price,change_pct,created_at) VALUES(?,?,?,?,?,?,?)').bind(crypto.randomUUID(), source.product_key, source.id, previous.raw_price, price, pct, observedAt));
  }
@@ -211,7 +136,7 @@ export default {
    if (u.pathname === '/public/market' && request.method === 'GET') {
     const r = await env.DB.prepare(`SELECT o.id,o.source_id,o.product_key,o.source_kind,o.raw_price,o.currency,o.measure_unit,o.irr_per_kg,o.observed_at,o.recorded_at,s.product_name,s.specification,s.market,s.delivery,s.tax_basis,s.enabled,s.last_attempt_at,s.last_success_at,s.last_error,s.consecutive_failures
      FROM observations o JOIN sources s ON s.id=o.source_id
-     WHERE s.enabled=1 AND s.last_error IS NULL AND o.raw_price<=1e12 AND o.observed_at=(SELECT MAX(o2.observed_at) FROM observations o2 WHERE o2.source_id=o.source_id)
+     WHERE s.enabled=1 AND o.observed_at=(SELECT MAX(o2.observed_at) FROM observations o2 WHERE o2.source_id=o.source_id)
      ORDER BY o.product_key,s.source_kind`).all();
     return json(r.results,200,cors);
    }
@@ -221,71 +146,12 @@ export default {
    }
    if (u.pathname === '/public/observations' && request.method === 'GET') {
     const key=u.searchParams.get('product_key'); if(!key)return json({error:'product_key_required'},400,cors);
-    const r=await env.DB.prepare('SELECT o.id,o.source_id,o.product_key,o.source_kind,o.raw_price,o.currency,o.measure_unit,o.irr_per_kg,o.observed_at,o.recorded_at,s.product_name,s.specification,s.market FROM observations o JOIN sources s ON s.id=o.source_id WHERE o.product_key=? AND o.raw_price<=1e12 ORDER BY o.observed_at DESC LIMIT 1500').bind(key).all();
+    const r=await env.DB.prepare('SELECT o.id,o.source_id,o.product_key,o.source_kind,o.raw_price,o.currency,o.measure_unit,o.irr_per_kg,o.observed_at,o.recorded_at,s.product_name,s.specification,s.market FROM observations o JOIN sources s ON s.id=o.source_id WHERE o.product_key=? ORDER BY o.observed_at DESC LIMIT 1500').bind(key).all();
     return json(r.results,200,cors);
    }
    if (u.pathname === '/public/events' && request.method === 'GET') {
     const r=await env.DB.prepare('SELECT id,product_key,source_id,old_price,new_price,change_pct,created_at FROM market_events ORDER BY created_at DESC LIMIT 100').all();
     return json(r.results,200,cors);
-   }
-   // Public price lookup parses an allowlisted source without requiring an admin key or writing to D1.
-    if (u.pathname === '/public/price' && request.method === 'GET') {
-     const source={
-      url:u.searchParams.get('url')||'',
-      product_key:u.searchParams.get('product_key')||'',
-      product_name:u.searchParams.get('product_name')||'',
-      specification:u.searchParams.get('specification')||'',
-      source_kind:u.searchParams.get('source_kind')||'other',
-      parser_mode:u.searchParams.get('parser_mode')||'auto',
-      selector:u.searchParams.get('selector')||'',
-      regex:u.searchParams.get('regex')||'',
-      json_path:u.searchParams.get('json_path')||'price',
-      currency:u.searchParams.get('currency')||'IRT',
-      measure_unit:u.searchParams.get('measure_unit')||'kg',
-      delivery:u.searchParams.get('delivery')||'',
-      tax_basis:u.searchParams.get('tax_basis')||''
-     };
-     if(!source.url||!source.product_key||!source.product_name)return json({error:'source_details_required'},400,cors);
-     try {
-      const result=await fetchSourcePrice(source,env);
-      return json({ok:true,price:result.price,source_date:result.sourceDate||null,currency:source.currency,measure_unit:source.measure_unit},200,cors);
-     } catch(error) {
-      return json({error:error?.message||'source_fetch_failed'},502,cors);
-     }
-    }
-    // Public read-only fetch for locally configured sources. Host restrictions are identical to admin fetches.
-    if (u.pathname === '/public/fetch' && request.method === 'GET') {
-     const raw=u.searchParams.get('url');
-     if(!raw)return json({error:'url_required'},400,cors);
-     try {
-      const body=await fetchSafe({url:raw},env);
-      return json({ok:true,body},200,cors);
-     } catch(error) {
-      const message=error?.message||'source_fetch_failed';
-      const status=message==='upstream_http_403'||message==='upstream_http_429'?502:400;
-      return json({error:message},status,cors);
-     }
-    }
-    // Public manual refresh is restricted to an already-registered source, an allowlisted HTTPS host,
-   // and a per-source cooldown. Admin credentials are not exposed to the browser for price checks.
-   const publicCheck = u.pathname.match(/^\/public\/sources\/([^/]+)\/check$/);
-   if (publicCheck && request.method === 'POST') {
-    const id=decodeURIComponent(publicCheck[1]);
-    const source=await env.DB.prepare('SELECT * FROM sources WHERE id=? AND enabled=1').bind(id).first();
-    if(!source)return json({error:'source_not_found'},404,cors);
-    const attempted=now(), cooldown=60000;
-    if(Number(source.last_attempt_at)>attempted-cooldown)
-     return json({error:'source_cooldown',retry_after_seconds:Math.ceil((Number(source.last_attempt_at)+cooldown-attempted)/1000)},429,cors);
-    const claim=await env.DB.prepare('UPDATE sources SET last_attempt_at=? WHERE id=? AND enabled=1 AND (last_attempt_at IS NULL OR last_attempt_at<=?)').bind(attempted,id,attempted-cooldown).run();
-    if(claim?.meta && claim.meta.changes===0)return json({error:'source_cooldown',retry_after_seconds:60},429,cors);
-    try {
-     const {price,sourceDate}=await fetchSourcePrice(source,env);
-     const { normalized }=await recordObservation(env,source,price,attempted);
-     return json({ok:true,id,price,currency:source.currency,measure_unit:source.measure_unit,source_date:sourceDate||null,irr_per_kg:normalized,observed_at:attempted,stored:true},200,cors);
-    } catch(error) {
-     await recordFailure(env,id,error);
-     return json({error:error.message||'source_check_failed',stored:false},502,cors);
-    }
    }
    if (u.pathname === '/sources' && request.method === 'POST') {
     if (!authorized) return json({ error:'unauthorized' }, 401, cors);
@@ -310,9 +176,9 @@ export default {
     if(!source)return json({error:'source_not_found'},404,cors);
     const attempted=now();
     try {
-     const {price}=await fetchSourcePrice(source,env);
+     const body=await fetchSafe(source,env),price=parse(body,source);
      const { normalized }=await recordObservation(env,source,price,attempted);
-     return json({ok:true,stored:true,id,price,currency:source.currency,measure_unit:source.measure_unit,irr_per_kg:normalized,observed_at:attempted},200,cors);
+     return json({ok:true,price,currency:source.currency,measure_unit:source.measure_unit,irr_per_kg:normalized,observed_at:attempted},200,cors);
     }catch(error){await recordFailure(env,id,error);return json({error:error.message||'source_check_failed'},502,cors);}
    }
    if (u.pathname.startsWith('/sources/') && request.method === 'PATCH') {
@@ -357,7 +223,7 @@ export default {
     const claim = await env.DB.prepare('UPDATE sources SET last_attempt_at=? WHERE id=? AND (last_attempt_at IS NULL OR last_attempt_at<=?)').bind(time, source.id, time - source.interval_minutes * 60000 + 90000).run();
     if (claim?.meta && claim.meta.changes === 0) continue;
     try {
-     const {price} = await fetchSourcePrice(source, env);
+     const body = await fetchSafe(source, env), price = parse(body, source);
      await recordObservation(env, source, price, now());
     } catch (error) { await recordFailure(env, source.id, error); }
    }
