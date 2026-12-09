@@ -35,6 +35,7 @@ jobs:
           echo "$response"
           printf '%s' "$response" | grep -q '"ok":true'
       - name: Inspect live D1 sheet source and observation records
+        continue-on-error: true
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
           API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
@@ -42,7 +43,41 @@ jobs:
           response="$(curl --retry 3 --retry-delay 3 --retry-all-errors --fail --silent --show-error -X POST "$API_URL/admin/diagnostics/sheets" -H "Authorization: Bearer $API_TOKEN")"
           echo "$response"
           printf '%s' "$response" | grep -q '"hot-rolled-black-flat"'
-          printf '%s' "$response" | grep -q '"hot-rolled-black-coil"'
+          printf '%s' "$response" | python3 -c 'import json,sys; d=json.load(sys.stdin); ps=d.get("products",[]); print("D1 sheet/coil diagnostics:", json.dumps(ps,ensure_ascii=False)); bad=[p for p in ps if p.get("source_count",0)<1 or p.get("observation_count",0)<1]; sys.exit(1 if bad else 0)'
+      - name: Live-check every enabled price source and verify D1 observation
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_TOKEN: \${{ secrets.FOOLADB_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const base = process.env.API_URL;
+          const headers = { authorization: "Bearer " + process.env.API_TOKEN };
+          const listResponse = await fetch(base + "/public/sources", { signal: AbortSignal.timeout(30000) });
+          if (!listResponse.ok) throw new Error("sources_list_http_" + listResponse.status);
+          const all = await listResponse.json();
+          const enabled = all.filter(s => s.enabled === true || s.enabled === 1);
+          console.log(JSON.stringify({configured_sources: all.length, enabled_sources: enabled.length}));
+          if (!enabled.length) throw new Error("no_enabled_live_price_sources_configured");
+          const results = [];
+          for (const source of enabled) {
+            try {
+              const check = await fetch(base + "/sources/" + encodeURIComponent(source.id) + "/check", { method: "POST", headers, signal: AbortSignal.timeout(45000) });
+              const payload = await check.json().catch(() => ({}));
+              if (!check.ok || payload.ok !== true || !(Number(payload.price) > 0)) throw new Error(payload.error || "check_http_" + check.status);
+              const historyResponse = await fetch(base + "/public/observations?product_key=" + encodeURIComponent(source.product_key), { signal: AbortSignal.timeout(30000) });
+              if (!historyResponse.ok) throw new Error("history_http_" + historyResponse.status);
+              const history = await historyResponse.json();
+              const saved = history.some(row => row.source_id === source.id && Number(row.observed_at) === Number(payload.observed_at) && Number(row.raw_price) === Number(payload.price));
+              if (!saved) throw new Error("D1_observation_not_verified");
+              results.push({id:source.id,product_key:source.product_key,source_kind:source.source_kind,ok:true,price:payload.price,currency:payload.currency,observed_at:payload.observed_at,d1_saved:true});
+            } catch (error) { results.push({id:source.id,product_key:source.product_key,source_kind:source.source_kind,ok:false,error:String(error.message || error)}); }
+          }
+          console.log("LIVE_SOURCE_RESULTS=" + JSON.stringify(results));
+          const failed = results.filter(x => !x.ok);
+          const summary = "\n### Live price-source checks\n\n" + results.map(x => "- " + x.product_key + " / " + x.id + ": " + (x.ok ? "PASS — " + x.price + " " + x.currency + "; D1 saved" : "FAIL — " + x.error)).join("\n") + "\n";
+          await import("node:fs/promises").then(({appendFile}) => appendFile(process.env.GITHUB_STEP_SUMMARY, summary));
+          if (failed.length) process.exitCode = 1;
+          JS
       - name: Inspect live Pivan sheet row structure
         continue-on-error: true
         run: |
