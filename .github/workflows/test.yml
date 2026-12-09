@@ -47,7 +47,7 @@ jobs:
       - name: Live-check every enabled price source and verify D1 observation
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
-          API_TOKEN: \${{ secrets.FOOLADB_API_TOKEN }}
+          API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
         run: |
           node --input-type=module <<'JS'
           const base = process.env.API_URL;
