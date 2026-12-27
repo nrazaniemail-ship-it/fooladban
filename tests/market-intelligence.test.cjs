@@ -47,5 +47,5 @@ test('future-dated observations are excluded from the market history',()=>{
  rows.push({id:'future',sourceId:'s1',normalizedPrice:9999,observedAt:now+DAY,fetchedAt:now+DAY,sourceQuality:1});
  const r=MI.evaluateInstrument({now,observations:rows,drivers:[{changePct:12,sensitivity:1,quality:1,observedAt:now-DAY}]});
  assert.equal(r.quality.observations,15);
- assert.ok(r.factors.momentum30<1);
+ assert.equal(r.quality.priceAgeMs,3600000);
 });
