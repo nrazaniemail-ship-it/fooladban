@@ -202,6 +202,86 @@ html[data-theme="light"] .mc-item,html[data-theme="light"] .mc-form input,html[d
 ::selection{background:color-mix(in srgb,var(--gold) 32%,transparent)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+
+/* Fooladban cohesive theme system v2: semantic surfaces, balanced contrast */
+:root{
+ color-scheme:dark;
+ --bg:#111923;--panel:#1b2734;--panel2:#243342;--surface-3:#2d3d4d;
+ --line:#3a4b5c;--text:#e8eef4;--muted:#aab8c5;
+ --gold:#63c5c1;--green:#55bd91;--red:#e47f83;--blue:#77b7dc;
+ --icon-color:#75c9c4;
+ --surface-shadow:0 8px 24px rgba(4,12,20,.18);
+ --focus-ring:0 0 0 3px color-mix(in srgb,var(--gold) 19%,transparent);
+}
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="dark"] body{
+ background:radial-gradient(ellipse at 82% -18%,#263b4d 0,transparent 42%),var(--bg)!important;
+ color:var(--text)
+}
+html[data-theme="light"]{
+ color-scheme:light;
+ --bg:#f3f5f7;--panel:#ffffff;--panel2:#edf1f4;--surface-3:#e4eaee;
+ --line:#d5dde3;--text:#263542;--muted:#687987;
+ --gold:#168f8b;--green:#16845f;--red:#c95762;--blue:#397fa7;
+ --icon-color:#168f8b;
+ --surface-shadow:0 7px 22px rgba(35,55,70,.07);
+}
+html[data-theme="light"] body{
+ background:radial-gradient(ellipse at 85% -20%,#e5eff0 0,transparent 44%),var(--bg)!important;
+ color:var(--text)
+}
+/* All primary cards share one surface language; hierarchy comes from subtle tonal steps. */
+.stat,.panel,.product,.fb-settings-card,.fb-assistant,.fb-assistant-result,
+.health-row,.metric,.fb-guide-item,.product-monitor-item,.fb-layer-intro{
+ background:var(--panel)!important;border:1px solid var(--line)!important;
+ box-shadow:var(--surface-shadow)!important;color:var(--text)
+}
+.fb-settings-card>summary,.fb-settings-card[open]>summary{
+ background:var(--panel)!important;color:var(--text)!important
+}
+.fb-layer-intro{background:var(--panel2)!important}
+.fb-layer-nav,.top,.bottomnav{
+ background:color-mix(in srgb,var(--panel) 94%,transparent)!important;
+ border-color:var(--line)!important;backdrop-filter:blur(16px)
+}
+.fb-layer-nav button.active{
+ background:color-mix(in srgb,var(--gold) 10%,var(--panel))!important;
+ border-color:color-mix(in srgb,var(--gold) 38%,var(--line))!important;
+ color:var(--gold)!important;box-shadow:none!important
+}
+.fb-nav-icon,.fb-layer-nav button.active .fb-nav-icon{
+ background:var(--panel2)!important;border:1px solid var(--line)!important;
+ color:var(--icon-color)!important;box-shadow:none!important
+}
+.btn,.fb-top-lang,.fb-top-theme{
+ background:var(--panel2)!important;color:var(--text)!important;
+ border-color:var(--line)!important;box-shadow:none!important
+}
+.btn.primary{
+ background:var(--gold)!important;border-color:var(--gold)!important;
+ color:#102a2c!important;box-shadow:none!important
+}
+html[data-theme="light"] .btn.primary{color:#fff!important}
+input,select,.fb-assistant-field input,.fb-assistant-field select{
+ background:var(--panel2)!important;color:var(--text)!important;border-color:var(--line)!important
+}
+input:focus,select:focus,.fb-assistant-field input:focus,.fb-assistant-field select:focus{
+ border-color:var(--gold)!important;box-shadow:var(--focus-ring)!important
+}
+.alert,.fb-guide-item,.metric,.health-row,.product-monitor-item,.fb-assistant-result{
+ background:var(--panel2)!important
+}
+.toast{background:var(--surface-3)!important;color:var(--text)!important;border-color:var(--line)!important;box-shadow:var(--surface-shadow)!important}
+.tag{background:var(--panel2);border-color:var(--line)!important;color:var(--muted)}
+.fb-top-logo{background:var(--panel2)!important;border-color:var(--line)!important;box-shadow:none!important}
+.fb-clock-line strong{color:var(--text)!important}
+.fb-layer-intro:before{background:var(--gold)!important}
+.status,.up{color:var(--green)!important}.down,.btn.danger{color:var(--red)!important}
+.fb-about b,.fb-about a{color:var(--gold)!important}
+.fb-order-actions button{color:var(--gold)!important;border-color:var(--line)!important}
+::selection{background:color-mix(in srgb,var(--gold) 25%,transparent)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
 </style><!-- FooladBan Pages release verification -->
 </head><body>
 <header class="top" id="fooladbanTop"><div class="fb-top-main"><button class="fb-top-lang" id="fbTopLanguage" type="button" aria-label="تغییر زبان">FA</button><button class="fb-top-theme" id="fbTopTheme" type="button" aria-label="تغییر پوسته">☀️</button><div class="fb-top-brand"><img class="fb-top-logo" src="./icons/icon-192.png" alt="نشان رادار فولادبان"><div class="fb-top-brand-copy"><strong>فولادبان</strong><small>2.0.0</small></div></div></div><div class="fb-top-time"><div class="fb-clock-line"><strong id="fbTehranClock" dir="ltr">--:--:--</strong><span class="fb-date-line" dir="rtl"><span id="fbPersianDate">—</span><span class="fb-date-separator">·</span><span id="fbWeekday" class="fb-date-weekday">—</span><span class="fb-date-separator">·</span><span id="fbGregorianDate" dir="ltr">—</span></span></div></div><div class="fb-top-utilities"><button class="btn" id="notifyBtn">🔔 <span class="label">فعال‌سازی هشدار</span></button><button class="btn primary" id="installBtn" hidden>نصب برنامه</button></div></header>
