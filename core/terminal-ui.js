@@ -4,7 +4,7 @@ const layers=()=>window.FooladbanLayers;
 function init(){
  const api=layers(),nav=$('fbLayerNav'),dashboard=api?.node('dashboard'),products=api?.node('products');
  if(!api||!nav||!dashboard||!products||document.body.classList.contains('fb-terminal'))return false;
- document.body.classList.add('fb-terminal');
+ document.body.classList.add('fb-terminal');\n const dashboardNavLabel=nav.querySelector('[data-layer-target="dashboard"] span:last-child');if(dashboardNavLabel)dashboardNavLabel.textContent='میز معامله‌گری';
  const style=document.createElement('style');
  style.id='fb-terminal-design-v1';
  style.textContent=`
