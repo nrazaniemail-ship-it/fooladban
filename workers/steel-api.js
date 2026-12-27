@@ -322,7 +322,7 @@ export default {
      const productMap=JSON.parse(env.EVIDENCE_PRODUCT_MAP);
      const candidates=await collectEiaCandidates({productMap,now:now()});
      const allowedHosts=(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
-     const normalized=candidates.map(item=>normalizeEvidence({...item,id:await evidenceId(item),},{allowedHosts,now:now()})).filter(x=>x.ok).map(x=>x.evidence);
+     const normalized=(await Promise.all(candidates.map(async item=>normalizeEvidence({...item,id:await evidenceId(item)},{allowedHosts,now:now()})))).filter(x=>x.ok).map(x=>x.evidence);
      if(normalized.length){
       const statements=normalized.map(item=>evidenceInsertStatement(env.DB,item));
       if(typeof env.DB.batch==='function')await env.DB.batch(statements);else for(const statement of statements)await statement.run();
