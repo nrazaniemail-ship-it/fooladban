@@ -1,8 +1,8 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
 
-const source = await readFile(new URL('../core/terminal-ui.js', import.meta.url), 'utf8');
+const source = readFileSync(require('node:path').join(__dirname, '../core/terminal-ui.js'), 'utf8');
 
 test('terminal UI is a standalone browser module and guards duplicate initialization', () => {
   assert.match(source, /\(\(\)=>\{'use strict';/);
