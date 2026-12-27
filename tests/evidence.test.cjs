@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {normalizeEvidence}=require('../workers/evidence.js');
+let normalizeEvidence;
+test.before(async()=>{({normalizeEvidence}=await import('../workers/evidence.js'));});
 const base={product_key:'rebar16',domain:'supply',source_id:'src-a',source_name:'Official bulletin',source_url:'https://data.example.com/report/1',independence_group:'official-statistics',observed_at:1700000000000,confidence:0.9,payload:{tonnes:1200}};
 test('accepts traceable evidence as candidate only',()=>{
  const r=normalizeEvidence(base,{allowedHosts:['data.example.com'],now:1700000001000});
