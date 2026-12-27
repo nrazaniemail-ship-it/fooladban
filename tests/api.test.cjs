@@ -178,7 +178,7 @@ test('evidence ingestion is service-only and persists candidate records',async()
  const body=await accepted.json();
  assert.equal(accepted.status,202);assert.equal(body.accepted,1);assert.equal(body.rejected,0);
  const insert=calls.find(x=>x.sql.includes('INSERT OR IGNORE INTO evidence_records'));
- assert.ok(insert);assert.equal(insert.args[0],'ev-1');assert.equal(insert.args[15],'{}');
+ assert.ok(insert);assert.equal(insert.args[0],'ev-1');assert.equal(insert.args[14],'{}');
 });
 test('evidence ingestion rejects non-allowlisted and invalid evidence without persisting it',async()=>{
  const calls=[];
