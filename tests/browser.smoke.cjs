@@ -19,6 +19,7 @@ const assert = require('node:assert/strict');
   await page.goto('http://127.0.0.1:4173',{waitUntil:'networkidle'});
   await page.waitForTimeout(100);
   await page.locator('#fbTerminalHero').waitFor({state:'visible'});
+  assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('fb-booting')),false,'Boot overlay must be removed after terminal UI mounts');
   assert.equal(await page.locator('#fbTerminalHero h1').innerText(),'میز معامله‌گری فولاد');
   assert.equal(await page.locator('#fbTerminalMetrics .fb-terminal-metric').count(),3);
   assert.equal(await page.locator('#layer-products #addPanel').count(),1);
