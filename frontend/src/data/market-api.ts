@@ -3,4 +3,3 @@ export type SourceRow={id:string;product_key:string;product_name:string;specific
 export type MarketEventRow={id:string;product_key:string;source_id:string;old_price:number;new_price:number;change_pct:number;created_at:number|string};
 export const API_BASE=(import.meta.env.VITE_FOOLADB_API_URL||"https://fooladban-steel-api.n-razaniemail.workers.dev").replace(/\/+$/,"");
 export async function apiGet<T>(path:string,signal?:AbortSignal):Promise<T>{const response=await fetch(API_BASE+path,{method:"GET",headers:{accept:"application/json"},signal,credentials:"omit"});if(!response.ok)throw new Error("api_http_"+response.status);return await response.json() as T;}
-export function useMarketEndpoint<T>(key:string,path:string){return {key,path};}
