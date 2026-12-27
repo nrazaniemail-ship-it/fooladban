@@ -2,9 +2,9 @@ name: Fooladban tests
 on:
   push:
     branches: [main]
-    paths: ['core/**','workers/**','tests/**','package.json','index.html','sw.js','icons/**','README.md','docs/**','.github/workflows/test.yml','.github/workflows/pages.yml','.github/workflows/android.yml']
+    paths: ['core/**','workers/**','tests/**','frontend/**','package.json','index.html','sw.js','icons/**','README.md','docs/**','.github/workflows/test.yml','.github/workflows/pages.yml','.github/workflows/android.yml']
   pull_request:
-    paths: ['core/**','workers/**','tests/**','package.json','index.html','sw.js','app/**','.github/workflows/**']
+    paths: ['core/**','workers/**','tests/**','frontend/**','package.json','index.html','sw.js','app/**','.github/workflows/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,12 @@ jobs:
           sed -i 's|example.com,prices.example.ir|prices.example.com|' workers/wrangler.toml
           npx --yes wrangler@4 deploy --dry-run --config workers/wrangler.toml
       - run: npm test
+      - name: Build and test React 19 frontend foundation
+        run: |
+          npm install --no-package-lock --prefix frontend
+          npm run --prefix frontend typecheck
+          npm run --prefix frontend test
+          npm run --prefix frontend build
       - run: python3 tests/schema_test.py
       - run: python3 tests/check_ui.py
       - run: python3 -I bridge/test_bridge.py
