@@ -182,7 +182,7 @@ const assert = require('node:assert/strict');
    const bg=getComputedStyle(card).backgroundColor;
    const tag=document.createElement('span');tag.className='fbk-tag';document.body.append(tag);
    const tagBg=getComputedStyle(tag).backgroundColor;tag.remove();radar.remove();
-   const rgb=value=>value.match(/[\\d.]+/g)?.slice(0,3).map(Number)||[];
+   const rgb=value=>value.match(/[\d.]+/g)?.slice(0,3).map(Number)||[];
    return{radar:rgb(bg),tag:rgb(tagBg)};
   });
   assert.ok(surfaceCheck.radar[0]>220&&surfaceCheck.radar[1]>220&&surfaceCheck.radar[2]>220,'Radar cards must use a light surface: '+JSON.stringify(surfaceCheck));
