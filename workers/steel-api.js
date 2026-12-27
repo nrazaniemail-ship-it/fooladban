@@ -227,10 +227,10 @@ export default {
    }
    if (u.pathname === '/public/evidence' && request.method === 'GET') {
     const key=u.searchParams.get('product_key'),domain=u.searchParams.get('domain');
-    if(!key)return json({error:'product_key_required'},400,cors);
     if(domain&&!['supply','demand','landed_cost','cross_commodity','event'].includes(domain))return json({error:'invalid_domain'},400,cors);
     const limit=Math.min(250,Math.max(1,Number(u.searchParams.get('limit'))||100));
-    const where=["product_key=?","status='verified'","(expires_at IS NULL OR expires_at>?)"],args=[key,now()];
+    const where=["status='verified'","(expires_at IS NULL OR expires_at>?)"],args=[now()];
+    if(key){where.unshift('product_key=?');args.unshift(key);}
     if(domain){where.push('domain=?');args.push(domain);}
     const rows=await env.DB.prepare(`SELECT id,product_key,domain,source_id,source_name,source_url,independence_group,observed_at,published_at,expires_at,numeric_value,unit,market_basis,confidence,payload_json,status,reviewed_at FROM evidence_records WHERE ${where.join(' AND ')} ORDER BY observed_at DESC LIMIT ?`)
      .bind(...args,limit).all();
