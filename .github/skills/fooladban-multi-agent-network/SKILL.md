@@ -28,7 +28,7 @@ Use a modular monolith and the current PWA, Cloudflare Workers, and D1 stack. Do
 11. Procurement Strategist
 12. Industrial Sales Strategist
 
-The dependency graph and structured message contract are defined in the architecture document and implemented by core/agent-network.js.
+The dependency graph and structured message contract are defined in the architecture document and implemented by core/agent-network.js. Dashboard execution and trace are exposed by core/agent-network-ui.js. Confirmed-only event validation is implemented in core/event-intelligence.js.
 
 ## Collaboration rules
 - Agents communicate only through immutable, structured orchestrator context.
@@ -40,6 +40,11 @@ The dependency graph and structured message contract are defined in the architec
 - Keep objective functions and policy versions separate by profile.
 - LLM output is untrusted candidate data until validated by deterministic domain rules.
 - Never execute trades, place orders, or submit purchase orders automatically.
+
+## Current adapter readiness
+The dashboard network runner accepts verified domain packets through `product.agentInputs` or the optional `FooladbanAgentInputs` adapter registry. Supply, demand, landed-cost, and cross-commodity agents remain unavailable until their source adapters provide evidence-bearing packets. Do not fabricate these packets. The quality gate must reject incomplete coverage and the decision layer must not execute after rejection.
+
+The web app uses one fixed professional light theme. Do not reintroduce dark-mode toggles or per-user theme color overrides unless the product owner explicitly requests a new design decision.
 
 ## Implementation discipline
 - Inspect existing domain engines before adding a new agent.
