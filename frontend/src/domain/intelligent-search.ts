@@ -1,4 +1,4 @@
-export type SearchDocument={id:string;kind:"product"|"price"|"source"|"event"|"evidence"|"forecast"|"report";title:string;summary?:string;terms?:string[];sourceName?:string;sourceTrust?:number;observedAt?:string;verified?:boolean;market?:string;productKey?:string};
+export type SearchDocument={id:string;kind:"product"|"price"|"source"|"event"|"evidence"|"forecast"|"report";title:string;summary?:string;terms?:string[];sourceName?:string;sourceTrust?:number;evidenceConfidence?:number;observedAt?:string;verified?:boolean;market?:string;productKey?:string};
 export type SearchHit={document:SearchDocument;score:number;matchedTerms:string[];matchReasons:string[]};
 const digitMap:Record<string,string>={"۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9","٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9"};
 const synonyms:Record<string,string[]>={"میلگرد":["آجدار","rebar","میلگرد آجدار"],"ورق":["sheet","کلاف","شیت"],"شمش":["billet","بیلت"],"اسلب":["slab"],"قراضه":["scrap","آهن قراضه"],"سنگ آهن":["iron ore","کنسانتره","گندله"],"قیمت":["نرخ","بها","price"],"عرضه":["تولید","موجودی"],"تقاضا":["مصرف","سفارش"]};
@@ -20,6 +20,7 @@ for(const item of indexed){const {document,fields:doc}=item;const matchedTerms:s
  if(matchedTerms.some(term=>doc.title.includes(term)))matchReasons.push("تطبیق عنوان");
  const trust=Math.max(0,Math.min(1,document.sourceTrust??.5));score+=trust*4;if(document.sourceTrust!==undefined)matchReasons.push("اعتبار منبع");
  const fresh=freshnessBoost(document.observedAt,now);score+=fresh;if(fresh>0)matchReasons.push("تازگی داده");
+ if(document.evidenceConfidence!==undefined){score+=Math.max(0,Math.min(1,document.evidenceConfidence))*2.5;matchReasons.push("اطمینان ثبت‌شده شواهد");}
  if(document.verified){score+=3;matchReasons.push("شاهد تأییدشده");}
  if(document.productKey&&normalizePersian(document.productKey)===normalizedQuery){score+=2;matchReasons.push("شناسه محصول دقیق");}
  hits.push({document,score,matchedTerms:[...new Set(matchedTerms)],matchReasons:[...new Set(matchReasons)]});}
