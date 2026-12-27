@@ -41,3 +41,11 @@ test('ranking is deterministic and keeps unsupported instruments below supported
  const rows=MI.rankOpportunities([b,a],{now,profile:'trader'});
  assert.equal(rows[0].instrumentId,'A');assert.equal(rows[1].action,'insufficient');
 });
+
+test('future-dated observations are excluded from the market history',()=>{
+ const rows=history({step:2});
+ rows.push({id:'future',sourceId:'s1',normalizedPrice:9999,observedAt:now+DAY,fetchedAt:now+DAY,sourceQuality:1});
+ const r=MI.evaluateInstrument({now,observations:rows,drivers:[{changePct:12,sensitivity:1,quality:1,observedAt:now-DAY}]});
+ assert.equal(r.quality.observations,15);
+ assert.ok(r.factors.momentum30<1);
+});
