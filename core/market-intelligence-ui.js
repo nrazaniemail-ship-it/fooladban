@@ -27,7 +27,7 @@ function init(){
  #fbOpportunityRadar .fb-radar-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
  #fbOpportunityRadar select{width:auto;min-width:130px;padding:8px;font-size:.75rem}
  #fbOpportunityRadar .fb-radar-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:13px 0}
- #fbOpportunityRadar .fb-radar-metric{padding:9px;border:1px solid var(--line);border-radius:10px;background:#071a2b55}
+ #fbOpportunityRadar .fb-radar-metric{padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
  #fbOpportunityRadar .fb-radar-metric small{display:block;color:var(--muted);font-size:.67rem}
  #fbOpportunityRadar .fb-radar-metric b{display:block;font-size:1.05rem;margin-top:3px}
  #fbOpportunityRadar .fb-radar-list{display:grid;gap:8px}
@@ -35,12 +35,12 @@ function init(){
  #fbOpportunityRadar .fb-radar-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:9px}
  #fbOpportunityRadar .fb-radar-card h3{margin:0;font-size:.84rem;line-height:1.7}
  #fbOpportunityRadar .fb-radar-status{font-size:.68rem;font-weight:800;border-radius:20px;padding:4px 8px;white-space:nowrap;border:1px solid var(--line)}
- #fbOpportunityRadar .fb-radar-status.buy{color:#58c69a;border-color:#58c69a66}
- #fbOpportunityRadar .fb-radar-status.sell{color:#f07878;border-color:#f0787866}
+ #fbOpportunityRadar .fb-radar-status.buy{color:var(--green);border-color:color-mix(in srgb,var(--green) 42%,var(--line))}
+ #fbOpportunityRadar .fb-radar-status.sell{color:var(--red);border-color:color-mix(in srgb,var(--red) 42%,var(--line))}
  #fbOpportunityRadar .fb-radar-status.hold,#fbOpportunityRadar .fb-radar-status.none{color:var(--muted)}
  #fbOpportunityRadar .fb-radar-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;color:var(--muted);font-size:.69rem}
  #fbOpportunityRadar .fb-radar-reason{font-size:.72rem;line-height:1.8;margin:7px 0 0;color:var(--text)}
- #fbOpportunityRadar .fb-radar-warning{margin-top:11px;padding:10px;border:1px solid #d9b66c66;border-radius:10px;background:#d9b66c12;color:var(--text);font-size:.72rem;line-height:1.9}
+ #fbOpportunityRadar .fb-radar-warning{margin-top:11px;padding:10px;border:1px solid color-mix(in srgb,var(--gold) 38%,var(--line));border-radius:10px;background:#fbf6ed;color:var(--text);font-size:.72rem;line-height:1.9}
  #fbOpportunityRadar .fb-radar-foot{margin-top:10px;color:var(--muted);font-size:.66rem;line-height:1.8}
  @media(max-width:440px){#fbOpportunityRadar{padding:11px}#fbOpportunityRadar .fb-radar-counts{gap:5px}#fbOpportunityRadar .fb-radar-metric{padding:7px}}
  `;document.head.append(style);
