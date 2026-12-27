@@ -1,3 +1,4 @@
+import { handleAuthRoutes, getPrincipal, allowed, audit } from './auth.js';
 import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';
 const now = () => Date.now();
 function json(data, status = 200, cors = {}) {
@@ -9,7 +10,7 @@ function originAllowed(origin, env) {
 }
 function corsHeaders(req, env) {
  const origin = req.headers.get('origin') || '';
- return originAllowed(origin, env) ? { 'access-control-allow-origin':origin, 'access-control-allow-methods':'GET,POST,PATCH,OPTIONS', 'access-control-allow-headers':'content-type,authorization', 'vary':'Origin' } : {};
+ return originAllowed(origin, env) ? { 'access-control-allow-origin':origin, 'access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS', 'access-control-allow-headers':'content-type,authorization', 'vary':'Origin' } : {};
 }
 function validPublicUrl(raw, allowed) {
  let u; try { u = new URL(raw); } catch { throw Error('invalid_url'); }
@@ -138,8 +139,14 @@ export default {
   if (!env.DB) return json({ error:'D1 binding DB is not configured' }, 503, cors);
   const authorized = !!env.API_TOKEN && await safeEqual(request.headers.get('authorization') || '', 'Bearer ' + env.API_TOKEN);
   try {
+   const authResponse = await handleAuthRoutes({ request, u, env, cors, json, legacyAuthorized:authorized });
+   if (authResponse) return authResponse;
+   // Who is calling: the legacy API token (full access) or a signed-in user whose role is checked per resource.
+   const principal = authorized ? { kind:'service', name:'API token', role:'admin' } : (request.headers.get('authorization') ? await getPrincipal(request, env, false).catch(() => null) : null);
+   const may = (resource, action) => allowed(principal, resource, action);
+   const deny = () => json({ error: principal ? 'forbidden' : 'unauthorized' }, principal ? 403 : 401, cors);
    if (u.pathname === '/admin/diagnostics/d1' && request.method === 'POST') {
-    if (!authorized) return json({ error:'unauthorized' },401,cors);
+    if (!may('users','list')) return deny();
     const id=crypto.randomUUID(), nonce=crypto.randomUUID(), checkedAt=now();
     try {
      await env.DB.prepare('INSERT INTO d1_diagnostics(id,nonce,checked_at) VALUES(?,?,?)').bind(id,nonce,checkedAt).run();
@@ -155,7 +162,7 @@ export default {
     }
    }
    if (u.pathname === '/admin/diagnostics/sheets' && request.method === 'POST') {
-    if (!authorized) return json({error:'unauthorized'},401,cors);
+    if (!may('users','list')) return deny();
     const keys=['hot-rolled-black-flat','hot-rolled-black-coil'];
     const [sourceRows,observationRows]=await Promise.all([
      env.DB.prepare('SELECT id,product_key,last_success_at,last_error,consecutive_failures FROM sources WHERE product_key IN (?,?) ORDER BY product_key').bind(...keys).all(),
@@ -189,7 +196,7 @@ export default {
     return json(r.results,200,cors);
    }
    if (u.pathname === '/sources' && request.method === 'POST') {
-    if (!authorized) return json({ error:'unauthorized' }, 401, cors);
+    if (!may('sources','create')) return deny();
     const s = await request.json();
     if (!s.id || !s.product_key || !s.product_name || !s.url || !s.source_kind) return json({ error:'missing_required_fields' }, 400, cors);
     if (!['factory','ime','free_market','export','other'].includes(s.source_kind)) return json({error:'invalid_source_kind'},400,cors);
@@ -202,10 +209,11 @@ export default {
      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)
      ON CONFLICT(id) DO UPDATE SET product_key=excluded.product_key,product_name=excluded.product_name,specification=excluded.specification,source_kind=excluded.source_kind,market=excluded.market,url=excluded.url,parser_mode=excluded.parser_mode,selector=excluded.selector,regex=excluded.regex,json_path=excluded.json_path,currency=excluded.currency,measure_unit=excluded.measure_unit,delivery=excluded.delivery,tax_basis=excluded.tax_basis,interval_minutes=excluded.interval_minutes,enabled=1`)
      .bind(s.id,s.product_key,s.product_name,s.specification||'',s.source_kind,s.market||'Iran',s.url,s.parser_mode||'auto',s.selector||null,s.regex||null,s.json_path||'price',s.currency||'IRR',s.measure_unit||'kg',s.delivery||'',s.tax_basis||'',Math.max(15,Number(s.interval_minutes)||15),now()).run();
+    await audit(env, principal, 'source_save', 'sources', s.id, { product_key:s.product_key }, request);
     return json({ ok:true, id:s.id }, 201, cors);
    }
    if (u.pathname.startsWith('/sources/') && u.pathname.endsWith('/check') && request.method === 'POST') {
-    if(!authorized)return json({error:'unauthorized'},401,cors);
+    if(!may('sources','check'))return deny();
     const id=decodeURIComponent(u.pathname.slice('/sources/'.length,-6).replace(/\/$/,''));
     const source=await env.DB.prepare('SELECT * FROM sources WHERE id=? AND enabled=1').bind(id).first();
     if(!source)return json({error:'source_not_found'},404,cors);
@@ -217,29 +225,29 @@ export default {
     }catch(error){await recordFailure(env,id,error);return json({error:error.message||'source_check_failed'},502,cors);}
    }
    if (u.pathname.startsWith('/sources/') && request.method === 'PATCH') {
-    if(!authorized)return json({error:'unauthorized'},401,cors);
+    if(!may('sources','edit'))return deny();
     const id=decodeURIComponent(u.pathname.slice('/sources/'.length)); const body=await request.json();
-    if(body.enabled===false){await env.DB.prepare('UPDATE sources SET enabled=0 WHERE id=?').bind(id).run();return json({ok:true,id,enabled:false},200,cors);}
+    if(body.enabled===false){await env.DB.prepare('UPDATE sources SET enabled=0 WHERE id=?').bind(id).run();await audit(env,principal,'source_disable','sources',id,{},request);return json({ok:true,id,enabled:false},200,cors);}
     return json({error:'unsupported_patch'},400,cors);
    }
    if (u.pathname === '/sources' && request.method === 'GET') {
-    if (!authorized) return json({ error:'unauthorized' }, 401, cors);
+    if (!may('sources','list')) return deny();
     const r = await env.DB.prepare('SELECT id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,last_attempt_at,last_success_at,last_error,consecutive_failures FROM sources ORDER BY product_name').all();
     return json(r.results, 200, cors);
    }
    if (u.pathname === '/observations' && request.method === 'GET') {
-    if (!authorized) return json({ error:'unauthorized' }, 401, cors);
+    if (!may('market','view')) return deny();
     const key = u.searchParams.get('product_key'); if (!key) return json({ error:'product_key_required' }, 400, cors);
     const r = await env.DB.prepare('SELECT * FROM observations WHERE product_key=? ORDER BY observed_at DESC LIMIT 1000').bind(key).all();
     return json(r.results, 200, cors);
    }
    if (u.pathname === '/events' && request.method === 'GET') {
-    if(!authorized)return json({error:'unauthorized'},401,cors);
+    if(!may('market','view'))return deny();
     const r=await env.DB.prepare('SELECT * FROM market_events ORDER BY created_at DESC LIMIT 100').all();
     return json(r.results,200,cors);
    }
    if (u.pathname === '/compare' && request.method === 'GET') {
-    if (!authorized) return json({ error:'unauthorized' }, 401, cors);
+    if (!may('market','view')) return deny();
     const key = u.searchParams.get('product_key'); if (!key) return json({ error:'product_key_required' }, 400, cors);
     const r = await env.DB.prepare('SELECT o.*,s.product_name,s.specification,s.delivery,s.tax_basis FROM observations o JOIN sources s ON s.id=o.source_id WHERE o.product_key=? ORDER BY o.observed_at DESC LIMIT 100').bind(key).all();
     return json(r.results, 200, cors);

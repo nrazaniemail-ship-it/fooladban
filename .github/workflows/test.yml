@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: node --check workers/source-adapters.js && node --check workers/steel-api.js && node --check workers/price-proxy.js && node --check sw.js && node --check core/market-config.js && node --check core/app-shell.js && node --check core/freight.js && node --check core/trader-toolkit.js
+      - run: for f in workers/auth.js workers/access.js core/market-science.js core/admin/*.js; do node --check "$f"; done
       - name: Validate Cloudflare Worker bundle
         run: |
           sed -i 's/REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID/00000000-0000-4000-8000-000000000001/' workers/wrangler.toml
