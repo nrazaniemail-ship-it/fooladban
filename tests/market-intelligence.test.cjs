@@ -1,5 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
+require('../core/event-intelligence.js');
 require('../core/market-intelligence.js');
 const MI=globalThis.FooladbanMarketIntelligence;
 const DAY=864e5,now=Date.UTC(2026,11,27);
