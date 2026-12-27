@@ -92,3 +92,9 @@ jobs:
           headers="$(curl --retry 8 --retry-delay 5 --retry-all-errors --fail --silent --show-error -D - -o /dev/null -A 'Mozilla/5.0' -H 'Origin: https://nrazaniemail-ship-it.github.io' "$API_URL/public/sources")"
           echo "$headers"
           printf '%s' "$headers" | grep -iq 'access-control-allow-origin: https://nrazaniemail-ship-it.github.io'
+      - name: Verify public cross-product verified-evidence search
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+        run: |
+          response="$(curl --retry 8 --retry-delay 5 --retry-all-errors --fail --silent --show-error -H 'Origin: https://nrazaniemail-ship-it.github.io' "$API_URL/public/evidence?limit=100")"
+          printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const rows=JSON.parse(s);if(!Array.isArray(rows))throw Error("evidence_response_must_be_array");if(rows.some(row=>row.status!=="verified"))throw Error("public_evidence_contains_unverified_record");console.log("Public verified evidence records:",rows.length);})'
