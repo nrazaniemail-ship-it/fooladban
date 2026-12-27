@@ -32,3 +32,34 @@ CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,username TEXT NOT NULL UNIQ
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 CREATE TABLE IF NOT EXISTS audit_log(id TEXT PRIMARY KEY,at INTEGER NOT NULL,actor TEXT NOT NULL,actor_role TEXT NOT NULL DEFAULT '',action TEXT NOT NULL,resource TEXT NOT NULL DEFAULT '',target TEXT NOT NULL DEFAULT '',detail TEXT NOT NULL DEFAULT '',ip TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log(at);
+
+
+-- Verified market evidence ledger (v1). Ingestion is candidate-only; human review is required.
+CREATE TABLE IF NOT EXISTS evidence_records (
+ id TEXT PRIMARY KEY,
+ product_key TEXT NOT NULL,
+ domain TEXT NOT NULL CHECK(domain IN ('supply','demand','landed_cost','cross_commodity','event')),
+ source_id TEXT NOT NULL,
+ source_name TEXT NOT NULL,
+ source_url TEXT NOT NULL,
+ independence_group TEXT NOT NULL,
+ observed_at INTEGER NOT NULL,
+ published_at INTEGER,
+ expires_at INTEGER,
+ numeric_value REAL,
+ unit TEXT NOT NULL DEFAULT '',
+ market_basis TEXT NOT NULL DEFAULT '',
+ confidence REAL NOT NULL CHECK(confidence >= 0 AND confidence <= 1),
+ payload_json TEXT NOT NULL DEFAULT '{}',
+ status TEXT NOT NULL DEFAULT 'candidate' CHECK(status IN ('candidate','verified','rejected')),
+ review_note TEXT NOT NULL DEFAULT '',
+ reviewed_by TEXT NOT NULL DEFAULT '',
+ reviewed_at INTEGER,
+ created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_evidence_product_domain_status_time
+ ON evidence_records(product_key,domain,status,observed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_evidence_source_time
+ ON evidence_records(source_id,observed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_evidence_expiry
+ ON evidence_records(status,expires_at);
