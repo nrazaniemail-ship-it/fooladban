@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-let parseRss,mapFeedItems;
-test.before(async()=>({parseRss,mapFeedItems}=await import('../workers/evidence-feeds.js')));
+let parseRss,mapFeedItems,DEFAULT_EIA_PRODUCT_MAP;
+test.before(async()=>({parseRss,mapFeedItems,DEFAULT_EIA_PRODUCT_MAP}=await import('../workers/evidence-feeds.js')));
 test('parses RSS safely and keeps source publication time',()=>{
  const now=Date.parse('2026-12-27T00:00:00Z');
  const xml='<rss><channel><item><title>Natural gas supply update</title><link>https://www.eia.gov/todayinenergy/detail.php?id=1</link><pubDate>Sat, 26 Dec 2026 10:00:00 GMT</pubDate><description><![CDATA[Supply &amp; prices]]></description></item></channel></rss>';
@@ -19,4 +19,17 @@ test('maps only explicit product keywords and emits candidate-shaped neutral evi
  const rows=mapFeedItems(items,[{keyword:'natural gas',product_keys:['dri','rebar']}],{now:2000});
  assert.equal(rows.length,2);assert.equal(rows[0].domain,'event');assert.equal(rows[0].confidence,0.55);assert.equal(rows[0].payload.review_required,true);assert.equal('direction' in rows[0].payload,false);
  assert.equal(mapFeedItems(items,[],{now:2000}).length,0);
+});
+
+test('ships a conservative EIA keyword map for steel-chain products',()=>{
+ assert.ok(DEFAULT_EIA_PRODUCT_MAP.length>=8);
+ const naturalGas=DEFAULT_EIA_PRODUCT_MAP.find(x=>x.keyword==='natural gas');
+ const ironOre=DEFAULT_EIA_PRODUCT_MAP.find(x=>x.keyword==='iron ore');
+ assert.ok(naturalGas.product_keys.includes('rebar'));
+ assert.ok(naturalGas.product_keys.includes('hot-rolled-black-coil'));
+ assert.ok(ironOre.product_keys.includes('iron-concentrate'));
+ assert.equal(ironOre.product_keys.includes('rebar'),false);
+ const rows=mapFeedItems([{title:'Natural gas outlook',summary:'',url:'https://www.eia.gov/x',published_at:1000,observed_at:2000}],DEFAULT_EIA_PRODUCT_MAP,{now:2000});
+ assert.ok(rows.length>0);
+ assert.ok(rows.every(x=>x.domain==='event'&&x.payload.review_required===true&&!('direction' in x.payload)));
 });

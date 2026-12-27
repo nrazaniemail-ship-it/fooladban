@@ -1,7 +1,7 @@
 import { handleAuthRoutes, getPrincipal, allowed, audit } from './auth.js';
 import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';
 import { normalizeEvidence, evidenceInsertStatement } from './evidence.js';
-import { collectEiaCandidates } from './evidence-feeds.js';
+import { collectEiaCandidates, DEFAULT_EIA_PRODUCT_MAP } from './evidence-feeds.js';
 const now = () => Date.now();
 async function evidenceId(item) {
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(item.product_key+'|'+item.source_url));
@@ -324,21 +324,21 @@ export default {
      await recordObservation(env, source, price, now());
     } catch (error) { await recordFailure(env, source.id, error); }
    }
-   // Public EIA headlines are candidate evidence only; explicit product mapping is required.
-   if (env.EVIDENCE_PRODUCT_MAP) {
-    try {
-     const productMap=JSON.parse(env.EVIDENCE_PRODUCT_MAP);
-     const candidates=await collectEiaCandidates({productMap,now:now()});
-     const allowedHosts=(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
-     const normalized=(await Promise.all(candidates.map(async item=>normalizeEvidence({...item,id:await evidenceId(item)},{allowedHosts,now:now()})))).filter(x=>x.ok).map(x=>x.evidence);
-     if(normalized.length){
-      const statements=normalized.map(item=>evidenceInsertStatement(env.DB,item));
-      if(typeof env.DB.batch==='function')await env.DB.batch(statements);else for(const statement of statements)await statement.run();
-     }
-    } catch (error) {
-     // Feed failures must not interrupt the existing price-source scheduler.
-     console.error('eia_evidence_ingestion_failed',String(error?.message||error).slice(0,200));
+   // Public EIA headlines are candidate evidence only. A conservative built-in map
+   // keeps the feed operational; an explicit environment map can override it.
+   try {
+    const configuredMap=env.EVIDENCE_PRODUCT_MAP ? JSON.parse(env.EVIDENCE_PRODUCT_MAP) : DEFAULT_EIA_PRODUCT_MAP;
+    const productMap=Array.isArray(configuredMap) ? configuredMap : [];
+    const candidates=await collectEiaCandidates({productMap,now:now()});
+    const allowedHosts=[...new Set([...(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),'www.eia.gov'])];
+    const normalized=(await Promise.all(candidates.map(async item=>normalizeEvidence({...item,id:await evidenceId(item)},{allowedHosts,now:now()})))).filter(x=>x.ok).map(x=>x.evidence);
+    if(normalized.length){
+     const statements=normalized.map(item=>evidenceInsertStatement(env.DB,item));
+     if(typeof env.DB.batch==='function')await env.DB.batch(statements);else for(const statement of statements)await statement.run();
     }
+   } catch (error) {
+    // Feed failures must not interrupt the existing price-source scheduler.
+    console.error('eia_evidence_ingestion_failed',String(error?.message||error).slice(0,200));
    }
   })());
  }
