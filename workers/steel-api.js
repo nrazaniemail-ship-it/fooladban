@@ -1,7 +1,12 @@
 import { handleAuthRoutes, getPrincipal, allowed, audit } from './auth.js';
 import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';
 import { normalizeEvidence, evidenceInsertStatement } from './evidence.js';
+import { collectEiaCandidates } from './evidence-feeds.js';
 const now = () => Date.now();
+async function evidenceId(item) {
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(item.product_key+'|'+item.source_url));
+ return 'eia-'+[...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,48);
+}
 function json(data, status = 200, cors = {}) {
  return new Response(JSON.stringify(data), { status, headers: { 'content-type':'application/json; charset=utf-8', 'cache-control':'no-store', ...cors } });
 }
@@ -310,6 +315,22 @@ export default {
      const body = await fetchSafe(source, env), price = parse(body, source);
      await recordObservation(env, source, price, now());
     } catch (error) { await recordFailure(env, source.id, error); }
+   }
+   // Public EIA headlines are candidate evidence only; explicit product mapping is required.
+   if (env.EVIDENCE_PRODUCT_MAP) {
+    try {
+     const productMap=JSON.parse(env.EVIDENCE_PRODUCT_MAP);
+     const candidates=await collectEiaCandidates({productMap,now:now()});
+     const allowedHosts=(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+     const normalized=(await Promise.all(candidates.map(async item=>normalizeEvidence({...item,id:await evidenceId(item)},{allowedHosts,now:now()})))).filter(x=>x.ok).map(x=>x.evidence);
+     if(normalized.length){
+      const statements=normalized.map(item=>evidenceInsertStatement(env.DB,item));
+      if(typeof env.DB.batch==='function')await env.DB.batch(statements);else for(const statement of statements)await statement.run();
+     }
+    } catch (error) {
+     // Feed failures must not interrupt the existing price-source scheduler.
+     console.error('eia_evidence_ingestion_failed',String(error?.message||error).slice(0,200));
+    }
    }
   })());
  }
