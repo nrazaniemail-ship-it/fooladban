@@ -1,5 +1,5 @@
 import {useMemo,useState} from "react";
-import {Alert,Button,Card,Input,Paragraph,Space,Tag,Typography} from "antd";
+import {Alert,Button,Card,Input,Space,Tag,Typography} from "antd";
 import {expandQuery,searchDocuments,type SearchDocument} from "../domain/intelligent-search";
 const {Title,Text}=Typography;
 const capabilityItems=[["جست‌وجوی معنایی فارسی","یکسان‌سازی حروف و اعداد فارسی/عربی، مترادف‌های تخصصی فولاد و بازیابی بر اساس مفهوم."],["جست‌وجوی چندمنبعی","تجمیع قیمت، محصول، منبع، رویداد، گزارش و شواهد از APIهای مجاز و منابع تأییدشده."],["رتبه‌بندی مبتنی بر اعتماد","امتیازدهی به تطبیق عبارت، اعتبار منبع، تازگی داده و وضعیت تأیید؛ نه صرفاً شباهت متنی."],["تحلیل توضیح‌پذیر","تفکیک عوامل قیمت، روند، عرضه/تقاضا، ارز، انرژی، مواد اولیه، حمل و رویدادهای اثرگذار."],["موتور فرصت‌یابی","رتبه‌بندی فرصت‌های خرید/فروش با سناریو، ریسک، افق زمانی، شواهد مخالف و شرایط ابطال."],["کنترل کیفیت و عدم‌قطعیت","تشخیص داده کهنه، تعارض منابع، ناهنجاری، پوشش ناکافی و توقف خروجی در حالت NO_SIGNAL."]] as const;
