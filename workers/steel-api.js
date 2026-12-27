@@ -1,5 +1,6 @@
 import { handleAuthRoutes, getPrincipal, allowed, audit } from './auth.js';
-import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';\nimport { normalizeEvidence, evidenceInsertStatement } from './evidence.js';
+import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';
+import { normalizeEvidence, evidenceInsertStatement } from './evidence.js';
 const now = () => Date.now();
 function json(data, status = 200, cors = {}) {
  return new Response(JSON.stringify(data), { status, headers: { 'content-type':'application/json; charset=utf-8', 'cache-control':'no-store', ...cors } });
