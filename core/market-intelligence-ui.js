@@ -81,7 +81,7 @@ function init(){
  }
  profile.addEventListener('change',render);recalc.addEventListener('click',render);
  root.addEventListener('fooladban:product-updated',render);root.addEventListener('fooladban:refresh-complete',render);
- root.addEventListener('storage',render);
+ window.addEventListener('fooladban:product-updated',render);window.addEventListener('fooladban:refresh-complete',render);window.addEventListener('storage',render);
  render();return true;
 }
 return{toInstrument,build,init};
