@@ -20,7 +20,7 @@ for(const item of indexed){const {document,fields:doc}=item;const matchedTerms:s
  if(matchedTerms.some(term=>doc.title.includes(term)))matchReasons.push("تطبیق عنوان");
  const trust=Math.max(0,Math.min(1,document.sourceTrust??.5));score+=trust*4;if(document.sourceTrust!==undefined)matchReasons.push("اعتبار منبع");
  const fresh=freshnessBoost(document.observedAt,now);score+=fresh;if(fresh>0)matchReasons.push("تازگی داده");
- if(document.evidenceConfidence!==undefined){score+=Math.max(0,Math.min(1,document.evidenceConfidence))*2.5;matchReasons.push("اطمینان ثبت‌شده شواهد");
+ if(document.evidenceConfidence!==undefined){score+=Math.max(0,Math.min(1,document.evidenceConfidence))*2.5;matchReasons.push("اطمینان ثبت‌شده شواهد");}
  if(document.verified){score+=3;matchReasons.push("شاهد تأییدشده");}
  if(document.productKey&&normalizePersian(document.productKey)===normalizedQuery){score+=2;matchReasons.push("شناسه محصول دقیق");}
  hits.push({document,score,matchedTerms:[...new Set(matchedTerms)],matchReasons:[...new Set(matchReasons)]});}
