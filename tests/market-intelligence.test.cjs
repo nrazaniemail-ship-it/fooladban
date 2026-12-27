@@ -25,6 +25,10 @@ test('procurement and industrial sales apply distinct decision policies',()=>{
  assert.equal(MI.evaluateInstrument({now,profile:'procurement',observations,drivers}).action,'buy_now');
  assert.equal(MI.evaluateInstrument({now,profile:'industrial_sales',observations,drivers}).action,'defer_sale');
 });
+test('price history alone is not enough to issue a trade signal',()=>{
+ const r=MI.evaluateInstrument({now,profile:'trader',observations:history({step:2})});
+ assert.equal(r.action,'insufficient');assert.ok(r.reasons.some(x=>x.includes('شواهد مستقل')));
+});
 test('stale external drivers are excluded and explicitly disclosed',()=>{
  const observations=history({step:2}),drivers=[{changePct:15,sensitivity:1,quality:1,observedAt:now-20*DAY}];
  const r=MI.evaluateInstrument({now,observations,drivers});
