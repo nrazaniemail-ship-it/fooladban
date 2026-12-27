@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f6f8"><meta name="description" content="فولادبان؛ پایش و تحلیل بازار فولاد ایران و جهان">
-<script>document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';</script>
+<script>document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';document.documentElement.classList.add('fb-booting');window.setTimeout(()=>document.documentElement.classList.remove('fb-booting'),10000);</script>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>فولادبان | دیده‌بان بازار فولاد</title>
 <style>
@@ -217,7 +217,11 @@ input:focus,select:focus,textarea:focus,.fb-assistant-field input:focus,.fb-assi
 #fbSider button.item:hover{background:#edf3f6!important;color:#29495d!important}
 #fbSider button.item[aria-current=page]{background:#e8f1f5!important;color:#245d78!important}
 .fbk-tip,.fbk-pop,.fbk-drawer{background:#fff!important;color:#263746!important;border-color:#d8e1e8!important}
-</style><!-- FooladBan Pages release verification -->
+/* Hide the legacy DOM until the final terminal shell is mounted. */
+html.fb-booting body>*{visibility:hidden!important}
+html.fb-booting body:before{content:"فولادبان · در حال آماده‌سازی میز بازار";position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:#f3f6f8;color:#245d78;font:700 14px Vazirmatn,Tahoma,sans-serif;visibility:visible!important}
+html.fb-booting body:after{content:"";position:fixed;z-index:2147483647;top:calc(50% + 28px);left:calc(50% - 13px);width:26px;height:26px;border:3px solid #d8e1e8;border-top-color:#245d78;border-radius:50%;animation:fb-boot-spin .8s linear infinite;visibility:visible!important}
+@keyframes fb-boot-spin{to{transform:rotate(360deg)}}</style><!-- FooladBan Pages release verification -->
 </head><body>
 <header class="top" id="fooladbanTop"><div class="fb-top-main"><button class="fb-top-lang" id="fbTopLanguage" type="button" aria-label="تغییر زبان">FA</button><div class="fb-top-brand"><img class="fb-top-logo" src="./icons/icon-192.png" alt="نشان رادار فولادبان"><div class="fb-top-brand-copy"><strong>فولادبان</strong><small>2.0.0</small></div></div></div><div class="fb-top-time"><div class="fb-clock-line"><strong id="fbTehranClock" dir="ltr">--:--:--</strong><span class="fb-date-line" dir="rtl"><span id="fbPersianDate">—</span><span class="fb-date-separator">·</span><span id="fbWeekday" class="fb-date-weekday">—</span><span class="fb-date-separator">·</span><span id="fbGregorianDate" dir="ltr">—</span></span></div></div><div class="fb-top-utilities"><button class="btn" id="notifyBtn">🔔 <span class="label">فعال‌سازی هشدار</span></button><button class="btn primary" id="installBtn" hidden>نصب برنامه</button></div></header>
 <main class="wrap">
