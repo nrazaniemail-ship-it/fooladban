@@ -164,3 +164,38 @@ test('CORS allows the GitHub Pages origin without a repository path',async()=>{
  assert.equal(response.status,200);
  assert.equal(response.headers.get('access-control-allow-origin'),origin);
 });
+
+
+test('evidence ingestion is service-only and persists candidate records',async()=>{
+ const calls=[];
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async run(){calls.push({sql,args:this.args});return{success:true}},async all(){return{results:[]}},async first(){return null}}}};
+ DB.batch=async statements=>{for(const s of statements)await s.run();return[]};
+ const env={DB,API_TOKEN:'secret',ALLOWED_HOSTS:'data.example.com'};
+ const item={id:'ev-1',product_key:'rebar16',domain:'supply',source_id:'src-1',source_name:'Official bulletin',source_url:'https://data.example.com/report',independence_group:'official-statistics',observed_at:Date.now(),confidence:.9,payload:{tonnes:1000}};
+ const denied=await worker.default.fetch(new Request('https://api.example.workers.dev/evidence/ingest',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:[item]})}),env);
+ assert.equal(denied.status,401);
+ const accepted=await worker.default.fetch(new Request('https://api.example.workers.dev/evidence/ingest',{method:'POST',headers:{authorization:'Bearer secret','content-type':'application/json'},body:JSON.stringify({items:[item]})}),env);
+ const body=await accepted.json();
+ assert.equal(accepted.status,202);assert.equal(body.accepted,1);assert.equal(body.rejected,0);
+ const insert=calls.find(x=>x.sql.includes('INSERT OR IGNORE INTO evidence_records'));
+ assert.ok(insert);assert.equal(insert.args[0],'ev-1');assert.equal(insert.args[15],'{}');
+});
+test('evidence ingestion rejects non-allowlisted and invalid evidence without persisting it',async()=>{
+ const calls=[];
+ const DB={prepare(sql){return{bind(...args){this.args=args;return this},async run(){calls.push(sql);return{success:true}},async all(){return{results:[]}},async first(){return null}}}};
+ const env={DB,API_TOKEN:'secret',ALLOWED_HOSTS:'data.example.com'};
+ const item={product_key:'rebar16',domain:'demand',source_id:'src-2',source_name:'News',source_url:'https://untrusted.example/item',independence_group:'news-wire',observed_at:Date.now(),confidence:.8,payload:{}};
+ const res=await worker.default.fetch(new Request('https://api.example.workers.dev/evidence/ingest',{method:'POST',headers:{authorization:'Bearer secret','content-type':'application/json'},body:JSON.stringify({items:[item]})}),env);
+ const body=await res.json();
+ assert.equal(res.status,202);assert.equal(body.accepted,0);assert.equal(body.rejected,1);
+ assert.equal(calls.some(x=>x.includes('INSERT OR IGNORE INTO evidence_records')),false);
+});
+test('evidence review requires a reviewer role and records a verified decision',async()=>{
+ const calls=[];
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async run(){calls.push({sql,args:this.args});return{meta:{changes:1},success:true}},async all(){return{results:[]}},async first(){return null}}}};
+ const env={DB,API_TOKEN:'secret'};
+ const res=await worker.default.fetch(new Request('https://api.example.workers.dev/evidence/ev-1/review',{method:'POST',headers:{authorization:'Bearer secret','content-type':'application/json'},body:JSON.stringify({status:'verified',note:'Cross-checked against source report'})}),env);
+ const body=await res.json();
+ assert.equal(res.status,200);assert.equal(body.status,'verified');
+ assert.ok(calls.some(x=>x.sql.includes("status='candidate'")&&x.args[0]==='verified'));
+});
