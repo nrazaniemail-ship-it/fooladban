@@ -86,4 +86,5 @@ function init(){
 }
 return{toInstrument,build,init};
 });
+if(typeof module!=='undefined'&&module.exports)module.exports=globalThis.FooladbanMarketIntelligenceUI;
 if(typeof document!=='undefined'){const start=()=>{try{globalThis.FooladbanMarketIntelligenceUI?.init()}catch(e){console.error('Fooladban intelligence UI:',e)}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();}
