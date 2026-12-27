@@ -1,3 +1,26 @@
+const STEEL_PRODUCTS = Object.freeze([
+ 'slab','billet-bloom','alloy-billet-bloom','long-sections','rebar','alloy-rebar','wire-rod','rail',
+ 'hot-rolled','hot-rolled-black-flat','hot-rolled-black-coil','black-sheet','cold-rolled','galvanized','tinplate','prepainted',
+ 'iron-ore-lump','iron-ore-fines','iron-concentrate','pellet','sponge-iron','hbi'
+]);
+const UPSTREAM_PRODUCTS = Object.freeze([
+ 'iron-ore-lump','iron-ore-fines','iron-concentrate','pellet','sponge-iron','hbi'
+]);
+const SEMI_FINISHED_PRODUCTS = Object.freeze(['slab','billet-bloom','alloy-billet-bloom','rebar','alloy-rebar','wire-rod']);
+
+// Conservative keyword routing only creates candidate evidence; it never assigns price direction.
+export const DEFAULT_EIA_PRODUCT_MAP = Object.freeze([
+ {keyword:'natural gas',product_keys:STEEL_PRODUCTS},
+ {keyword:'electricity',product_keys:STEEL_PRODUCTS},
+ {keyword:'coking coal',product_keys:STEEL_PRODUCTS},
+ {keyword:'coal',product_keys:STEEL_PRODUCTS},
+ {keyword:'crude oil',product_keys:STEEL_PRODUCTS},
+ {keyword:'iron ore',product_keys:UPSTREAM_PRODUCTS},
+ {keyword:'steel production',product_keys:SEMI_FINISHED_PRODUCTS},
+ {keyword:'steel mill',product_keys:STEEL_PRODUCTS},
+ {keyword:'scrap metal',product_keys:SEMI_FINISHED_PRODUCTS},
+ {keyword:'industrial energy',product_keys:STEEL_PRODUCTS}
+]);
 const FEEDS = Object.freeze([
  {id:'eia-today-in-energy',name:'U.S. Energy Information Administration — Today in Energy',url:'https://www.eia.gov/rss/todayinenergy.xml',host:'www.eia.gov',group:'eia',domain:'event'}
 ]);
