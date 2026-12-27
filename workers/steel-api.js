@@ -1,5 +1,5 @@
 import { handleAuthRoutes, getPrincipal, allowed, audit } from './auth.js';
-import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';
+import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';\nimport { normalizeEvidence, evidenceInsertStatement } from './evidence.js';
 const now = () => Date.now();
 function json(data, status = 200, cors = {}) {
  return new Response(JSON.stringify(data), { status, headers: { 'content-type':'application/json; charset=utf-8', 'cache-control':'no-store', ...cors } });
@@ -194,6 +194,46 @@ export default {
    if (u.pathname === '/public/events' && request.method === 'GET') {
     const r=await env.DB.prepare('SELECT id,product_key,source_id,old_price,new_price,change_pct,created_at FROM market_events ORDER BY created_at DESC LIMIT 100').all();
     return json(r.results,200,cors);
+   }
+   if (u.pathname === '/evidence/ingest' && request.method === 'POST') {
+    // Only the machine service token may ingest; signed-in users cannot self-assert evidence.
+    if (principal?.kind !== 'service') return deny();
+    const body = await request.json().catch(() => null);
+    if (!body || !Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100)
+     return json({error:'items_array_required_max_100'},400,cors);
+    const allowedHosts=(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+    const normalized=body.items.map(item=>normalizeEvidence(item,{allowedHosts,now:now()}));
+    const valid=normalized.filter(x=>x.ok).map(x=>x.evidence);
+    if(valid.length){
+     const statements=valid.map(item=>evidenceInsertStatement(env.DB,item));
+     if(typeof env.DB.batch==='function')await env.DB.batch(statements);else for(const statement of statements)await statement.run();
+    }
+    await audit(env,principal,'evidence_ingest','market','batch',{accepted:valid.length,rejected:normalized.length-valid.length},request);
+    return json({ok:true,accepted:valid.length,rejected:normalized.length-valid.length,items:normalized.map(x=>x.ok?{id:x.evidence.id,status:'candidate'}:{ok:false,reason:x.reason})},202,cors);
+   }
+   if (u.pathname.startsWith('/evidence/') && u.pathname.endsWith('/review') && request.method === 'POST') {
+    if(!may('sources','edit'))return deny();
+    const id=decodeURIComponent(u.pathname.slice('/evidence/'.length,-'/review'.length));
+    const body=await request.json().catch(()=>null);
+    if(!body||!['verified','rejected'].includes(body.status))return json({error:'review_status_must_be_verified_or_rejected'},400,cors);
+    const note=String(body.note||'').trim().slice(0,500);
+    if(body.status==='rejected'&&!note)return json({error:'rejection_note_required'},400,cors);
+    const result=await env.DB.prepare("UPDATE evidence_records SET status=?,review_note=?,reviewed_by=?,reviewed_at=? WHERE id=? AND status='candidate'")
+     .bind(body.status,note,principal.name,now(),id).run();
+    if(result?.meta&&result.meta.changes===0)return json({error:'candidate_evidence_not_found'},404,cors);
+    await audit(env,principal,'evidence_review','market',id,{status:body.status},request);
+    return json({ok:true,id,status:body.status},200,cors);
+   }
+   if (u.pathname === '/public/evidence' && request.method === 'GET') {
+    const key=u.searchParams.get('product_key'),domain=u.searchParams.get('domain');
+    if(!key)return json({error:'product_key_required'},400,cors);
+    if(domain&&!['supply','demand','landed_cost','cross_commodity','event'].includes(domain))return json({error:'invalid_domain'},400,cors);
+    const limit=Math.min(250,Math.max(1,Number(u.searchParams.get('limit'))||100));
+    const where=["product_key=?","status='verified'","(expires_at IS NULL OR expires_at>?)"],args=[key,now()];
+    if(domain){where.push('domain=?');args.push(domain);}
+    const rows=await env.DB.prepare(`SELECT id,product_key,domain,source_id,source_name,source_url,independence_group,observed_at,published_at,expires_at,numeric_value,unit,market_basis,confidence,payload_json,status,reviewed_at FROM evidence_records WHERE ${where.join(' AND ')} ORDER BY observed_at DESC LIMIT ?`)
+     .bind(...args,limit).all();
+    return json((rows.results||[]).map(row=>({...row,payload:JSON.parse(row.payload_json||'{}'),payload_json:undefined})),200,cors);
    }
    if (u.pathname === '/sources' && request.method === 'POST') {
     if (!may('sources','create')) return deny();
