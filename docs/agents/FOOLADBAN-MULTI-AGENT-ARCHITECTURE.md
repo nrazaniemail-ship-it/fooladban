@@ -61,11 +61,11 @@ Implemented in this phase:
 
 Next phases:
 1. Adapt existing market/event/fundamental/forecast engines to specialist contracts.
-2. Persist agent runs, evidence links, model versions and snapshots in D1.
-3. Add queue-backed execution, retries, cancellation and idempotency keys to central refresh.
-4. Add agent health, latency, evidence coverage and disagreement observability.
-5. Add human review/approval for high-impact procurement/sales decisions.
-6. Add calibrated backtests and profile-specific policy registries before actionable production signals.
+3. Persist agent runs, evidence links, model versions and snapshots in D1.
+4. Add queue-backed execution, retries, cancellation and idempotency keys to central refresh.
+5. Add agent health, latency, evidence coverage and disagreement observability.
+6. Add human review/approval for high-impact procurement/sales decisions.
+7. Add calibrated backtests and profile-specific policy registries before actionable production signals.
 
 ## 7. Acceptance criteria
 - No decision strategist runs before the quality gate.
