@@ -32,8 +32,7 @@ function normalizeEvent(raw={},now=Date.now(),policy={}){
  return{ok:true,event:{id:String(raw.id||''),title,sourceName:String(raw.sourceName||url.hostname),sourceUrl:url.href,publishedAt,occurredAt,expiresAt:expiresAt||null,status,category:String(raw.category||'other'),region:String(raw.region||'unspecified'),productKeys:keys,impactDirection:direction,severity,confidence,sourceTrust,exposure,impact,quality:clamp(confidence*sourceTrust),fingerprint:fingerprint({title,region:raw.region,occurredAt,sourceUrl:url.href})}};
 }
 function fingerprint(e){
- let host='';try{host=new URL(e.sourceUrl).hostname.toLowerCase().replace(/^www\./,'')}catch{}
- return clean(e.title)+'|'+clean(e.region)+'|'+Math.floor(Number(e.occurredAt)/DAY)+'|'+host;
+ return clean(e.title)+'|'+clean(e.region)+'|'+Math.floor(Number(e.occurredAt)/DAY);
 }
 function deduplicate(events){
  const map=new Map();
