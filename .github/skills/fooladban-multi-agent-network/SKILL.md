@@ -11,8 +11,6 @@ Build an explainable, evidence-first collaboration network. Trader opportunity d
 ## Required architecture
 Read:
 - docs/agents/FOOLADBAN-MULTI-AGENT-ARCHITECTURE.md
-- docs/market-intelligence/FOOLADBAN-MARKET-INTELLIGENCE-ROADMAP.md
-- docs/market-intelligence/FOOLADBAN-MARKET-INTELLIGENCE-ARCHITECTURE.md
 
 Use a modular monolith and the current PWA, Cloudflare Workers, and D1 stack. Do not introduce microservices, new databases, or a frontend rewrite without measured need and an explicit migration plan.
 
