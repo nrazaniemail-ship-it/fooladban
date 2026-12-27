@@ -29,10 +29,11 @@ function driverFactor(drivers,now,policy){
  const parts=rows.map(d=>({value:clamp(Number(d.changePct)*clamp(Number(d.sensitivity),-1,1)/15),weight:clamp(finite(d.quality)?Number(d.quality):.5,0,1)})).filter(x=>x.weight>0);
  const w=weighted(parts);return w?{value:clamp(w.value),count:parts.length,quality:mean(parts.map(x=>x.weight))}:{value:null,count:0,quality:null};
 }
-function eventFactor(events,now,policy){
- const rows=(Array.isArray(events)?events:[]).filter(e=>e&&finite(e.impact)&&timestamp(e.observedAt)&&now-timestamp(e.observedAt)<=policy.maxDriverAgeMs&&now>=timestamp(e.observedAt));
- const parts=rows.map(e=>({value:clamp(Number(e.impact)),weight:clamp(finite(e.quality)?Number(e.quality):.5,0,1)})).filter(x=>x.weight>0);
- const w=weighted(parts);return w?{value:clamp(w.value),count:parts.length,quality:mean(parts.map(x=>x.weight))}:{value:null,count:0,quality:null};
+function eventFactor(events,now,policy,productKey){
+ const engine=globalThis.FooladbanEventIntelligence;
+ if(!engine?.aggregate||!productKey)return{value:null,count:0,quality:null,evidence:[],reason:'event_engine_or_product_key_missing'};
+ const result=engine.aggregate(events,productKey,now,{maxAgeMs:policy.maxDriverAgeMs});
+ return{value:result.value,count:result.count,quality:result.quality,evidence:result.evidence||[],reason:result.reason||null};
 }
 function validationPasses(v,now,policy){
  if(!v||v.passed!==true||!String(v.modelVersion||'').trim()||!finite(v.sampleSize)||Number(v.sampleSize)<policy.minBacktestSamples||v.beatsBaseline!==true||!finite(v.hitRate)||Number(v.hitRate)<policy.minHitRate||!finite(v.maxDrawdownPct)||Number(v.maxDrawdownPct)>policy.maxDrawdownPct||!timestamp(v.testedAt))return false;
@@ -53,7 +54,7 @@ function evaluateInstrument(input={}){
  const momentum30=p30?clamp((changePct(p30.normalizedPrice,p)/12)):null;
  const momentum90=p90?clamp((changePct(p90.normalizedPrice,p)/20)):null;
  const valuation=medianPrice?clamp((medianPrice-p)/medianPrice*6):null;
- const drivers=driverFactor(input.drivers,now,cfg),events=eventFactor(input.events,now,cfg);
+ const drivers=driverFactor(input.drivers,now,cfg),events=eventFactor(input.events,now,cfg,input.instrument?.productKey||input.productKey);
  const raw=[
   {name:'momentum30',value:momentum30,weight:.25,label:'روند قیمت اخیر'},
   {name:'momentum90',value:momentum90,weight:.15,label:'روند میان‌مدت'},
@@ -72,6 +73,7 @@ function evaluateInstrument(input={}){
  base.factors=Object.fromEntries(raw.map(x=>[x.name,x.value===null?null:Number(x.value.toFixed(4))]));
  base.quality={...base.quality,sourceQuality,driverQuality,eventQuality,evidenceCoverage:coverage};
  base.evidence=available.map(x=>({factor:x.name,label:x.label,direction:x.value>0?'up':x.value<0?'down':'neutral',normalizedImpact:Number(x.value.toFixed(3)),weight:x.weight}));
+ if(events.evidence?.length)base.eventEvidence=events.evidence;
  if(!drivers.count)base.reasons.push('داده تازه و معتبر از محرک‌های بیرونی بازار هنوز متصل نیست؛ این عامل در امتیاز لحاظ نشده است.');
  if(!events.count)base.reasons.push('رخداد تأییدشده زنجیره تأمین/سیاست‌گذاری برای این محصول ثبت نشده است.');
  if(coverage<cfg.minEvidenceCoverage){base.reasons.push('پوشش شواهد مستقل کمتر از حداقل لازم است؛ تا تکمیل داده‌های بازار سیگنال معامله صادر نمی‌شود.');return base}

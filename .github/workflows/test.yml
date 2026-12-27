@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --check workers/source-adapters.js && node --check workers/steel-api.js && node --check workers/price-proxy.js && node --check sw.js && node --check core/market-config.js && node --check core/app-shell.js && node --check core/freight.js && node --check core/trader-toolkit.js
+      - run: node --check core/agent-network.js && node --check core/agent-network-ui.js && node --check core/event-intelligence.js && node --check workers/source-adapters.js && node --check workers/steel-api.js && node --check workers/price-proxy.js && node --check sw.js && node --check core/market-config.js && node --check core/app-shell.js && node --check core/freight.js && node --check core/trader-toolkit.js
       - run: for f in workers/auth.js workers/access.js core/market-science.js core/market-intelligence.js core/market-intelligence-ui.js core/terminal-ui.js core/admin/*.js; do node --check "$f"; done
       - name: Validate Cloudflare Worker bundle
         run: |
