@@ -112,7 +112,7 @@ function init(){
   const fresh=list.filter(p=>{const t=Number(p.lastSuccessAt||p.checkedAt||p.history?.at(-1)?.time||0);return t>0&&now-t<24*60*60*1000});
   metrics.replaceChildren(metric('محصولات پایش‌شده',list.length,'سبد فعال محصولات'),metric('دارای سابقه قیمت',withHistory.length,'دارای حداقل یک مشاهده ثبت‌شده'),metric('به‌روزرسانی ۲۴ ساعت اخیر',fresh.length,'بر اساس زمان دریافت ثبت‌شده'));
  }
- dashboard.insertBefore(metrics,refresh?.nextSibling||dashboard.children[1]||null);
+ dashboard.insertBefore(metrics,hero.nextSibling);
  // Move the opportunity radar directly below the summary metrics after its own initializer runs.
  const radar=$('fbOpportunityRadar');if(radar)metrics.after(radar);
  const picks=$('mcDashboardPicks');if(picks)picks.classList.add('fb-terminal-picks');
