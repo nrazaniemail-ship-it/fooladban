@@ -10,6 +10,7 @@ on:
       - 'icons/**'
       - 'sw.js'
       - 'core/**'
+      - 'frontend/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -24,12 +25,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build React intelligence center
+        run: |
+          npm install --no-package-lock --prefix frontend
+          npm run build --prefix frontend
       - name: Assemble web-only release bundle
         run: |
-          mkdir -p dist/core dist/icons
+          mkdir -p dist/core dist/icons dist/react
           cp index.html manifest.webmanifest icon.svg sw.js dist/
           cp core/*.js dist/core/
           cp icons/*.png dist/icons/
+          cp -R frontend/dist/. dist/react/
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
