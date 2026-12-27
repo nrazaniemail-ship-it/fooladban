@@ -1,5 +1,5 @@
 import {useMemo} from "react";
-import {useQueries} from "@tanstack/react-query";
+import {useQueries,useQueryClient} from "@tanstack/react-query";
 import {Alert,Button,Card,Col,Row,Space,Statistic,Tag,Typography} from "antd";
 import type {EvidenceRow,MarketRow,ObservationRow} from "../data/market-api";
 import {apiGet} from "../data/market-api";
@@ -9,15 +9,17 @@ type Props={market:MarketRow[];evidence:EvidenceRow[];loading?:boolean;onRefresh
 const fmt=(value:number|null|undefined)=>value==null?"—":new Intl.NumberFormat("fa-IR",{maximumFractionDigits:2}).format(value);
 const actionLabel={BUY:"جذاب برای خرید",SELL:"جذاب برای فروش",NO_SIGNAL:"فعلاً بدون سیگنال"} as const;
 export function OpportunityBoard({market,evidence,loading=false,onRefresh}:Props){
+ const queryClient=useQueryClient();
  const productKeys=useMemo(()=>[...new Set(market.map(row=>row.product_key).filter(Boolean))],[market]);
- const histories=useQueries({queries:productKeys.map(key=>({queryKey:["public","opportunity-observations",key],queryFn:({signal}: {signal:AbortSignal})=>apiGet<ObservationRow[]>("/public/observations?product_key="+encodeURIComponent(key),signal),staleTime:30_000,retry:1}))});
+ const histories=useQueries({queries:productKeys.map(key=>({queryKey:["public","opportunity-observations",key],queryFn:({signal}: {signal:AbortSignal})=>apiGet<ObservationRow[]>("/public/observations?product_key="+encodeURIComponent(key),signal),staleTime:30_000,refetchInterval:60_000,refetchOnWindowFocus:true,retry:1}))});
  const observations=useMemo(()=>histories.flatMap(query=>query.data??[]),[histories]);
  const opportunities=useMemo(()=>evaluateTradingOpportunities({market,observations,evidence}),[market,observations,evidence]);
  const pending=histories.some(query=>query.isLoading);
+ const refreshAll=()=>{void queryClient.invalidateQueries({queryKey:["public","opportunity-observations"]});onRefresh?.();};
  const ready=opportunities.filter(item=>item.action!=="NO_SIGNAL");
  const unavailable=opportunities.filter(item=>item.action==="NO_SIGNAL");
  return <section className="fb-opportunity-board" style={{marginTop:22}}>
- <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:14}}><div><Title level={3} style={{margin:0}}>موتور کشف فرصت معامله</Title><Text type="secondary">ارزیابی چندعاملی خرید و فروش بر پایه قیمت، تاریخچه و شواهد بنیادی تأییدشده</Text></div><Space wrap><Tag color={ready.length?"success":"default"}>{ready.length} فرصت معتبر</Tag><Button onClick={onRefresh} loading={loading||pending}>تحلیل مجدد</Button></Space></div>
+ <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:14}}><div><Title level={3} style={{margin:0}}>موتور کشف فرصت معامله</Title><Text type="secondary">ارزیابی چندعاملی خرید و فروش بر پایه قیمت، تاریخچه و شواهد بنیادی تأییدشده</Text></div><Space wrap><Tag color={ready.length?"success":"default"}>{ready.length} فرصت معتبر</Tag><Button onClick={refreshAll} loading={loading||pending}>تحلیل مجدد</Button></Space></div>
  <Row gutter={[12,12]} style={{marginBottom:14}}><Col xs={12} md={6}><Card size="small"><Statistic title="محصولات بررسی‌شده" value={opportunities.length}/></Card></Col><Col xs={12} md={6}><Card size="small"><Statistic title="فرصت خرید/فروش" value={ready.length}/></Card></Col><Col xs={12} md={6}><Card size="small"><Statistic title="نیازمند شواهد بیشتر" value={unavailable.length}/></Card></Col><Col xs={12} md={6}><Card size="small"><Statistic title="شواهد تأییدشده" value={evidence.length}/></Card></Col></Row>
  {pending&&<Alert type="info" showIcon message="در حال دریافت تاریخچه قیمت محصولات برای ارزیابی فرصت‌ها..."/>}
  {!pending&&ready.length===0&&<Alert type="warning" showIcon message="در حال حاضر فرصت معاملاتی قابل اتکا شناسایی نشد." description="این به معنی نبود فرصت در بازار نیست؛ یعنی داده‌های فعلی هنوز از آستانه کیفیت، تنوع منابع مستقل و پوشش بنیادی سیاست موتور عبور نکرده‌اند. با تکمیل داده‌های تولید، تقاضا، هزینه تمام‌شده، کامودیتی‌ها و رخدادها امکان صدور سیگنال فراهم می‌شود."/>}
