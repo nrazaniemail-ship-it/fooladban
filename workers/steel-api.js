@@ -217,6 +217,14 @@ export default {
     await audit(env,principal,'evidence_ingest','market','batch',{accepted:valid.length,rejected:normalized.length-valid.length},request);
     return json({ok:true,accepted:valid.length,rejected:normalized.length-valid.length,items:normalized.map(x=>x.ok?{id:x.evidence.id,status:'candidate'}:{ok:false,reason:x.reason})},202,cors);
    }
+   if (u.pathname === '/admin/evidence' && request.method === 'GET') {
+    if(!may('sources','edit'))return deny();
+    const status=u.searchParams.get('status')||'candidate';
+    if(!['candidate','verified','rejected'].includes(status))return json({error:'invalid_evidence_status'},400,cors);
+    const limit=Math.min(100,Math.max(1,Number(u.searchParams.get('limit'))||50));
+    const rows=await env.DB.prepare('SELECT id,product_key,domain,source_id,source_name,source_url,independence_group,observed_at,published_at,expires_at,numeric_value,unit,market_basis,confidence,payload_json,status,review_note,reviewed_by,reviewed_at,created_at FROM evidence_records WHERE status=? ORDER BY observed_at DESC LIMIT ?').bind(status,limit).all();
+    return json((rows.results||[]).map(row=>({...row,payload:JSON.parse(row.payload_json||'{}'),payload_json:undefined})),200,cors);
+   }
    if (u.pathname.startsWith('/evidence/') && u.pathname.endsWith('/review') && request.method === 'POST') {
     if(!may('sources','edit'))return deny();
     const id=decodeURIComponent(u.pathname.slice('/evidence/'.length,-'/review'.length));
