@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: node --check workers/source-adapters.js && node --check workers/steel-api.js && node --check workers/price-proxy.js && node --check sw.js && node --check core/market-config.js && node --check core/app-shell.js && node --check core/freight.js && node --check core/trader-toolkit.js
-      - run: for f in workers/auth.js workers/access.js core/market-science.js core/admin/*.js; do node --check "$f"; done
+      - run: for f in workers/auth.js workers/access.js core/market-science.js core/market-intelligence.js core/market-intelligence-ui.js core/terminal-ui.js core/admin/*.js; do node --check "$f"; done
       - name: Validate Cloudflare Worker bundle
         run: |
           sed -i 's/REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID/00000000-0000-4000-8000-000000000001/' workers/wrangler.toml
@@ -36,6 +36,7 @@ jobs:
           echo "$response"
           printf '%s' "$response" | grep -q '"ok":true'
       - name: Inspect live D1 sheet source and observation records
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
@@ -46,6 +47,7 @@ jobs:
           printf '%s' "$response" | grep -q '"hot-rolled-black-flat"'
           printf '%s' "$response" | python3 -c 'import json,sys; d=json.load(sys.stdin); ps=d.get("products",[]); print("D1 sheet/coil diagnostics:", json.dumps(ps,ensure_ascii=False)); bad=[p for p in ps if p.get("source_count",0)<1 or p.get("observation_count",0)<1]; sys.exit(1 if bad else 0)'
       - name: Live-check every enabled price source and verify D1 observation
+        if: github.event_name == 'workflow_dispatch'
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
           API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
