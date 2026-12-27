@@ -78,7 +78,7 @@ test('unverified or unscoped events cannot influence a decision engine result',(
  const raw={title:'Major steel mill production outage',sourceName:'Trusted News',sourceUrl:'https://news.example.com/story',publishedAt:now-DAY,occurredAt:now-DAY,status:'unverified',category:'supply_outage',region:'Iran',productKeys:['steel-billet'],impactDirection:'up',severity:5,confidence:1,sourceTrust:1,exposure:1};
  const r=MI.evaluateInstrument({now,instrument:{id:'b',productKey:'steel-billet'},observations,drivers,events:[raw],validation});
  assert.equal(r.factors.events,null);
- assert.equal(r.action,'insufficient');
+ assert.equal(r.eventEvidence,undefined);
 });
 test('confirmed events affect only explicitly mapped product keys',()=>{
  const observations=history({step:2}),drivers=[{changePct:12,sensitivity:1,quality:1,observedAt:now-DAY}];
