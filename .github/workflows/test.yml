@@ -41,6 +41,11 @@ jobs:
           response="$(curl --fail --silent --show-error "$API_URL/health")"
           echo "$response"
           printf '%s' "$response" | grep -q '"ok":true'
+      - name: Verify live public market API and Pages CORS
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          APP_ORIGIN: https://nrazaniemail-ship-it.github.io
+        run: node tests/live-market-api.smoke.mjs
       - name: Inspect live D1 sheet source and observation records
         if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
