@@ -1,0 +1,2 @@
+import type { ThemeConfig } from "antd";
+export const theme:ThemeConfig={token:{colorPrimary:"#1769AA",colorInfo:"#2589D8",colorBgBase:"#FFFFFF",colorBgLayout:"#F4F7FA",colorText:"#252F3A",colorTextSecondary:"#667482",colorBorder:"#DCE4EB",borderRadius:10,fontFamily:"Vazirmatn, IRANSans, Tahoma, sans-serif",controlHeight:40},components:{Card:{colorBgContainer:"#FFFFFF",headerBg:"#FFFFFF"},Table:{headerBg:"#F4F7FA",rowHoverBg:"#EAF4FC"},Layout:{bodyBg:"#F4F7FA",headerBg:"#FFFFFF",siderBg:"#FFFFFF"}}};
