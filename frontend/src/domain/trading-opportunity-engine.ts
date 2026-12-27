@@ -30,8 +30,9 @@ export function evaluateTradingOpportunities(input:{market:MarketRow[];observati
  const historyCount=series.reduce((sum,rows)=>sum+rows.length,0);
  const discountPremiumPct=currentPrice>0&&historicalMedian>0?(currentPrice-historicalMedian)/historicalMedian*100:null;
  const usableEvidence=input.evidence.filter(row=>row.product_key===productKey&&row.status==="verified"&&(!row.expires_at||time(row.expires_at)>now)&&time(row.observed_at)<=now&&now-time(row.observed_at)<=policy.maxEvidenceAgeMs&&row.confidence>=0.5);
- const groups=new Set(usableEvidence.map(row=>row.independence_group).filter(Boolean));
- const domains=[...new Set(usableEvidence.map(row=>row.domain))];
+ const directionalEvidence=usableEvidence.filter(row=>direction(row)!==null);
+ const groups=new Set(directionalEvidence.map(row=>row.independence_group).filter(Boolean));
+ const domains=[...new Set(directionalEvidence.map(row=>row.domain))];
  const reasons:OpportunityReason[]=[];
  let weighted=0,totalWeight=0,confidenceSum=0,horizonValues:number[]=[];
  for(const domain of ["supply","demand","landed_cost","cross_commodity","event"] as const){
