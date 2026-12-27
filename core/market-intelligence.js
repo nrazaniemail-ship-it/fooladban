@@ -7,14 +7,14 @@ const DAY=864e5;
 const clamp=(x,lo=-1,hi=1)=>Math.max(lo,Math.min(hi,x));
 const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
-const finite=x=>Number.isFinite(Number(x));
+const finite=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x));
 const timestamp=x=>{const n=Number(x);return Number.isFinite(n)&&n>0?n:NaN};
 const PROFILES={
  trader:{buy:'buy',sell:'sell',neutral:'hold',label:'معامله‌گر'},
  procurement:{buy:'buy_now',sell:'wait',neutral:'plan',label:'تأمین'},
  industrial_sales:{buy:'defer_sale',sell:'sell_now',neutral:'hold_quote',label:'فروش صنعتی'}
 };
-const DEFAULTS={minObservations:8,minHistoryDays:21,maxPriceAgeMs:48*3600e3,maxDriverAgeMs:7*DAY,minConfidence:.55,minEvidenceCoverage:.70,signalThreshold:.22};
+const DEFAULTS={minObservations:8,minHistoryDays:21,maxPriceAgeMs:48*3600e3,maxDriverAgeMs:7*DAY,maxValidationAgeMs:30*DAY,minBacktestSamples:30,minHitRate:.55,maxDrawdownPct:25,minConfidence:.55,minEvidenceCoverage:.70,signalThreshold:.22};
 function cleanPrices(rows,now=Date.now()){
  return (Array.isArray(rows)?rows:[]).filter(x=>x&&finite(x.normalizedPrice)&&Number(x.normalizedPrice)>0&&timestamp(x.observedAt))
  .map(x=>({...x,normalizedPrice:Number(x.normalizedPrice),observedAt:timestamp(x.observedAt),fetchedAt:timestamp(x.fetchedAt)||timestamp(x.observedAt),sourceQuality:finite(x.sourceQuality)?clamp(Number(x.sourceQuality),0,1):.5}))
@@ -33,6 +33,11 @@ function eventFactor(events,now,policy){
  const rows=(Array.isArray(events)?events:[]).filter(e=>e&&finite(e.impact)&&timestamp(e.observedAt)&&now-timestamp(e.observedAt)<=policy.maxDriverAgeMs&&now>=timestamp(e.observedAt));
  const parts=rows.map(e=>({value:clamp(Number(e.impact)),weight:clamp(finite(e.quality)?Number(e.quality):.5,0,1)})).filter(x=>x.weight>0);
  const w=weighted(parts);return w?{value:clamp(w.value),count:parts.length,quality:mean(parts.map(x=>x.weight))}:{value:null,count:0,quality:null};
+}
+function validationPasses(v,now,policy){
+ if(!v||v.passed!==true||!String(v.modelVersion||'').trim()||!finite(v.sampleSize)||Number(v.sampleSize)<policy.minBacktestSamples||v.beatsBaseline!==true||!finite(v.hitRate)||Number(v.hitRate)<policy.minHitRate||!finite(v.maxDrawdownPct)||Number(v.maxDrawdownPct)>policy.maxDrawdownPct||!timestamp(v.testedAt))return false;
+ const testedAt=timestamp(v.testedAt);
+ return testedAt<=now&&now-testedAt<=policy.maxValidationAgeMs;
 }
 function evaluateInstrument(input={}){
  const now=timestamp(input.now)||Date.now(),cfg={...DEFAULTS,...(input.policy||{})},profile=PROFILES[input.profile||'trader'];
@@ -71,6 +76,7 @@ function evaluateInstrument(input={}){
  if(!events.count)base.reasons.push('رخداد تأییدشده زنجیره تأمین/سیاست‌گذاری برای این محصول ثبت نشده است.');
  if(coverage<cfg.minEvidenceCoverage){base.reasons.push('پوشش شواهد مستقل کمتر از حداقل لازم است؛ تا تکمیل داده‌های بازار سیگنال معامله صادر نمی‌شود.');return base}
  if(confidence<cfg.minConfidence){base.reasons.push('اطمینان مدل پایین‌تر از حد مجاز است؛ پیشنهاد معامله صادر نمی‌شود.');return base}
+ if(!validationPasses(input.validation,now,cfg)){base.reasons.push('مدل هنوز بازآزمایی معتبر و تازه با نمونه کافی، عملکرد بهتر از خط مبنا و کنترل افت سرمایه را نگذرانده است؛ سیگنال معامله صادر نمی‌شود.');return base}
  if(score>=cfg.signalThreshold)base.action=profile.buy;
  else if(score<=-cfg.signalThreshold)base.action=profile.sell;
  else base.action=profile.neutral;
@@ -83,5 +89,5 @@ function rankOpportunities(instruments,options={}){
  return (Array.isArray(instruments)?instruments:[]).map(item=>evaluateInstrument({...item,...options,profile}))
  .sort((a,b)=>{const rank=x=>x.action==='insufficient'?-1:Math.abs(x.score||0)*x.confidence;return rank(b)-rank(a)});
 }
-return{evaluateInstrument,rankOpportunities,profiles:PROFILES,defaults:DEFAULTS,_:{cleanPrices,changePct,median,driverFactor,eventFactor}};
+return{evaluateInstrument,rankOpportunities,profiles:PROFILES,defaults:DEFAULTS,_:{cleanPrices,changePct,median,driverFactor,eventFactor,validationPasses}};
 });
