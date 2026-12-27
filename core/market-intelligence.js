@@ -14,7 +14,7 @@ const PROFILES={
  procurement:{buy:'buy_now',sell:'wait',neutral:'plan',label:'تأمین'},
  industrial_sales:{buy:'defer_sale',sell:'sell_now',neutral:'hold_quote',label:'فروش صنعتی'}
 };
-const DEFAULTS={minObservations:8,minHistoryDays:21,maxPriceAgeMs:48*3600e3,maxDriverAgeMs:7*DAY,minConfidence:.55,signalThreshold:.22};
+const DEFAULTS={minObservations:8,minHistoryDays:21,maxPriceAgeMs:48*3600e3,maxDriverAgeMs:7*DAY,minConfidence:.55,minEvidenceCoverage:.70,signalThreshold:.22};
 function cleanPrices(rows){
  return (Array.isArray(rows)?rows:[]).filter(x=>x&&finite(x.normalizedPrice)&&Number(x.normalizedPrice)>0&&timestamp(x.observedAt))
  .map(x=>({...x,normalizedPrice:Number(x.normalizedPrice),observedAt:timestamp(x.observedAt),fetchedAt:timestamp(x.fetchedAt)||timestamp(x.observedAt),sourceQuality:finite(x.sourceQuality)?clamp(Number(x.sourceQuality),0,1):.5}))
@@ -66,13 +66,14 @@ function evaluateInstrument(input={}){
  base.factors=Object.fromEntries(raw.map(x=>[x.name,x.value===null?null:Number(x.value.toFixed(4))]));
  base.quality={...base.quality,sourceQuality,driverQuality,eventQuality,evidenceCoverage:coverage};
  base.evidence=available.map(x=>({factor:x.name,label:x.label,direction:x.value>0?'up':x.value<0?'down':'neutral',normalizedImpact:Number(x.value.toFixed(3)),weight:x.weight}));
+ if(!drivers.count)base.reasons.push('داده تازه و معتبر از محرک‌های بیرونی بازار هنوز متصل نیست؛ این عامل در امتیاز لحاظ نشده است.');
+ if(!events.count)base.reasons.push('رخداد تأییدشده زنجیره تأمین/سیاست‌گذاری برای این محصول ثبت نشده است.');
+ if(coverage<cfg.minEvidenceCoverage){base.reasons.push('پوشش شواهد مستقل کمتر از حداقل لازم است؛ تا تکمیل داده‌های بازار سیگنال معامله صادر نمی‌شود.');return base}
  if(confidence<cfg.minConfidence){base.reasons.push('اطمینان مدل پایین‌تر از حد مجاز است؛ پیشنهاد معامله صادر نمی‌شود.');return base}
  if(score>=cfg.signalThreshold)base.action=profile.buy;
  else if(score<=-cfg.signalThreshold)base.action=profile.sell;
  else base.action=profile.neutral;
  base.reasons.push('امتیاز جهت‌گیری از تاریخچه قیمت و شواهد قابل‌دسترس محاسبه شده است.');
- if(!drivers.count)base.reasons.push('داده تازه و معتبر از محرک‌های بیرونی بازار هنوز متصل نیست؛ این عامل در امتیاز لحاظ نشده است.');
- if(!events.count)base.reasons.push('رخداد تأییدشده زنجیره تأمین/سیاست‌گذاری برای این محصول ثبت نشده است.');
  base.reasons.push('این خروجی تصمیم‌یار مبتنی بر شواهد است، نه تضمین سود یا توصیه مالی شخصی.');
  return base;
 }
