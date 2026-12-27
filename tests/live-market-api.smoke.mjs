@@ -6,4 +6,4 @@ if(health.ok!==true)throw new Error("api_health_not_ok");
 for(const [name,value] of Object.entries({market,sources,events}))if(!Array.isArray(value))throw new Error(name+"_must_be_array");
 for(const row of market){for(const key of ["id","source_id","product_key","raw_price","currency","measure_unit","observed_at"])if(row[key]===undefined||row[key]===null)throw new Error("market_missing_"+key);}
 for(const row of sources){for(const key of ["id","product_key","product_name","enabled"])if(row[key]===undefined||row[key]===null)throw new Error("source_missing_"+key);}
-console.log(JSON.stringify({ok:true,api:base,market_rows:market.length,sources:sources.length,events:events.length,cors_origin:origin},null,2));
+let historyRows=0;if(market[0]?.product_key){const history=await get("/public/observations?product_key="+encodeURIComponent(market[0].product_key));if(!Array.isArray(history))throw new Error("observations_must_be_array");historyRows=history.length;}\nconsole.log(JSON.stringify({ok:true,api:base,market_rows:market.length,sources:sources.length,events:events.length,history_rows:historyRows,cors_origin:origin},null,2));
