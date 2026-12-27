@@ -30,3 +30,11 @@ test('Android launcher resources exist for every density',()=>{
  for(const d of['mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi'])for(const n of['ic_launcher','ic_launcher_round','ic_launcher_foreground','ic_launcher_monochrome'])
   assert.ok(fs.existsSync(path.join(__dirname,`../app/src/main/res/mipmap-${d}/${n}.png`)),d+'/'+n);
 });
+
+test('manual and scheduled refreshes share the active update instead of rejecting',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ assert.match(html,/let checkingPromise=null,lastCheckAll=0;function checkAll\(one\)\{if\(checkingPromise\)return checkingPromise;/);
+ assert.match(html,/return run\.finally\(\(\)=>\{if\(checkingPromise===run\)checkingPromise=null\}\)/);
+ assert.doesNotMatch(html,/if\(checking\)return false/);
+ assert.doesNotMatch(html,/بروزرسانی دیگری در حال اجراست/);
+});
