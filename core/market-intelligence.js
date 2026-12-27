@@ -15,9 +15,10 @@ const PROFILES={
  industrial_sales:{buy:'defer_sale',sell:'sell_now',neutral:'hold_quote',label:'فروش صنعتی'}
 };
 const DEFAULTS={minObservations:8,minHistoryDays:21,maxPriceAgeMs:48*3600e3,maxDriverAgeMs:7*DAY,minConfidence:.55,minEvidenceCoverage:.70,signalThreshold:.22};
-function cleanPrices(rows){
+function cleanPrices(rows,now=Date.now()){
  return (Array.isArray(rows)?rows:[]).filter(x=>x&&finite(x.normalizedPrice)&&Number(x.normalizedPrice)>0&&timestamp(x.observedAt))
  .map(x=>({...x,normalizedPrice:Number(x.normalizedPrice),observedAt:timestamp(x.observedAt),fetchedAt:timestamp(x.fetchedAt)||timestamp(x.observedAt),sourceQuality:finite(x.sourceQuality)?clamp(Number(x.sourceQuality),0,1):.5}))
+ .filter(x=>x.observedAt<=now&&x.fetchedAt<=now)
  .sort((a,b)=>a.observedAt-b.observedAt);
 }
 function changePct(a,b){return a>0&&b>0?(b/a-1)*100:null}
@@ -36,7 +37,7 @@ function eventFactor(events,now,policy){
 function evaluateInstrument(input={}){
  const now=timestamp(input.now)||Date.now(),cfg={...DEFAULTS,...(input.policy||{})},profile=PROFILES[input.profile||'trader'];
  if(!profile)throw new Error('unsupported_profile');
- const rows=cleanPrices(input.observations),last=rows.at(-1),first=rows[0],age=last?Math.max(0,now-last.fetchedAt):Infinity,spanDays=first&&last?(last.observedAt-first.observedAt)/DAY:0;
+ const rows=cleanPrices(input.observations,now),last=rows.at(-1),first=rows[0],age=last?Math.max(0,now-last.fetchedAt):Infinity,spanDays=first&&last?(last.observedAt-first.observedAt)/DAY:0;
  const base={instrumentId:input.instrument?.id||input.instrumentId||null,profile:input.profile||'trader',asOf:now,action:'insufficient',score:null,confidence:0,reasons:[],factors:{},quality:{observations:rows.length,historyDays:spanDays,priceAgeMs:age},evidence:[]};
  if(!last){base.reasons.push('هیچ مشاهده قیمت معتبر و هم‌مبنایی در دسترس نیست.');return base}
  if(age>cfg.maxPriceAgeMs){base.reasons.push('آخرین قیمت از آستانه تازگی داده عبور کرده است؛ سیگنال صادر نمی‌شود.');return base}
