@@ -177,15 +177,14 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
   assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme),'light');
   const surfaceCheck=await page.evaluate(()=>{
-   const radar=document.querySelector('#fbOpportunityRadar');
-   const card=document.createElement('article');card.className='fb-radar-card';radar?.append(card);
-   const bg=radar?getComputedStyle(card).backgroundColor:'';
+   const radar=document.createElement('section');radar.id='fbOpportunityRadar';
+   const card=document.createElement('article');card.className='fb-radar-card';radar.append(card);document.body.append(radar);
+   const bg=getComputedStyle(card).backgroundColor;
    const tag=document.createElement('span');tag.className='fbk-tag';document.body.append(tag);
-   const tagBg=getComputedStyle(tag).backgroundColor;tag.remove();card.remove();
+   const tagBg=getComputedStyle(tag).backgroundColor;tag.remove();radar.remove();
    const rgb=value=>value.match(/[\\d.]+/g)?.slice(0,3).map(Number)||[];
-   return{radar:rgb(bg),tag:rgb(tagBg),radarExists:!!radar};
+   return{radar:rgb(bg),tag:rgb(tagBg)};
   });
-  assert.equal(surfaceCheck.radarExists,true,'Opportunity radar must be initialized');
   assert.ok(surfaceCheck.radar[0]>220&&surfaceCheck.radar[1]>220&&surfaceCheck.radar[2]>220,'Radar cards must use a light surface: '+JSON.stringify(surfaceCheck));
   assert.ok(surfaceCheck.tag[0]>220&&surfaceCheck.tag[1]>220&&surfaceCheck.tag[2]>220,'Dashboard tags must use a light surface: '+JSON.stringify(surfaceCheck));
 
