@@ -74,6 +74,12 @@ The supply, demand, landed-cost and cross-commodity adapters are not connected t
 6. Add human review/approval for high-impact procurement and industrial-sales decisions.
 7. Add calibrated backtests and profile-specific policy registries before actionable production signals.
 
+### Evidence ledger implementation (current branch)
+- D1 evidence records are append-first and start in `candidate` state; ingestion cannot mark records verified.
+- Machine ingestion is restricted to the service API token, validates HTTPS allowlisted source URLs, domain/product/source identity, independent-source group, timestamps, confidence, payload size and numeric values.
+- An analyst/admin must review each candidate before it appears in the public verified-evidence read endpoint. Rejections require a reason and reviews are audited.
+- This is a persistence and governance foundation, not a claim that external supply/demand/news feeds are already connected. Provider-specific fetch adapters and scheduled collection remain a separate next phase.
+
 ## 7. Acceptance criteria
 - No decision strategist runs before the quality gate.
 - No decision is returned when any required specialist is missing or fails.
