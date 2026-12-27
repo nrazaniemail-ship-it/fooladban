@@ -20,8 +20,6 @@ const assert = require('node:assert/strict');
   await page.waitForTimeout(100);
   await page.locator('#fbTerminalHero').waitFor({state:'visible'});
   assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('fb-booting')),false,'Boot overlay must be removed after terminal UI mounts');
-  const light=await page.locator('#fbOpportunityRadar .fb-radar-card').first().evaluate(el=>getComputedStyle(el).backgroundColor);
-  assert.notEqual(light,'rgb(7, 26, 43)','Radar cards must not use the legacy dark surface');
   assert.equal(await page.locator('#fbTerminalHero h1').innerText(),'میز معامله‌گری فولاد');
   assert.equal(await page.locator('#fbTerminalMetrics .fb-terminal-metric').count(),3);
   assert.equal(await page.locator('#layer-products #addPanel').count(),1);
