@@ -1,7 +1,7 @@
 # Fooladban Multi-Agent Collaboration Architecture
 
 **Version:** 1.0.0  
-**Status:** Orchestration foundation implemented; specialist adapters progressively integrated  
+**Status:** Orchestration runtime and dashboard integrated; external specialist data adapters staged  
 **Decision:** Modular-monolith agent network, not distributed microservices
 
 ## 1. Product objective
@@ -43,28 +43,35 @@ Agents do not call each other directly, mutate shared state, or bypass the orche
 - Current code enforces orchestration and basic provenance/freshness checks. Domain calibration, independent-source graph analysis, backtest registry and full agent adapters remain staged work.
 
 ## 5. Runtime architecture
-The current deployment remains a modular monolith: existing PWA, Cloudflare Worker API, D1 persistence and source adapters; pure orchestration in core/agent-network.js; existing market-science.js, market-intelligence.js, event intelligence and price-domain engines behind agent adapters. The central Refresh Orchestrator remains the only entry point for startup, scheduled and manual refresh.
+The current deployment remains a modular monolith: existing PWA, Cloudflare Worker API, D1 persistence and source adapters; orchestration in `core/agent-network.js`; dashboard execution and trace in `core/agent-network-ui.js`; confirmed-event validation in `core/event-intelligence.js`; and existing `market-science.js`, `market-intelligence.js` and price-domain engines behind specialist adapters. The central Refresh Orchestrator remains the only entry point for startup, scheduled and manual price refresh. Agent analysis is an explicit dashboard action in this phase.
 
 Heavy ingestion/model jobs belong in bounded server-side/background work, not synchronous page-load execution. Agent runs should be idempotent and carry runId, snapshotId, dataCutoff, policyVersion and trace metadata as persistence is added.
 
 ## 6. Implementation status
 Implemented in this phase:
-- Declarative agent registry and dependency plan
-- Concurrent execution of independent specialist agents
-- Immutable context snapshots
-- Per-agent status/error trace
-- Profile-specific strategy routing
-- Evidence provenance/timestamp validation
-- Quality-gate and independent-source checks
-- Safe NO_SIGNAL fallback
-- Automated unit tests
+- Declarative 12-role agent registry and dependency plan
+- Concurrent execution of independent specialist agents with immutable context snapshots
+- Per-agent status/error trace and profile-specific strategy routing
+- Evidence provenance/timestamp validation, independent-source checks and safe `NO_SIGNAL` fallback
+- Strategy execution is blocked when the quality gate rejects or is unavailable
+- Dashboard control for running the network and inspecting each product's agent trace
+- Confirmed-only event normalization, deduplication, source-trust weighting, product exposure and expiry
+- Market valuation consumes only validated, explicitly product-mapped event evidence
+- Single fixed professional light theme; theme switching and user color overrides are removed
+- Automated unit, browser and smoke tests
 
-Next phases:
-1. Adapt existing market/event/fundamental/forecast engines to specialist contracts.
-3. Persist agent runs, evidence links, model versions and snapshots in D1.
-4. Add queue-backed execution, retries, cancellation and idempotency keys to central refresh.
-5. Add agent health, latency, evidence coverage and disagreement observability.
-6. Add human review/approval for high-impact procurement/sales decisions.
+### Specialist adapter contract
+The dashboard runner accepts specialist packets from `product.agentInputs.<agentId>` or an optional `globalThis.FooladbanAgentInputs[agentId](product)` adapter. The required specialist IDs are `supply`, `demand`, `cost`, `cross_commodity`, and `event`. Each packet must contain an `evidence` array with stable `sourceId` and `observedAt` fields; include `sourceUrl`, product mapping, market basis, units, confidence/quality, and model version wherever available. The cost and cross-commodity adapters may also return normalized `drivers` for the valuation engine. Confirmed event inputs are supplied separately as `product.confirmedEvents` and must satisfy the event contract in `core/event-intelligence.js`.
+
+The supply, demand, landed-cost and cross-commodity adapters are not connected to production feeds yet. The dashboard intentionally reports them as unavailable and blocks decision agents rather than fabricating market evidence. No live event-news feed is claimed until a verified provider and persistence path are configured.
+
+### Next phases
+1. Connect the supply, demand, landed-cost and cross-commodity adapters to verified source APIs and D1 snapshots.
+2. Add a verified event ingestion, review and persistence workflow.
+3. Persist agent runs, evidence links, model versions and immutable snapshots in D1.
+4. Add queue-backed execution, retries, cancellation and idempotency keys to the central refresh pipeline.
+5. Add agent health, latency, evidence coverage, disagreement and provenance observability.
+6. Add human review/approval for high-impact procurement and industrial-sales decisions.
 7. Add calibrated backtests and profile-specific policy registries before actionable production signals.
 
 ## 7. Acceptance criteria
