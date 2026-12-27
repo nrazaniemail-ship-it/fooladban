@@ -1,25 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { expandQuery, normalizePersian, searchDocuments } from "./intelligent-search";
-
-describe("Persian steel search", () => {
-  it("normalizes Arabic/Persian characters, digits and half spaces", () => {
-    expect(normalizePersian("قيمتِ میلگرد ۱۲")).toBe("قیمت میلگرد 12");
-  });
-  it("expands steel-domain synonyms", () => {
-    expect(expandQuery("قراضه")).toContain("scrap");
-    expect(expandQuery("شمش")).toContain("billet");
-  });
-  it("ranks verified, trusted and fresh documents higher", () => {
-    const now = Date.parse("2026-12-27T00:00:00Z");
-    const docs = [
-      { id:"old", kind:"price" as const, title:"قیمت میلگرد", sourceTrust:.4, verified:false, observedAt:"2026-10-01T00:00:00Z" },
-      { id:"fresh", kind:"price" as const, title:"قیمت میلگرد", sourceTrust:.95, verified:true, observedAt:"2026-12-26T00:00:00Z" }
-    ];
-    expect(searchDocuments("میلگرد", docs, { now })[0].document.id).toBe("fresh");
-  });
-  it("excludes explicitly unverified evidence by default", () => {
-    const docs = [{ id:"candidate", kind:"event" as const, title:"توقف تولید فولاد", verified:false }];
-    expect(searchDocuments("توقف تولید", docs)).toHaveLength(0);
-    expect(searchDocuments("توقف تولید", docs, { includeUnverified:true })).toHaveLength(1);
-  });
+import {describe,expect,it} from "vitest";
+import {expandQuery,normalizePersian,searchDocuments,type SearchDocument} from "./intelligent-search";
+describe("Persian steel search",()=>{
+ it("normalizes Arabic/Persian characters, digits and half spaces",()=>expect(normalizePersian("قيمتِ میلگرد ۱۲")).toBe("قیمت میلگرد 12"));
+ it("expands steel-domain synonyms",()=>{expect(expandQuery("قراضه")).toContain("scrap");expect(expandQuery("شمش")).toContain("billet");});
+ it("ranks verified, trusted and fresh documents higher",()=>{const now=Date.parse("2026-12-27T00:00:00Z");const docs=[{id:"old",kind:"price" as const,title:"قیمت میلگرد",sourceTrust:.4,verified:false,observedAt:"2026-10-01T00:00:00Z"},{id:"fresh",kind:"price" as const,title:"قیمت میلگرد",sourceTrust:.95,verified:true,observedAt:"2026-12-26T00:00:00Z"}];expect(searchDocuments("میلگرد",docs,{now})[0].document.id).toBe("fresh");});
+ it("excludes explicitly unverified evidence by default",()=>{const docs=[{id:"candidate",kind:"event" as const,title:"توقف تولید فولاد",verified:false}];expect(searchDocuments("توقف تولید",docs)).toHaveLength(0);expect(searchDocuments("توقف تولید",docs,{includeUnverified:true})).toHaveLength(1);});
+ it("ranks title matches above incidental summary matches",()=>{const docs:SearchDocument[]=[{id:"summary",kind:"report",title:"گزارش بازار",summary:"قیمت میلگرد در بازار بررسی شد"},{id:"title",kind:"price",title:"قیمت میلگرد آجدار",summary:"اطلاعات محصول"}];expect(searchDocuments("قیمت میلگرد",docs)[0].document.id).toBe("title");});
+ it("tolerates a one-character Persian typo without hiding exact matches",()=>{const docs:SearchDocument[]=[{id:"exact",kind:"price",title:"قیمت میلگرد"},{id:"typo",kind:"price",title:"قیمت میلگرد"},{id:"other",kind:"price",title:"قیمت ورق"}];const hits=searchDocuments("میلگزد",docs);expect(hits[0].document.id).toBe("exact");expect(hits[0].matchReasons).toContain("تطبیق تقریبی املایی");});
+ it("reports why a result matched and respects result limits",()=>{const docs:SearchDocument[]=[{id:"a",kind:"price",title:"قیمت شمش",sourceTrust:.9},{id:"b",kind:"price",title:"نرخ شمش",sourceTrust:.7}];const hits=searchDocuments("قیمت شمش",docs,{limit:1});expect(hits).toHaveLength(1);expect(hits[0].matchReasons.length).toBeGreaterThan(0);});
+ it("returns no results for an empty query",()=>expect(searchDocuments("  ",[{id:"a",kind:"price",title:"میلگرد"}])).toHaveLength(0));
 });
