@@ -22,6 +22,8 @@ Fooladban is an existing responsive web/PWA application with Cloudflare Workers 
 
 Existing modules that must be inspected before extension:
 - `core/market-science.js`
+- `core/market-intelligence.js` — evidence-first scoring and strict model-validation gate.
+- `core/market-intelligence-ui.js` — RTL Opportunity Radar and decision-profile presentation.
 - `core/price-domain.js`
 - `core/extractor.js`
 - `core/decision-tools.js`
@@ -39,6 +41,16 @@ Do not assume the architecture documents describe current implementation. Clearl
 - **Partially implemented:** source exists but lacks required coverage or operational proof.
 - **Target:** proposed capability not yet implemented.
 - **Blocked:** depends on external credentials, data licensing, provider access, or deployment configuration.
+
+## Signal safety policy
+
+- Never issue BUY/SELL or profile-equivalent actions from price history alone.
+- Exclude future-dated, stale, unnormalized, or non-finite observations; null is missing data, not numeric zero.
+- Require independent, fresh market-driver/event evidence to meet the configured evidence-coverage threshold.
+- Require a recent, versioned backtest validation record before any actionable signal: minimum sample size, performance better than baseline, acceptable drawdown, and a valid test timestamp.
+- If any gate fails, return `insufficient` / `NO_SIGNAL` and explain the missing evidence. Do not downgrade a missing feed to a neutral market opinion.
+- The Opportunity Radar may display a model score as experimental context, but must not present an actionable recommendation unless all gates pass.
+- No automatic trade execution, order placement, or profit guarantee.
 
 ## Product priorities
 
