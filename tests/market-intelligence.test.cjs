@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const MI=require('../core/market-intelligence.js');
+require('../core/market-intelligence.js');
+const MI=globalThis.FooladbanMarketIntelligence;
 const DAY=864e5,now=Date.UTC(2026,11,27);
 function history({days=70,count=15,start=100,step=1,age=1}={}){
  return Array.from({length:count},(_,i)=>({id:'o'+i,sourceId:'s1',normalizedPrice:start+i*step,observedAt:now-(days-(days/(count-1))*i)*DAY,fetchedAt:now-age*3600000,sourceQuality:.95}));
