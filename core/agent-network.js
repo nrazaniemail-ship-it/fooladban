@@ -47,6 +47,7 @@ async function run(options={}){
   }
   const missing=node.dependsOn.filter(id=>!results[id]||results[id].status!=='completed');
   if(missing.length){results[node.id]={status:'blocked',missing};trace.push({agent:node.id,status:'blocked'});continue}
+  if(node.phase==='decision'&&results.quality_gate?.output?.passed!==true){results[node.id]={status:'blocked',reason:'quality_gate_rejected'};trace.push({agent:node.id,status:'blocked'});continue}
   const handler=handlers[node.id];if(typeof handler!=='function'){results[node.id]={status:'unavailable'};trace.push({agent:node.id,status:'unavailable'});continue}
   const context=freezeCopy({input:options.input||{},results:{...results},now,profile});
   try{results[node.id]={status:'completed',output:await handler(context)};trace.push({agent:node.id,status:'completed'})}
