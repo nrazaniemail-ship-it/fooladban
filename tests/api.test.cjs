@@ -199,3 +199,23 @@ test('evidence review requires a reviewer role and records a verified decision',
  assert.equal(res.status,200);assert.equal(body.status,'verified');
  assert.ok(calls.some(x=>x.sql.includes("status='candidate'")&&x.args[0]==='verified'));
 });
+
+test('public verified evidence supports bounded cross-product search and optional filters',async()=>{
+ const calls=[];
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async all(){calls.push({sql,args:this.args});return{results:[{id:'ev1',product_key:'rebar16',domain:'supply',payload_json:'{"title":"عرضه شمش"}',status:'verified'}]}}}}};
+ const env={DB,APP_ORIGIN:'https://nrazaniemail-ship-it.github.io'};
+ const all=await worker.default.fetch(new Request('https://api.example.workers.dev/public/evidence?limit=50',{headers:{origin:env.APP_ORIGIN}}),env);
+ assert.equal(all.status,200);
+ assert.equal(all.headers.get('access-control-allow-origin'),env.APP_ORIGIN);
+ const allRows=await all.json();
+ assert.equal(allRows[0].payload.title,'عرضه شمش');
+ assert.equal(allRows[0].payload_json,undefined);
+ assert.ok(calls[0].sql.includes("status='verified'"));
+ assert.ok(!calls[0].sql.includes('product_key=?'));
+ assert.equal(calls[0].args.at(-1),50);
+ const filtered=await worker.default.fetch(new Request('https://api.example.workers.dev/public/evidence?product_key=rebar16&domain=supply&limit=10'),env);
+ assert.equal(filtered.status,200);
+ assert.ok(calls[1].sql.includes('product_key=?'));
+ assert.ok(calls[1].sql.includes('domain=?'));
+ assert.deepEqual(calls[1].args,['rebar16',calls[1].args[1],'supply',10]);
+});
