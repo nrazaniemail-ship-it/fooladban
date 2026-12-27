@@ -30,3 +30,10 @@ test('product registration is moved into the Products workspace, not the Trader 
   assert.match(source, /if\(add&&!products\.contains\(add\)\)products\.append\(add\)/);
   assert.match(source, /api\.activate\('products'\)/);
 });
+
+test('market configuration and selected basket surfaces are forced into the light palette', () => {
+  assert.match(source, /body\.fb-terminal \.market-config-panel[^\n]*background:#fff!important/);
+  assert.match(source, /body\.fb-terminal \.mc-dashboard-card[^\n]*background:#f5f8fa!important/);
+  assert.match(source, /body\.fb-terminal \.mc-dashboard-watch-toggle[^\n]*background:#eaf4fc!important/);
+  assert.match(source, /body\.fb-terminal \.mc-form input[^\n]*background:#fbfcfd!important/);
+});
