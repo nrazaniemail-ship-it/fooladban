@@ -21,7 +21,7 @@ const products=layer('products','سبد محصولات','انتخاب، تعری
 const sources=layer('sources','مراجع قیمت','مدیریت مراجع رسمی، خصوصی و بین‌المللی');
 const analysis=layer('analysis','تحلیل بازار','رتبه‌بندی سناریوهای خرید و فروش با روش TOPSIS');
 const assistant=layer('assistant','دستیار معامله','برآورد رقم معامله، شرایط خرید و فروش و هزینه‌های حمل');
-const adminLayer=layer('admin','کاربران و دسترسی','مدیریت حساب‌ها، نقش‌ها و گزارش فعالیت');
+const adminLayer=layer('admin','کاربران','مدیریت حساب‌ها، نقش‌ها و گزارش فعالیت');
 const settingsLayer=layer('settings','تنظیمات','شخصی‌سازی محیط، مدیریت پایش و راهنمای استفاده');
 function move(parent,...nodes){nodes.filter(Boolean).forEach(n=>parent.append(n))}
 hero?.remove();stats?.remove();move(dashboard,picks,add);
