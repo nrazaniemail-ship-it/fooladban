@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: ['core/**','workers/**','tests/**','frontend/**','package.json','index.html','sw.js','icons/**','README.md','docs/**','.github/workflows/test.yml','.github/workflows/pages.yml','.github/workflows/android.yml']
   pull_request:
-    paths: ['core/**','workers/**','tests/**','frontend/**','package.json','index.html','sw.js','app/**','.github/workflows/**']
+    paths: ['core/**','workers/**','tests/**','frontend/**','package.json','index.html','sw.js','app/**','bridge/**','Dockerfile.ime-bridge','.github/workflows/**']
   workflow_dispatch:
 permissions:
   contents: read
