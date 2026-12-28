@@ -34,6 +34,8 @@ jobs:
       - run: python3 tests/schema_test.py
       - run: python3 tests/check_ui.py
       - run: python3 -I bridge/test_bridge.py
+      - name: Test Sakoo scheduled IME Function
+        run: node --check deploy/sakoo/ime-sync-function.js && node --test deploy/sakoo/test-ime-sync.cjs
       - name: Verify live FooladBan API health
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev

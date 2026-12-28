@@ -1,0 +1,35 @@
+name: Scheduled IME D1 sync (Sakoo FaaS)
+
+on:
+  schedule:
+    # About 360 invocations/month, below Sakoo Functions' 1,000 free requests/month.
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakoo-ime-scheduled-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: vars.SAKOO_IME_SYNC_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate configuration
+        env:
+          SAKOO_IME_SYNC_URL: ${{ secrets.SAKOO_IME_SYNC_URL }}
+          FOOLADB_IME_INGEST_TOKEN: ${{ secrets.FOOLADB_IME_INGEST_TOKEN }}
+        run: |
+          test -n "$SAKOO_IME_SYNC_URL" || { echo "::error::Add SAKOO_IME_SYNC_URL after deploying the Sakoo Function."; exit 1; }
+          test -n "$FOOLADB_IME_INGEST_TOKEN" || { echo "::error::FOOLADB_IME_INGEST_TOKEN is missing."; exit 1; }
+      - name: Run remote IME sync
+        env:
+          SAKOO_IME_SYNC_URL: ${{ secrets.SAKOO_IME_SYNC_URL }}
+          FOOLADB_IME_INGEST_TOKEN: ${{ secrets.FOOLADB_IME_INGEST_TOKEN }}
+        run: |
+          set +x
+          curl --fail-with-body --silent --show-error --connect-timeout 20 --max-time 600 -X POST "$SAKOO_IME_SYNC_URL/sync" -H "Authorization: Bearer $FOOLADB_IME_INGEST_TOKEN" -H "Accept: application/json"
