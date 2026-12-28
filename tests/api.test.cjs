@@ -230,8 +230,8 @@ test('public refresh retries a transient upstream fetch failure before recording
   const req=new Request('https://api.example.workers.dev/public/refresh',{method:'POST',headers:{origin:env.APP_ORIGIN,'cf-connecting-ip':'203.0.113.10','content-type':'application/json'},body:JSON.stringify({sources:[{id:'retry-src',product_key:'rebar16',product_name:'میلگرد ۱۶',url:'https://prices.example.com/p',source_kind:'factory',parser_mode:'regex',regex:'price: ([0-9]+)',currency:'IRT',measure_unit:'kg'}]})});
   const res=await worker.default.fetch(req,env),body=await res.json();
   assert.equal(res.status,200);
+  assert.equal(body.results[0].ok,true,JSON.stringify(body));
   assert.equal(attempts,2);
-  assert.equal(body.results[0].ok,true);
   assert.equal(body.results[0].price,12345);
   assert.ok(calls.some(x=>x.sql.includes('INSERT INTO observations')));
  }finally{global.fetch=oldFetch}
