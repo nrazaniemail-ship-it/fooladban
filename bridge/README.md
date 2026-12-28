@@ -98,3 +98,13 @@ node --test tests/ime-catalog.test.cjs
 پس از استقرار، ابتدا `/health` و سپس `/v1/catalog?days=3` را بررسی کنید. پاسخ `/health` به‌تنهایی دسترسی به بورس را ثابت نمی‌کند؛ فقط دریافت موفق از `/v1/catalog` یا `/v1/trades` دسترسی upstream را تأیید می‌کند. مسیرهای ثبت D1 نیز فقط پس از تطبیق دقیق نماد/مشخصات باید استفاده شوند.
 
 **هزینه و دسترسی:** استقرار روی PaaS ممکن است هزینه داشته باشد و نیازمند حساب فعال میزبان است. این مخزن هیچ سرویس پولی را خودکار ایجاد نمی‌کند. میزبان باید از شبکه ایران به `ime.co.ir` دسترسی داشته باشد؛ قرار دادن کانتینر در منطقه خارج از ایران به‌تنهایی این محدودیت را حل نمی‌کند.
+
+## Scheduled D1 refresh (optional)
+
+The bridge can also run as a short-lived scheduled task instead of starting its HTTP server:
+
+```bash
+python /app/ime_bridge.py --sync --days 7
+```
+
+Set `FOOLADB_API_URL` and `FOOLADB_IME_TOKEN` in the job's secret environment. The command reads the existing enabled IME mappings from the Worker public source registry, fetches the latest weighted trade price for each exact registered symbol, converts Rial/kg to Toman/kg, and posts observations through the authenticated IME ingestion endpoint. It never creates or guesses product mappings. Exit code 1 means at least one source failed; the JSON summary reports eligible, saved, duplicate, and failed counts. Schedule it only on a host with reliable access to the Iranian IME network. A scheduled job does not replace the HTTP bridge needed by the browser for catalog discovery and symbol registration.
