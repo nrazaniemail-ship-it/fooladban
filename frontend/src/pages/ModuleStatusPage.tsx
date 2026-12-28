@@ -1,0 +1,5 @@
+import { Card, Empty, Tag, Typography } from "antd";
+import { useParams } from "react-router";
+import { moduleByKey } from "../app/moduleRegistry";
+const {Title,Paragraph,Text}=Typography;
+export function ModuleStatusPage(){const {moduleKey=""}=useParams();const item=moduleByKey(moduleKey);if(!item)return <Empty description="ماژول موردنظر یافت نشد"/>;return <div className="fb-module-status"><div className="fb-page-heading"><div><Title level={2}>{item.title}</Title><Paragraph className="fb-muted">{item.description}</Paragraph></div><Tag>در حال توسعه</Tag></div><Card><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<span><Text strong>این ماژول هنوز عملیاتی نشده است.</Text><br/><Text className="fb-muted">برای جلوگیری از نمایش قابلیت‌های غیرواقعی، امکانات این بخش تا زمان اتصال به سرویس‌ها و داده‌های واقعی غیرفعال هستند.</Text></span>}/><div className="fb-roadmap"><Title level={5}>دامنه قابلیت‌های پیش‌بینی‌شده</Title><ul>{item.sections.map(section=><li key={section}>{section}</li>)}</ul></div></Card></div>}
