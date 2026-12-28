@@ -25,11 +25,12 @@
   hbi:{marketName:'بریکت آهن اسفنجی (HBI)',aliases:['بریکت آهن اسفنجی','بریکت گرم','HBI'],requires:['fe','producer']}
  };
  function normalize(v){return String(v??'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[ۀة]/g,'ه').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإٱ]/g,'ا').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase().replace(/[\u200c\u200f\u200e]/g,' ').replace(/[()\[\]{}،,؛;:_/\\|+\-]/g,' ').replace(/[×*]/g,' x ').replace(/\s+/g,' ').trim()}
+ function identify(observedName,attrs={}){const hits=[];for(const key of Object.keys(entries)){const result=match(key,observedName,attrs);if(result.matched)hits.push({key,...result})}const complete=hits.filter(x=>x.fullySpecified);if(complete.length===1)return{...complete[0],ambiguous:false};if(complete.length>1)return{matched:false,reason:'multiple_product_families',candidates:complete.map(x=>x.key)};if(hits.length===1)return{...hits[0],ambiguous:!!entries[hits[0].key].ambiguous&&!hits[0].variant};return{matched:false,reason:hits.length?'ambiguous_product_identity':'unrecognized_market_name',candidates:hits.map(x=>x.key)}}
  function describe(key){const x=entries[String(key||'')];return x?{key:String(key),marketName:x.marketName,aliases:[...x.aliases],requires:[...x.requires],ambiguous:!!x.ambiguous}:null}
  function match(key,observedName,attrs={}){const x=entries[String(key||'')];if(!x)return{matched:false,reason:'unknown_product_key'};const n=normalize(observedName);if(!n)return{matched:false,reason:'empty_market_name'};const aliases=x.aliases.map(normalize);const alias=aliases.find(a=>n===a||n.startsWith(a+' ')||n.endsWith(' '+a));if(!alias)return{matched:false,reason:'market_name_mismatch'};let variant=null;if(x.variants){const found=Object.entries(x.variants).filter(([v,list])=>list.map(normalize).some(a=>n===a||n.startsWith(a+' ')||n.endsWith(' '+a)));if(found.length>1)return{matched:false,reason:'multiple_market_variants',variants:found.map(([v])=>v)};if(found.length===1)variant=found[0][0]}
-  if(x.ambiguous&&!variant&&x.requires.some(k=>!String(attrs[k]??'').trim()))return{matched:false,reason:'ambiguous_product_identity',variant:null,missing:x.requires.filter(k=>!String(attrs[k]??'').trim())};
-  const missing=x.requires.filter(k=>!String(attrs[k]??'').trim());
+  if(x.ambiguous&&!variant)return{matched:false,reason:'ambiguous_product_identity',variant:null,missing:x.requires.filter(k=>!String(attrs[k]??'').trim())};
+  const missing=x.requires.filter(k=>((k==='variant'||k==='subtype')?!variant:!String(attrs[k]??'').trim()));
   return{matched:true,marketName:x.marketName,matchedAlias:alias,variant,missing,fullySpecified:missing.length===0,requires:[...x.requires]};
  }
- root.FooladbanMarketIdentity={normalize,describe,match,keys:()=>Object.keys(entries)};
+ root.FooladbanMarketIdentity={normalize,describe,match,identify,keys:()=>Object.keys(entries)};
 })(typeof window!=='undefined'?window:globalThis);
