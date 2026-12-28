@@ -30,7 +30,7 @@ jobs:
           node-version: 22
       - name: Wait for verified Pivan source observations in production D1
         env:
-          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_URL: https://fooladban-steel-api.n-razaniemail-ship-it.workers.dev
         run: |
           node --input-type=module <<'JS'
           const base=process.env.API_URL;
