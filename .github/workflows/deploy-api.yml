@@ -82,6 +82,54 @@ jobs:
             value="$(printenv "$name" || true)"
             if [ -n "$value" ]; then printf '%s' "$value" | npx --yes wrangler@4 secret put "$name" --config workers/wrangler.toml; fi
           done
+      - name: Migrate Pivan sheet source registry to verified identities
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const base=process.env.API_URL, token=process.env.API_TOKEN;
+          if(!token)throw new Error("missing_api_token");
+          const headers={authorization:"Bearer "+token,accept:"application/json","content-type":"application/json"};
+          const call=async(path,options={})=>{
+            const response=await fetch(base+path,{...options,headers:{...headers,...(options.headers||{})},signal:AbortSignal.timeout(30000)});
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok)throw new Error(path+"_http_"+response.status+"_"+JSON.stringify(data));
+            return data;
+          };
+          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www[.]/,"")==="pivan.co"}catch{return false}};
+          const old=await call("/sources");
+          const flatId=old.some(s=>s.id==="pivan-hot-rolled-sheet-2mm-mobarakeh-1250x2500-tehran")
+            ?"pivan-hot-rolled-sheet-2mm-mobarakeh-1250x2500-tehran"
+            :"pivan-st37-flat-2x1000x2000-mobarakeh-tehran";
+          const coilId="pivan-st37-coil-2x1000-mobarakeh-isfahan";
+          const keep=new Set([flatId,coilId]);
+          const stale=old.filter(s=>isPivan(s)&&["black-sheet","hot-rolled-sheet","hot-rolled-black-flat","hot-rolled-black-coil"].includes(s.product_key)&&!keep.has(s.id));
+          for(const source of stale){
+            if(source.enabled===1||source.enabled===true){
+              await call("/sources/"+encodeURIComponent(source.id),{method:"PATCH",body:JSON.stringify({enabled:false})});
+              console.log("PIVAN_DISABLED="+source.id+" product_key="+source.product_key);
+            }
+          }
+          const url="https://pivan.co/product-category/sheet/st37-sheet/";
+          const desired=[
+            {id:flatId,product_key:"hot-rolled-black-flat",product_name:"ورق سیاه ST37 برش خورده ۲×۱۰۰۰×۲۰۰۰ فولاد مبارکه",specification:"ST37 · 2×1000×2000 · فولاد مبارکه",source_kind:"factory",market:"Iran",url,parser_mode:"auto",selector:"",regex:"",json_path:"price",currency:"IRR",measure_unit:"kg",delivery:"انبار تهران",tax_basis:"ex_vat",interval_minutes:60},
+            {id:coilId,product_key:"hot-rolled-black-coil",product_name:"ورق سیاه ST37 رول ۲×۱۰۰۰ فولاد مبارکه",specification:"ST37 · 2×1000 · فولاد مبارکه",source_kind:"factory",market:"Iran",url,parser_mode:"auto",selector:"",regex:"",json_path:"price",currency:"IRR",measure_unit:"kg",delivery:"اصفهان",tax_basis:"ex_vat",interval_minutes:60}
+          ];
+          for(const source of desired){
+            const result=await call("/sources",{method:"POST",body:JSON.stringify(source)});
+            if(result.ok!==true)throw new Error("pivan_source_upsert_failed_"+source.id);
+          }
+          const after=await call("/sources");
+          const verified=desired.map(source=>{
+            const found=after.filter(s=>s.id===source.id&&s.product_key===source.product_key&&isPivan(s));
+            if(found.length!==1)throw new Error(source.product_key+"_source_registration_count_"+found.length);
+            const s=found[0];
+            if(!(s.enabled===1||s.enabled===true)||s.specification!==source.specification||s.delivery!==source.delivery||s.tax_basis!=="ex_vat"||s.measure_unit!=="kg")throw new Error(source.product_key+"_source_registration_mismatch");
+            return {id:s.id,product_key:s.product_key,specification:s.specification,delivery:s.delivery,tax_basis:s.tax_basis,measure_unit:s.measure_unit,enabled:s.enabled};
+          });
+          console.log("PIVAN_REGISTRY_MIGRATION_PASS="+JSON.stringify({disabled:stale.map(s=>s.id),verified}));
+          JS
       - name: Verify live D1 write, read and cleanup
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
@@ -102,6 +150,47 @@ jobs:
           test "$status" = "400" || (cat /tmp/refresh-response.json && echo "Manual refresh endpoint returned unexpected HTTP $status" && exit 1)
           grep -q 'sources_must_contain_1_to_10_items' /tmp/refresh-response.json
           echo "Unauthenticated manual refresh endpoint is reachable and validates requests."
+      - name: Verify live Pivan refresh is recorded in D1
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          APP_ORIGIN: https://nrazaniemail-ship-it.github.io
+          API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const base=process.env.API_URL, origin=process.env.APP_ORIGIN, headers={origin,accept:"application/json"};
+          const sourcesResponse=await fetch(base+"/public/sources",{headers,signal:AbortSignal.timeout(30000)});
+          if(!sourcesResponse.ok)throw new Error("public_sources_http_"+sourcesResponse.status);
+          const all=await sourcesResponse.json(), keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
+          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www\./,"")==="pivan.co"}catch{return false}};
+          const sources=keys.map(key=>{
+            const found=all.filter(s=>s.product_key===key&&isPivan(s));
+            if(found.length!==1)throw new Error(key+"_pivan_source_count_"+found.length);
+            if(!(found[0].enabled===1||found[0].enabled===true))throw new Error(key+"_pivan_source_disabled");
+            return found[0];
+          });
+          const before=Date.now();
+          const refresh=await fetch(base+"/public/refresh",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({sources:sources.map(s=>({id:s.id}))}),signal:AbortSignal.timeout(90000)});
+          const payload=await refresh.json().catch(()=>({}));
+          if(!refresh.ok||!Array.isArray(payload.results))throw new Error("public_refresh_http_"+refresh.status+"_"+JSON.stringify(payload));
+          for(const source of sources){
+            const result=payload.results.find(x=>x.id===source.id);
+            if(!result?.ok||!(Number(result.price)>0)){
+              const error=String(result?.error||"");
+              if(/pivan_specification_not_matched|source_configuration_conflict|adapter_price_not_found/.test(error)){
+                const disabled=await fetch(base+"/sources/"+encodeURIComponent(source.id),{method:"PATCH",headers:{authorization:"Bearer "+process.env.API_TOKEN,"content-type":"application/json"},body:JSON.stringify({enabled:false}),signal:AbortSignal.timeout(30000)});
+                if(!disabled.ok)throw new Error(source.product_key+"_untrusted_source_disable_failed_http_"+disabled.status);
+                console.log("PIVAN_SOURCE_DISABLED_AFTER_IDENTITY_MISMATCH="+source.id);
+              }
+              throw new Error(source.product_key+"_live_refresh_failed_"+JSON.stringify(result));
+            }
+            const historyResponse=await fetch(base+"/public/observations?product_key="+encodeURIComponent(source.product_key),{headers,signal:AbortSignal.timeout(30000)});
+            if(!historyResponse.ok)throw new Error(source.product_key+"_history_http_"+historyResponse.status);
+            const history=await historyResponse.json();
+            const saved=history.find(x=>x.source_id===source.id&&Number(x.observed_at)===Number(result.observed_at)&&Number(x.raw_price)===Number(result.price));
+            if(!saved)throw new Error(source.product_key+"_D1_observation_not_verified");
+            console.log("PIVAN_D1_PASS="+JSON.stringify({id:source.id,product_key:source.product_key,price:result.price,currency:result.currency,unit:result.measure_unit,observed_at:result.observed_at,d1_saved:true,latency_ms:Date.now()-before}));
+          }
+          JS
       - name: Verify live Pages CORS origin
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev

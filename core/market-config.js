@@ -14,7 +14,7 @@ const defaults=[
  {id:'ime',name:'بورس کالای ایران (IME)',market:'iran',url:'https://www.ime.co.ir/',enabled:true,priority:1,type:'منبع رسمی · قیمت پایه و معاملات عمده'},
  {id:'ahanonline',name:'آهن آنلاین',market:'iran',url:'https://ahanonline.com/',enabled:true,priority:2,type:'مرجع خصوصی بازار · فروشنده'},
  {id:'markazeahan',name:'مرکز آهن',market:'iran',url:'https://markazeahan.com/',enabled:true,priority:3,type:'مرجع خصوصی بازار · فروشنده'},
- {id:'pivan',name:'پیوان',market:'iran',url:'https://pivan.co/product-category/sheet/st37-sheet/',enabled:false,priority:4,type:'فعلاً غیرفعال · ساختار زنده صفحه با استخراج‌کننده قیمت تطبیق ندارد'},
+ {id:'pivan',name:'پیوان',market:'iran',url:'https://pivan.co/product-category/sheet/st37-sheet/',enabled:true,priority:4,type:'منبع زنده ورق ST37 · تطبیق سخت‌گیرانه گرید، ابعاد، کارخانه، تحویل و مالیات'},
  {id:'iromart',name:'آیرومارت',market:'iran',url:'https://iromart.com/',enabled:true,priority:5,type:'مرجع خصوصی بازار · فروشنده'},
  {id:'ahanprice',name:'آهن پرایس',market:'iran',url:'https://ahanprice.com/',enabled:true,priority:6,type:'مرجع خصوصی بازار · جدول قیمت روز'},
  {id:'tradingeconomics',name:'Trading Economics',market:'global',url:'https://fa.tradingeconomics.com/',enabled:true,priority:1,type:'مرجع قیمت جهانی'}
@@ -38,6 +38,15 @@ if((Number(cfg.sourceCatalogVersion)||0)<4){
   }
  }
  cfg.sourceCatalogVersion=4;
+}
+if((Number(cfg.sourceCatalogVersion)||0)<5){
+ const pivan=migratedSources.find(x=>x.id==='pivan');
+ if(pivan){
+  pivan.enabled=true;
+  pivan.url='https://pivan.co/product-category/sheet/st37-sheet/';
+  pivan.type='منبع زنده ورق ST37 · تطبیق سخت‌گیرانه گرید، ابعاد، کارخانه، تحویل و مالیات';
+ }else migratedSources.push({...defaults.find(x=>x.id==='pivan')});
+ cfg.sourceCatalogVersion=5;
 }
 cfg={...cfg,selected:Array.isArray(cfg.selected)?cfg.selected:[],order:Array.isArray(cfg.order)?cfg.order:[],sources:migratedSources};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(cfg));
