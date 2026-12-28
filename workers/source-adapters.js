@@ -142,12 +142,13 @@ export function extractPivanTablePrice(body,source){
   }
   // Backward compatibility for the previously supported 7-column table format.
   if(cells.length<7)continue;
-  const title=pivanText(cells[0]),rowDims=pivanText(cells[1]),rowMaker=pivanText(cells[2]),form=pivanText(cells[3]),rowDelivery=pivanText(cells[4]);
+  const title=pivanText(cells[0]),rowDims=pivanText(cells[1]),rowMaker=pivanText(cells[2]),form=pivanText(cells[3]),rowDelivery=pivanText(cells[4]),rowUnit=pivanText(cells[5]);
   const titleThickness=title.match(/ورق\s*سیاه\s*-\s*(\d+(?:\.\d+)?)/i);
   if(!titleThickness||Number(titleThickness[1])!==thickness)continue;
   if(!form.includes(wantedForm))continue;
   if(maker&&!rowMaker.includes(maker)&&!title.includes(maker))continue;
   if(delivery&&!rowDelivery.includes(delivery))continue;
+  if(rowUnit!==expectedUnit)continue;
   const rowNumbers=(rowDims.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
   if(isCoil){if(!rowNumbers.length||rowNumbers[0]!==width)continue;}
   else{
