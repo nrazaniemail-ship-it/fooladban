@@ -85,10 +85,13 @@ export function extractPivanTablePrice(body,source){
  const grade=spec.match(/\bST\s*(\d{2})\b/i);
  let pageGrade='';
  try{pageGrade=new URL(source.url).pathname.match(/st(\d+)-sheet/i)?.[1]||''}catch{}
- if(grade&&pageGrade&&grade[1]!==pageGrade)return null;
+ // A Pivan sheet quote is accepted only when the grade is explicit and agrees with the source page.
+ if(!grade||!pageGrade||grade[1]!==pageGrade)return null;
  const makerList=['فولاد مبارکه','اکسین','کاویان','آتیه','فولاد اصفهان','فولاد خرم آباد','فولاد خرم‌آباد'];
  const maker=makerList.find(name=>spec.includes(name))||'';
  const delivery=pivanText(source.delivery||'');
+ const expectedUnit=source.measure_unit==='kg'?'کیلوگرم':source.measure_unit==='ton'?'تن':'';
+ if(!maker||!delivery||!expectedUnit)return null;
  const wantedForm=isCoil?'رول':'برش خورده';
  const taxClass=source.tax_basis==='inc_vat'?'in-tax':'ex-tax';
  const matches=[];
@@ -100,10 +103,11 @@ export function extractPivanTablePrice(body,source){
    const prefix=html.slice(0,match.index);
    const headings=[...prefix.matchAll(/data-table-name=["'][^"']*ضخامت\s*(\d+(?:\.\d+)?)/gi)];
    if(Number(headings.at(-1)?.[1])!==thickness)continue;
-   const rowDims=pivanText(cells[0]),rowMaker=pivanText(cells[1]),form=pivanText(cells[2]),rowDelivery=pivanText(cells[3]);
-   if(maker&&!rowMaker.includes(maker))continue;
+   const rowDims=pivanText(cells[0]),rowMaker=pivanText(cells[1]),form=pivanText(cells[2]),rowDelivery=pivanText(cells[3]),rowUnit=pivanText(cells[4]);
+   if(!rowMaker.includes(maker))continue;
    if(!form.includes(wantedForm))continue;
-   if(delivery&&!rowDelivery.includes(delivery))continue;
+   if(!rowDelivery.includes(delivery))continue;
+   if(rowUnit!==expectedUnit)continue;
    const rowNumbers=(rowDims.match(/[0-9]+(?:\.[0-9]+)?/g)||[]).map(Number);
    if(isCoil){if(!rowNumbers.length||rowNumbers[0]!==width)continue;}
    else{
@@ -114,12 +118,8 @@ export function extractPivanTablePrice(body,source){
    const priceCell=cells[5];
    const preferred=[...priceCell.matchAll(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi)]
     .find(x=>(x[1].match(/\bclass=["']([^"']+)/i)?.[1]||'').split(/\s+/).includes(taxClass));
-   let price=preferred?numericPrice(pivanText(preferred[2])):null;
-   if(!price){
-    const values=(pivanText(priceCell).match(/[0-9][0-9,٬.٫]*/g)||[]).map(numericPrice).filter(Boolean);
-    if(values.length===1)price=values[0];
-    else if(values.length>=2)price=source.tax_basis==='ex_vat'?values[values.length-1]:values[0];
-   }
+   // The live table exposes explicit in-tax/ex-tax spans; never infer tax basis from number order.
+   const price=preferred?numericPrice(pivanText(preferred[2])):null;
    if(price)matches.push(price);
    continue;
   }
@@ -128,19 +128,15 @@ export function extractPivanTablePrice(body,source){
    const prefix=html.slice(0,match.index);
    const headings=[...pivanText(prefix).matchAll(/ورق\s*سیاه.{0,60}?ضخامت\s*(\d+(?:\.\d+)?)/gi)];
    if(Number(headings.at(-1)?.[1])!==thickness)continue;
-   const rowMaker=pivanText(cells[0]),form=pivanText(cells[1]),rowDelivery=pivanText(cells[2]);
-   if(maker&&!rowMaker.includes(maker))continue;
+   const rowMaker=pivanText(cells[0]),form=pivanText(cells[1]),rowDelivery=pivanText(cells[2]),rowUnit=pivanText(cells[3]);
+   if(!rowMaker.includes(maker))continue;
    if(!form.includes(wantedForm))continue;
-   if(delivery&&!rowDelivery.includes(delivery))continue;
+   if(!rowDelivery.includes(delivery))continue;
+   if(rowUnit!==expectedUnit)continue;
    const priceCell=cells[4];
    const preferred=[...priceCell.matchAll(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi)]
     .find(x=>(x[1].match(/\bclass=["']([^"']+)/i)?.[1]||'').split(/\s+/).includes(taxClass));
-   let price=preferred?numericPrice(pivanText(preferred[2])):null;
-   if(!price){
-    const values=(pivanText(priceCell).match(/[0-9][0-9,٬.٫]*/g)||[]).map(numericPrice).filter(Boolean);
-    if(values.length===1)price=values[0];
-    else if(values.length>=2)price=source.tax_basis==='ex_vat'?values[values.length-1]:values[0];
-   }
+   const price=preferred?numericPrice(pivanText(preferred[2])):null;
    if(price)matches.push(price);
    continue;
   }
