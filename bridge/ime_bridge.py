@@ -18,7 +18,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
-from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
 IME_URL = "https://www.ime.co.ir/SubSystems/IME/Services/Home/imedata.asmx/"
