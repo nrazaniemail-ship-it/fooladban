@@ -126,7 +126,7 @@ export function extractPivanTablePrice(body,source){
   if(cells.length===5){
    // Compatibility with intermediate five-column fixtures.
    const prefix=html.slice(0,match.index);
-   const headings=[...prefix.matchAll(/data-table-name=["'][^"']*ضخامت\s*(\d+(?:\.\d+)?)/gi)];
+   const headings=[...pivanText(prefix).matchAll(/ورق\s*سیاه.{0,60}?ضخامت\s*(\d+(?:\.\d+)?)/gi)];
    if(Number(headings.at(-1)?.[1])!==thickness)continue;
    const rowMaker=pivanText(cells[0]),form=pivanText(cells[1]),rowDelivery=pivanText(cells[2]);
    if(maker&&!rowMaker.includes(maker))continue;
