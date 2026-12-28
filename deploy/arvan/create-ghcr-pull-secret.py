@@ -43,6 +43,7 @@ def main() -> None:
     fd = os.open(OUTPUT, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as file:
         file.write(manifest)
+    os.chmod(OUTPUT, 0o600)
     print(f"Created {OUTPUT.name} with restrictive file permissions.")
     print("Apply it with: arvan paas apply -f deploy/arvan/ghcr-pull-secret.yaml")
     print("Do not commit, upload, or share this generated file.")
