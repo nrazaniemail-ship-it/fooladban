@@ -17,3 +17,7 @@ for statement in ("UPDATE observations SET raw_price=1 WHERE id='o1'",
         assert "append-only" in str(exc)
 assert db.execute("SELECT COUNT(*) FROM observations").fetchone()[0] == 1
 print("D1 schema test passed: observation rows reject UPDATE and DELETE")
+
+assert 'CREATE TABLE IF NOT EXISTS evidence_feed_runs' in schema
+assert 'idx_evidence_feed_runs_started' in schema
+print('evidence feed telemetry schema: ok')
