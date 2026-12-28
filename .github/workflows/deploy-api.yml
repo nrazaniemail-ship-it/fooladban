@@ -119,8 +119,8 @@ jobs:
           }
           const url="https://pivan.co/product-category/sheet/st37-sheet/";
           const desired=[
-            {id:flatId,product_key:"hot-rolled-black-flat",product_name:"ورق سیاه ST37 برش خورده ۲×۱۰۰۰×۲۰۰۰ فولاد مبارکه",specification:"ST37 · 2×1000×2000 · فولاد مبارکه",source_kind:"factory",market:"Iran",url,parser_mode:"auto",selector:"",regex:"",json_path:"price",currency:"IRR",measure_unit:"kg",delivery:"انبار تهران",tax_basis:"ex_vat",interval_minutes:60},
-            {id:coilId,product_key:"hot-rolled-black-coil",product_name:"ورق سیاه ST37 رول ۲×۱۰۰۰ فولاد مبارکه",specification:"ST37 · 2×1000 · فولاد مبارکه",source_kind:"factory",market:"Iran",url,parser_mode:"auto",selector:"",regex:"",json_path:"price",currency:"IRR",measure_unit:"kg",delivery:"اصفهان",tax_basis:"ex_vat",interval_minutes:60}
+            {id:flatId,product_key:"hot-rolled-black-flat",product_name:"ورق سیاه ST37 برش خورده ۲×۱۰۰۰×۲۰۰۰ فولاد مبارکه",specification:"ST37 · 2×1000×2000 · فولاد مبارکه",source_kind:"factory",market:"Iran",url,parser_mode:"auto",selector:"",regex:"",json_path:"price",currency:"IRT",measure_unit:"kg",delivery:"انبار تهران",tax_basis:"ex_vat",interval_minutes:60},
+            {id:coilId,product_key:"hot-rolled-black-coil",product_name:"ورق سیاه ST37 رول ۲×۱۰۰۰ فولاد مبارکه",specification:"ST37 · 2×1000 · فولاد مبارکه",source_kind:"factory",market:"Iran",url,parser_mode:"auto",selector:"",regex:"",json_path:"price",currency:"IRT",measure_unit:"kg",delivery:"اصفهان",tax_basis:"ex_vat",interval_minutes:60}
           ];
           for(const source of desired){
             const result=await call("/sources",{method:"POST",body:JSON.stringify(source)});
@@ -131,8 +131,8 @@ jobs:
             const found=after.filter(s=>s.id===source.id&&s.product_key===source.product_key&&isPivan(s));
             if(found.length!==1)throw new Error(source.product_key+"_source_registration_count_"+found.length);
             const s=found[0];
-            if(!(s.enabled===1||s.enabled===true)||s.specification!==source.specification||s.delivery!==source.delivery||s.tax_basis!=="ex_vat"||s.measure_unit!=="kg")throw new Error(source.product_key+"_source_registration_mismatch");
-            return {id:s.id,product_key:s.product_key,specification:s.specification,delivery:s.delivery,tax_basis:s.tax_basis,measure_unit:s.measure_unit,enabled:s.enabled};
+            if(!(s.enabled===1||s.enabled===true)||s.specification!==source.specification||s.delivery!==source.delivery||s.tax_basis!=="ex_vat"||s.measure_unit!=="kg"||s.currency!==source.currency)throw new Error(source.product_key+"_source_registration_mismatch");
+            return {id:s.id,product_key:s.product_key,specification:s.specification,delivery:s.delivery,tax_basis:s.tax_basis,currency:s.currency,measure_unit:s.measure_unit,enabled:s.enabled};
           });
           console.log("PIVAN_REGISTRY_MIGRATION_PASS="+JSON.stringify({disabled:stale.map(s=>s.id),verified}));
           JS
@@ -172,7 +172,7 @@ jobs:
             {product_key:"hot-rolled-black-coil",specification:"ST37 · 2×1000 · فولاد مبارکه",delivery:"اصفهان"}
           ];
           const sources=expected.map(identity=>{
-            const found=all.filter(s=>s.product_key===identity.product_key&&s.specification===identity.specification&&s.delivery===identity.delivery&&s.tax_basis==="ex_vat"&&s.measure_unit==="kg"&&(s.enabled===1||s.enabled===true));
+            const found=all.filter(s=>s.product_key===identity.product_key&&s.specification===identity.specification&&s.delivery===identity.delivery&&s.tax_basis==="ex_vat"&&s.currency==="IRT"&&s.measure_unit==="kg"&&(s.enabled===1||s.enabled===true));
             if(found.length!==1)throw new Error(identity.product_key+"_verified_public_source_count_"+found.length);
             return found[0];
           });
