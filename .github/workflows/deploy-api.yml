@@ -59,8 +59,9 @@ jobs:
           const rows=await response.json();
           const keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
           const normalize=s=>String(s||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[×*]/g,"x").toLowerCase();
+          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www\./,"")==="pivan.co"}catch{return false}};
           const checks=keys.map(key=>{
-            const matches=rows.filter(s=>s.product_key===key&&/pivan\.co$/i.test(new URL(s.url).hostname));
+            const matches=rows.filter(s=>s.product_key===key&&isPivan(s));
             if(matches.length!==1)throw new Error(key+"_must_have_exactly_one_pivan_source_found_"+matches.length);
             const s=matches[0], spec=normalize(s.specification);
             if(!(s.enabled===1||s.enabled===true))throw new Error(key+"_pivan_source_disabled");
@@ -136,8 +137,9 @@ jobs:
           const sourcesResponse=await fetch(base+"/public/sources",{headers,signal:AbortSignal.timeout(30000)});
           if(!sourcesResponse.ok)throw new Error("public_sources_http_"+sourcesResponse.status);
           const all=await sourcesResponse.json(), keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
+          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www\./,"")==="pivan.co"}catch{return false}};
           const sources=keys.map(key=>{
-            const found=all.filter(s=>s.product_key===key&&/pivan\.co$/i.test(new URL(s.url).hostname));
+            const found=all.filter(s=>s.product_key===key&&isPivan(s));
             if(found.length!==1)throw new Error(key+"_pivan_source_count_"+found.length);
             if(!(found[0].enabled===1||found[0].enabled===true))throw new Error(key+"_pivan_source_disabled");
             return found[0];
