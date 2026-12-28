@@ -16,7 +16,7 @@ on:
       - 'core/**'
       - 'frontend/**'
   schedule:
-    - cron: '15 0 * * *'
+    - cron: '20 0 * * *'
   workflow_dispatch:
 permissions:
   contents: read
