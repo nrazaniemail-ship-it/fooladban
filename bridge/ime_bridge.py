@@ -66,7 +66,7 @@ def gregorian_to_jalali(date: dt.date) -> str:
 
 
 def jalali_to_gregorian(value: str) -> dt.date:
-    match = __import__("re").fullmatch(r"(\\d{4})/(\\d{1,2})/(\\d{1,2})", str(value or "").strip())
+    match = __import__("re").fullmatch(r"(\d{4})/(\d{1,2})/(\d{1,2})", str(value or "").strip())
     if not match:
         raise ValueError("invalid_ime_trade_date")
     jy, jm, jd = map(int, match.groups())
