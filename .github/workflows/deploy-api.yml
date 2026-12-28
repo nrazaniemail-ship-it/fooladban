@@ -47,30 +47,53 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 d1 execute fooladban --remote --file=workers/schema.sql --config workers/wrangler.toml
-      - name: Preflight registered Pivan sheet source identity
+      - name: Migrate Pivan sheet source registry to verified identities
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
           API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
         run: |
           node --input-type=module <<'JS'
-          const base=process.env.API_URL, headers={authorization:"Bearer "+process.env.API_TOKEN,accept:"application/json"};
-          const response=await fetch(base+"/sources",{headers,signal:AbortSignal.timeout(30000)});
-          if(!response.ok)throw new Error("admin_sources_http_"+response.status);
-          const rows=await response.json();
-          const keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
-          const normalize=s=>String(s||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[×*]/g,"x").toLowerCase();
-          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www\./,"")==="pivan.co"}catch{return false}};
-          const checks=keys.map(key=>{
-            const matches=rows.filter(s=>s.product_key===key&&isPivan(s));
-            if(matches.length!==1)throw new Error(key+"_must_have_exactly_one_pivan_source_found_"+matches.length);
-            const s=matches[0], spec=normalize(s.specification);
-            if(!(s.enabled===1||s.enabled===true))throw new Error(key+"_pivan_source_disabled");
-            if(!/\bst\s*37\b/.test(spec)||!spec.includes("فولاد مبارکه")||!spec.includes("2")||!spec.includes("1000"))throw new Error(key+"_pivan_product_grade_factory_or_dimensions_incomplete");
-            if(key==="hot-rolled-black-flat"&&!spec.includes("2000"))throw new Error(key+"_pivan_flat_length_missing");
-            if(!s.delivery||!["inc_vat","ex_vat"].includes(s.tax_basis)||s.measure_unit!=="kg")throw new Error(key+"_pivan_delivery_tax_or_unit_invalid");
-            return {id:s.id,product_key:key,specification:s.specification,delivery:s.delivery,tax_basis:s.tax_basis,measure_unit:s.measure_unit};
+          const base=process.env.API_URL, token=process.env.API_TOKEN;
+          if(!token)throw new Error("missing_api_token");
+          const headers={authorization:"Bearer "+token,accept:"application/json","content-type":"application/json"};
+          const call=async(path,options={})=>{
+            const response=await fetch(base+path,{...options,headers:{...headers,...(options.headers||{})},signal:AbortSignal.timeout(30000)});
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok)throw new Error(path+"_http_"+response.status+"_"+JSON.stringify(data));
+            return data;
+          };
+          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www\\./,"")==="pivan.co"}catch{return false}};
+          const old=await call("/sources");
+          const flatId=old.some(s=>s.id==="pivan-hot-rolled-sheet-2mm-mobarakeh-1250x2500-tehran")
+            ?"pivan-hot-rolled-sheet-2mm-mobarakeh-1250x2500-tehran"
+            :"pivan-st37-flat-2x1000x2000-mobarakeh-tehran";
+          const coilId="pivan-st37-coil-2x1000-mobarakeh-isfahan";
+          const keep=new Set([flatId,coilId]);
+          const stale=old.filter(s=>isPivan(s)&&["black-sheet","hot-rolled-sheet","hot-rolled-black-flat","hot-rolled-black-coil"].includes(s.product_key)&&!keep.has(s.id));
+          for(const source of stale){
+            if(source.enabled===1||source.enabled===true){
+              await call("/sources/"+encodeURIComponent(source.id),{method:"PATCH",body:JSON.stringify({enabled:false})});
+              console.log("PIVAN_DISABLED="+source.id+" product_key="+source.product_key);
+            }
+          }
+          const url="https://pivan.co/product-category/sheet/st37-sheet/";
+          const desired=[
+            {id:flatId,product_key:"hot-rolled-black-flat",product_name:"ورق سیاه ST37 برش خورده ۲×۱۰۰۰×۲۰۰۰ فولاد مبارکه",specification:"ST37 · 2×1000×2000 · فولاد مبارکه",source_kind:"factory",market:"Iran",url,parser_mode:"auto",selector:"",regex:"",json_path:"price",currency:"IRR",measure_unit:"kg",delivery:"انبار تهران",tax_basis:"ex_vat",interval_minutes:60},
+            {id:coilId,product_key:"hot-rolled-black-coil",product_name:"ورق سیاه ST37 رول ۲×۱۰۰۰ فولاد مبارکه",specification:"ST37 · 2×1000 · فولاد مبارکه",source_kind:"factory",market:"Iran",url,parser_mode:"auto",selector:"",regex:"",json_path:"price",currency:"IRR",measure_unit:"kg",delivery:"اصفهان",tax_basis:"ex_vat",interval_minutes:60}
+          ];
+          for(const source of desired){
+            const result=await call("/sources",{method:"POST",body:JSON.stringify(source)});
+            if(result.ok!==true)throw new Error("pivan_source_upsert_failed_"+source.id);
+          }
+          const after=await call("/sources");
+          const verified=desired.map(source=>{
+            const found=after.filter(s=>s.id===source.id&&s.product_key===source.product_key&&isPivan(s));
+            if(found.length!==1)throw new Error(source.product_key+"_source_registration_count_"+found.length);
+            const s=found[0];
+            if(!(s.enabled===1||s.enabled===true)||s.specification!==source.specification||s.delivery!==source.delivery||s.tax_basis!=="ex_vat"||s.measure_unit!=="kg")throw new Error(source.product_key+"_source_registration_mismatch");
+            return {id:s.id,product_key:s.product_key,specification:s.specification,delivery:s.delivery,tax_basis:s.tax_basis,measure_unit:s.measure_unit,enabled:s.enabled};
           });
-          console.log("PIVAN_PREFLIGHT="+JSON.stringify(checks));
+          console.log("PIVAN_REGISTRY_MIGRATION_PASS="+JSON.stringify({disabled:stale.map(s=>s.id),verified}));
           JS
       - name: Deploy API Worker
         env:
