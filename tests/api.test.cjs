@@ -221,8 +221,8 @@ test('public verified evidence supports bounded cross-product search and optiona
 });
 
 test('public refresh retries a transient upstream fetch failure before recording the price',async()=>{
- const calls=[];
- const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async first(){return null},async run(){calls.push({sql,args:this.args});return{success:true}},async all(){return{results:[]}}}}};
+ const calls=[],rows=new Map();
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async first(){if(sql.includes('SELECT * FROM sources WHERE id=?'))return rows.get(this.args[0])||null;return null},async run(){calls.push({sql,args:this.args});if(sql.includes('INSERT OR IGNORE INTO sources')){const a=this.args;rows.set(a[0],{id:a[0],product_key:a[1],product_name:a[2],specification:a[3],source_kind:a[4],market:a[5],url:a[6],parser_mode:a[7],selector:a[8],regex:a[9],json_path:a[10],currency:a[11],measure_unit:a[12],delivery:a[13],tax_basis:a[14],interval_minutes:a[15],enabled:1})}return{success:true}},async all(){return{results:[]}}}}};
  const oldFetch=global.fetch;let attempts=0;
  global.fetch=async()=>{attempts++;if(attempts===1)throw new TypeError('Failed to fetch');return new Response('price: 12345',{status:200,headers:{'content-type':'text/plain'}})};
  try{
