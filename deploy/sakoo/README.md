@@ -36,15 +36,23 @@ GitHub Actions supplies the schedule and forwards the existing ingest secret.
 Sakoo's PaaS GitHub connection does not deploy Functions. GitHub Actions can
 deploy the Function by invoking the Sakoo CLI after the handler tests pass.
 
-In SakooCloud, create a dedicated API key with the minimum `deploy` scope
-(never use an unrestricted account key). In the GitHub repository, configure:
+**Credential warning:** Sakoo's current API reference documents Function
+redeploy as requiring an account token or an API key with the `admin` scope;
+project-restricted keys are not accepted. The CLI's generic `deploy` scope is
+documented for app deployment and is not documented as sufficient for Function
+redeploy. An admin-scoped key is broad account-level access. Do not create or
+store one in GitHub unless you explicitly accept that risk. Never use an
+unrestricted account key.
+
+If you choose to enable automated Function deployment, configure:
 
 - Repository secret `SAKOOCLOUD_TOKEN`: the dedicated Sakoo API key.
 - Repository variable `SAKOO_FUNCTION_ID`: the Function ID copied from its details.
 
 The workflow `.github/workflows/sakoo-function-deploy.yml` validates the handler
 and deploys it after changes reach `main`. It also supports manual execution
-from Actions. It does not create an app, Function, or paid resource.
+from Actions. It does not create an app, Function, or paid resource. The deploy
+job remains skipped until `SAKOO_FUNCTION_ID` is configured.
 
 ## Configure scheduled ingestion
 
