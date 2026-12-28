@@ -132,7 +132,6 @@ jobs:
               print("Pivan raw-page inspection unavailable:", type(error).__name__, str(error)[:240])
           PY
       - name: Test Pivan parser against live HTML
-        continue-on-error: true
         run: |
           node --input-type=module <<'JS'
           import { readFile } from 'node:fs/promises';
@@ -152,7 +151,7 @@ jobs:
             delivery: 'اصفهان',
             tax_basis: 'ex_vat'
           });
-          console.log(JSON.stringify({flat_matched: flat !== null, coil_matched: coil !== null}));
+          console.log(JSON.stringify({flat_price: flat, coil_price: coil}));
           if (flat === null || coil === null) {
             console.log('::warning::Pivan live page did not yield a verified price row for both sheet forms; the Pivan catalog source is disabled by default.');
             await import('node:fs/promises').then(({appendFile}) => appendFile(process.env.GITHUB_STEP_SUMMARY, '\\n- Pivan: live HTML was reachable, but the current parser could not verify flat/coil rows. Source remains disabled by default.\\n'));
