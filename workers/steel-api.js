@@ -293,7 +293,7 @@ export default {
     return json(r.results,200,cors);
    }
    if (u.pathname === '/public/sources' && request.method === 'GET') {
-    const r = await env.DB.prepare('SELECT id,product_key,product_name,specification,source_kind,market,currency,measure_unit,delivery,tax_basis,CASE WHEN source_kind='ime' THEN selector ELSE NULL END AS external_symbol,enabled,last_attempt_at,last_success_at,last_error,consecutive_failures,interval_minutes FROM sources ORDER BY product_name').all();
+    const r = await env.DB.prepare("SELECT id,product_key,product_name,specification,source_kind,market,currency,measure_unit,delivery,tax_basis,CASE WHEN source_kind='ime' THEN selector ELSE NULL END AS external_symbol,enabled,last_attempt_at,last_success_at,last_error,consecutive_failures,interval_minutes FROM sources ORDER BY product_name").all();
     return json(r.results,200,cors);
    }
    if (u.pathname === '/public/observations' && request.method === 'GET') {
