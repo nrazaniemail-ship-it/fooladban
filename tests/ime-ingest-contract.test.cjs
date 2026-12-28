@@ -22,6 +22,8 @@ test('IME registrations are restricted to canonical product keys and explicit tr
   assert.match(api,/selector=excluded\.selector/);
   assert.match(board,/FooladbanIMECatalog\.mapSymbol/);
   assert.match(board,/FooladbanIME\.register\(product\)/);
+  assert.match(board,/id:p\.imeSourceId/);
+  assert.match(index,/x\.imeSourceId===src\.id/);
 });
 
 test('IME observations preserve the trade date and are stored as IRT per kg',()=>{
