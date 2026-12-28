@@ -42,47 +42,38 @@ test('login failure is generic, locks after 5 tries and audits',async()=>{
  assert.equal((await login('nobody')).json.error,'invalid_credentials');
  const locked=await login('sara');assert.equal(locked.status,429);
  const a=await call('/audit?action=login_failed',{token:tok});assert.ok(a.json.total>=5)});
-test('role matrix is enforced on users, audit and source endpoints',async()=>{
- const adm=await adminToken();
- for(const [n,r] of [['viewer1','viewer'],['trader1','trader'],['analyst1','analyst']])await mkUser(adm,n,r);
- const tok={};for(const n of['viewer1','trader1','analyst1'])tok[n]=(await login(n)).json.token;
- for(const n of Object.keys(tok)){assert.equal((await call('/users',{token:tok[n]})).status,403,n);assert.equal((await call('/audit',{token:tok[n]})).status,403,n)}
- assert.equal((await call('/users')).status,401);
+test('manager and expert roles enforce user-management boundaries',async()=>{
+ const adm=await adminToken();await mkUser(adm,'expert1','expert');const tok=(await login('expert1')).json.token;
+ assert.equal((await call('/users',{token:tok})).status,403);assert.equal((await call('/audit',{token:tok})).status,403);assert.equal((await call('/users')).status,401);
  const src={id:'s1',product_key:'k',product_name:'n',url:'https://prices.example.com/p',source_kind:'factory'};env.ALLOWED_HOSTS='prices.example.com';
- assert.equal((await call('/sources',{method:'POST',token:tok.viewer1,body:src})).status,403);
- assert.equal((await call('/sources',{method:'POST',token:tok.trader1,body:src})).status,403);
- assert.equal((await call('/sources',{method:'POST',token:tok.analyst1,body:src})).status,201);
- assert.equal((await call('/sources',{token:tok.viewer1})).status,200);
- assert.equal((await call('/events',{token:tok.viewer1})).status,200);
- const a=await call('/audit?action=source_save',{token:adm});assert.equal(a.json.total,1);assert.equal(a.json.data[0].actor,'analyst1')});
+ assert.equal((await call('/sources',{method:'POST',token:tok,body:src})).status,201);
+ assert.equal((await call('/sources',{token:tok})).status,200);assert.equal((await call('/events',{token:tok})).status,200);
+ const a=await call('/audit?action=source_save',{token:adm});assert.equal(a.json.total,1);assert.equal(a.json.data[0].actor,'expert1')});
 test('legacy API token keeps full access (backward compatible)',async()=>{
  await bootstrap();assert.equal((await call('/users',{token:'svc-token'})).status,200);
  assert.equal((await call('/sources',{token:'svc-token'})).status,200);assert.equal((await call('/sources')).status,401)});
 test('users list supports search, filter, sort and pagination',async()=>{
- const tok=await adminToken();for(let i=0;i<7;i++)await mkUser(tok,'user'+i,i%2?'trader':'viewer');
+ const tok=await adminToken();for(let i=0;i<7;i++)await mkUser(tok,'user'+i,'expert');
  let r=await call('/users?pageSize=3&page=2&sort=username&order=asc',{token:tok});assert.equal(r.json.total,8);assert.equal(r.json.data.length,3);assert.equal(r.json.page,2);
- r=await call('/users?role=trader',{token:tok});assert.equal(r.json.total,3);
- r=await call('/users?q=user5',{token:tok});assert.equal(r.json.total,1);
- r=await call('/users?q=%25',{token:tok});assert.equal(r.json.total,0,'LIKE wildcards are escaped');
+ r=await call('/users?role=expert',{token:tok});assert.equal(r.json.total,7);
+ r=await call('/users?q=user5',{token:tok});assert.equal(r.json.total,1);r=await call('/users?q=%25',{token:tok});assert.equal(r.json.total,0);
  r=await call('/users?active=0',{token:tok});assert.equal(r.json.total,0)});
-test('cannot delete/disable/demote yourself or the last admin',async()=>{
- const tok=await adminToken();const me=(await call('/auth/me',{token:tok})).json.user.id;
+test('only the initial manager can hold the manager role',async()=>{
+ const tok=await adminToken(),me=(await call('/auth/me',{token:tok})).json.user.id;
  assert.equal((await call('/users/'+me,{method:'DELETE',token:tok})).json.error,'cannot_delete_self');
  assert.equal((await call('/users/'+me,{method:'PATCH',token:tok,body:{active:false}})).json.error,'cannot_disable_self');
- assert.equal((await call('/users/'+me,{method:'PATCH',token:tok,body:{role:'viewer'}})).json.error,'last_admin');
- const other=await mkUser(tok,'second','admin');
- assert.equal((await call('/users/'+me,{method:'PATCH',token:tok,body:{role:'viewer'}})).status,200,'allowed once another admin exists')});
-test('disabling a user, changing role or resetting a password revokes existing tokens',async()=>{
- const adm=await adminToken();const id=await mkUser(adm,'worker','trader');
- let t=(await login('worker')).json.token;assert.equal((await call('/auth/me',{token:t})).status,200);
- await call('/users/'+id,{method:'PATCH',token:adm,body:{role:'viewer'}});assert.equal((await call('/auth/me',{token:t})).status,401,'role change revokes');
- t=(await login('worker')).json.token;await call('/users/'+id,{method:'PATCH',token:adm,body:{active:false}});
- assert.equal((await call('/auth/me',{token:t})).status,401);assert.equal((await login('worker')).status,401);
+ assert.equal((await call('/users/'+me,{method:'PATCH',token:tok,body:{role:'expert'}})).json.error,'last_admin');
+ const other=await call('/users',{method:'POST',token:tok,body:{username:'second',password:PW,role:'admin'}});assert.equal(other.status,400);assert.equal(other.json.error,'invalid_role')});
+test('disabling a user and resetting a password revokes existing tokens',async()=>{
+ const adm=await adminToken(),id=await mkUser(adm,'worker','expert');let t=(await login('worker')).json.token;
+ assert.equal((await call('/auth/me',{token:t})).status,200);
+ assert.equal((await call('/users/'+id,{method:'PATCH',token:adm,body:{role:'admin'}})).status,400);
+ await call('/users/'+id,{method:'PATCH',token:adm,body:{active:false}});assert.equal((await call('/auth/me',{token:t})).status,401);assert.equal((await login('worker')).status,401);
  await call('/users/'+id,{method:'PATCH',token:adm,body:{active:true}});t=(await login('worker')).json.token;
- assert.equal((await call('/users/'+id+'/password',{method:'POST',token:adm,body:{password:'AnotherPass123'}})).status,200);
+ await call('/users/'+id+'/password',{method:'POST',token:adm,body:{password:'AnotherPass123'}});
  assert.equal((await call('/auth/me',{token:t})).status,401);assert.equal((await login('worker','AnotherPass123')).json.user.must_change,true)});
 test('own password change needs the current password and returns a fresh token',async()=>{
- const adm=await adminToken();await mkUser(adm,'pat','viewer');const t=(await login('pat')).json.token;
+ const adm=await adminToken();await mkUser(adm,'pat','expert');const t=(await login('pat')).json.token;
  assert.equal((await call('/auth/password',{method:'POST',token:t,body:{current:'bad',password:'NewPassw0rd99'}})).status,401);
  const r=await call('/auth/password',{method:'POST',token:t,body:{current:PW,password:'NewPassw0rd99'}});assert.equal(r.status,200);
  assert.equal((await call('/auth/me',{token:t})).status,401);assert.equal((await call('/auth/me',{token:r.json.token})).status,200);
