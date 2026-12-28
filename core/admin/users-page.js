@@ -33,7 +33,7 @@ function userFields(editing){
   {group:'حساب',name:'display_name',label:'نام نمایشی'},
   {group:'حساب',name:'email',label:'ایمیل',type:'email'},
   ...(editing?[]:[{group:'حساب',name:'invite',label:'ارسال پیوند فعال‌سازی به ایمیل کاربر',type:'switch',default:true}]),
-  {group:'نقش و وضعیت',name:'role',label:'نقش',type:'select',options:(editing?Object.entries(A.ROLES):[['expert',A.ROLES.expert]]).map(([k,v])=>[k,v.label+' — '+v.desc]),default:'expert'},
+  {group:'نقش و وضعیت',name:'role',label:'نقش',type:'select',options:(editing?[['admin',A.ROLES.admin],['expert',A.ROLES.expert]]:[['expert',A.ROLES.expert]]).map(([k,v])=>[k,v.label+' — '+v.desc]),default:'expert'},
   {group:'نقش و وضعیت',name:'active',label:'حساب فعال است',type:'switch'}
  ];
 }
@@ -66,7 +66,7 @@ function usersView(){
   columns:[
    {key:'username',title:'نام کاربری',sortable:true,render:r=>h('span',{dir:'ltr',text:r.username}),exportValue:r=>r.username},
    {key:'display_name',title:'نام نمایشی',sortable:true},
-   {key:'email',title:'ایمیل',hidden:true,render:r=>h('span',{dir:'ltr',text:r.email||'—'})},
+   {key:'email',title:'ایمیل',render:r=>h('span',{dir:'ltr',text:r.email||'—'})},
    {key:'role',title:'نقش',sortable:true,render:r=>UI.tag(A.ROLES[r.role]?.label||r.role,ROLE_COLOR[r.role]),exportValue:r=>A.ROLES[r.role]?.label||r.role},
    {key:'active',title:'وضعیت',render:r=>h('button',{type:'button',class:'fbk-btn',role:'switch','aria-checked':String(r.active),'aria-label':'فعال بودن '+r.username,disabled:!can('users','edit')||r.id===me,text:r.active?'● فعال':'○ غیرفعال',onclick:()=>setActive([r],!r.active)}),exportValue:r=>r.active?'فعال':'غیرفعال'},
    {key:'last_login_at',title:'آخرین ورود',sortable:true,render:r=>UI.fmtDate(r.last_login_at),exportValue:r=>r.last_login_at?new Date(r.last_login_at).toISOString():''},
@@ -78,7 +78,7 @@ function usersView(){
  return usersTable.el;
 }
 function rolesView(){
- const roles=Object.keys(A.ROLES),wrap=h('div',{style:{display:'grid',gap:'12px'}});
+ const roles=['admin','expert'],wrap=h('div',{style:{display:'grid',gap:'12px'}});
  wrap.append(h('div',{class:'fbk-row c4'},roles.map(r=>h('div',{class:'fbk-card'},h('h3',null,h('span',{text:A.ROLES[r].label}),UI.tag(r,ROLE_COLOR[r])),h('p',{text:A.ROLES[r].desc,style:{fontSize:'.76rem',color:'var(--muted)',margin:0,lineHeight:'1.8'}})))));
  const tbl=h('table',{class:'fbk-pt'},h('thead',null,h('tr',null,h('th',{scope:'col',text:'منبع'}),roles.map(r=>h('th',{scope:'col',text:A.ROLES[r].label})))),h('tbody',null,A.RESOURCES.map(res=>h('tr',null,h('th',{scope:'row',text:RES_LABEL[res]||res}),roles.map(r=>{const acts=Object.keys(ACT_LABEL).filter(a=>A.can(r,res,a));return h('td',null,acts.length?h('div',{style:{display:'flex',gap:'4px',flexWrap:'wrap'}},acts.map(a=>UI.tag(ACT_LABEL[a],'green'))):h('span',{text:'—',style:{color:'var(--muted)'}}))})))));
  wrap.append(h('div',{class:'fbk-card'},h('h3',{text:'ماتریس دسترسی'}),h('div',{class:'fbk-pt-scroll',tabindex:'0',role:'region','aria-label':'ماتریس دسترسی'},tbl),h('p',{text:'دسترسی‌ها در سرور اعمال می‌شود؛ پنهان‌شدن دکمه‌ها در رابط فقط برای راحتی کاربر است.',style:{fontSize:'.72rem',color:'var(--muted)',marginBottom:0}})));
