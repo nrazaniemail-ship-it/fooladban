@@ -9,5 +9,9 @@ database_name = "fooladban"
 database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
 [vars]
 APP_ORIGIN = "https://YOUR_GITHUB_PAGES_DOMAIN"
+# Set these GitHub Actions repository secrets/variables (never commit values):
+# Secret FOOLADB_INITIAL_MANAGER_PASSWORD=1567 (one-time bootstrap; user must change it at first login)
+# Secret FOOLADB_RESEND_API_KEY and variable FOOLADB_MAIL_FROM for invitation email delivery
+# Variable FOOLADB_APP_BASE_URL=https://nrazaniemail-ship-it.github.io/fooladban/
 ALLOWED_HOSTS = "example.com,prices.example.ir"
 # Configure API_TOKEN and USD_IRR, AED_IRR, EUR_IRR, CNY_IRR, INR_IRR, TRY_IRR and GBP_IRR as secrets/vars

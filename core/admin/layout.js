@@ -55,8 +55,8 @@ function renderUser(){const u=P.authProvider.getIdentity();userBtn.replaceChildr
 function loginForm(){
  const box=h('div');
  UI.proForm.open({title:'ورود به فولادبان',intro:P.apiReady()?'با حساب سامانه وارد شوید. دسترسی هر کاربر بر اساس نقش او در سرور کنترل می‌شود.':'ابتدا آدرس API مرکزی را در تنظیمات وارد کنید؛ بدون سرور، برنامه در حالت محلی و تک‌کاربره کار می‌کند.',submitText:'ورود',
-  fields:[{name:'username',label:'نام کاربری',required:true,ltr:true},{name:'password',label:'گذرواژه',type:'password',required:true}],
-  onSubmit:async v=>{await P.authProvider.login({username:v.username.toLowerCase(),password:v.password});P.notificationProvider.open({message:'خوش آمدید'});root.FooladbanApp?.refreshFromServer?.()}});
+  fields:[{name:'username',label:'نام کاربری یا نام کارشناس',required:true},{name:'password',label:'گذرواژه',type:'password',required:true}],
+  onSubmit:async v=>{const result=await P.authProvider.login({username:v.username,password:v.password});if(result.user?.must_change){await UI.proForm.open({title:'تعیین گذرواژه شخصی',intro:'گذرواژه اولیه است؛ پیش از ادامه یک گذرواژه قوی و شخصی تعیین کنید.',submitText:'ثبت گذرواژه جدید',fields:[{name:'password',label:'گذرواژه جدید',type:'password',required:true,min:10,meter:true},{name:'again',label:'تکرار گذرواژه',type:'password',required:true,rule:(x,v)=>x!==v.password?'گذرواژه‌ها یکسان نیستند.':''}],onSubmit:async x=>P.authProvider.changePassword({current:v.password,password:x.password})})}P.notificationProvider.open({message:'خوش آمدید'});root.FooladbanApp?.refreshFromServer?.();const target=sessionStorage.getItem('fooladban.returnTo');if(target){sessionStorage.removeItem('fooladban.returnTo');location.href=target}}});
 }
 async function accountDialog(){
  const u=P.authProvider.getIdentity();if(!u)return loginForm();
@@ -71,5 +71,8 @@ root.addEventListener('fooladban:auth-changed',applyAccess);
 root.addEventListener('fooladban:layer',()=>{renderMenu();renderBreadcrumb()});
 mountChromeSetting();applyAccess();
 P.authProvider.check().then(r=>{if(r.logout)P.notificationProvider.open({type:'error',message:'نشست شما پایان یافت؛ دوباره وارد شوید.'})});
+const params=new URLSearchParams(location.search),activationToken=params.get('activate');
+function activateInvite(token){UI.proForm.open({title:'فعال‌سازی حساب فولادبان',intro:'برای تکمیل عضویت، گذرواژه شخصی و قوی خود را تعیین کنید. پیوند دعوت فقط یک‌بار قابل استفاده است.',submitText:'فعال‌سازی و ورود',fields:[{name:'password',label:'گذرواژه جدید',type:'password',required:true,min:10,meter:true},{name:'again',label:'تکرار گذرواژه',type:'password',required:true,rule:(x,v)=>x!==v.password?'گذرواژه‌ها یکسان نیستند.':''}],onSubmit:async v=>{await P.authProvider.activate({token,password:v.password});history.replaceState({},'',location.pathname);P.notificationProvider.open({message:'حساب فعال شد؛ خوش آمدید.'});root.FooladbanApp?.refreshFromServer?.()}})}
 root.FooladbanLayout={applyAccess,loginForm,accountDialog};
+if(activationToken)setTimeout(()=>activateInvite(activationToken),450);else if(params.has('openLogin'))setTimeout(loginForm,450);else if(params.has('openAccount'))setTimeout(accountDialog,450);
 })(typeof globalThis!=='undefined'?globalThis:this);

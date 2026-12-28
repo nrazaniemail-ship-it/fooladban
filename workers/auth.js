@@ -11,12 +11,14 @@ const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 export const SCHEMA = [
  `CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,username TEXT NOT NULL UNIQUE,display_name TEXT NOT NULL DEFAULT '',email TEXT NOT NULL DEFAULT '',role TEXT NOT NULL DEFAULT 'viewer',active INTEGER NOT NULL DEFAULT 1,password_hash TEXT NOT NULL,token_version INTEGER NOT NULL DEFAULT 0,failed_count INTEGER NOT NULL DEFAULT 0,locked_until INTEGER NOT NULL DEFAULT 0,must_change INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,last_login_at INTEGER)`,
  `CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)`,
+ `CREATE TABLE IF NOT EXISTS user_invitations(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL,created_by TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',consumed_at INTEGER)`,
+ `CREATE INDEX IF NOT EXISTS idx_invites_user ON user_invitations(user_id,created_at)`,
  `CREATE TABLE IF NOT EXISTS audit_log(id TEXT PRIMARY KEY,at INTEGER NOT NULL,actor TEXT NOT NULL,actor_role TEXT NOT NULL DEFAULT '',action TEXT NOT NULL,resource TEXT NOT NULL DEFAULT '',target TEXT NOT NULL DEFAULT '',detail TEXT NOT NULL DEFAULT '',ip TEXT NOT NULL DEFAULT '')`,
  `CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log(at)`
 ];
 let ready = null;
 export function ensureSchema(env) {
- if (!ready) ready = (async () => { for (const sql of SCHEMA) await env.DB.prepare(sql).run(); })().catch(e => { ready = null; throw e; });
+ if (!ready) ready = (async () => { for (const sql of SCHEMA) await env.DB.prepare(sql).run(); const initialPassword=String(env.INITIAL_MANAGER_PASSWORD||''); if(initialPassword&&!await env.DB.prepare('SELECT id FROM users WHERE username=?').bind('nabi').first()){ const existing=await env.DB.prepare("SELECT id FROM users WHERE role='admin' ORDER BY created_at ASC LIMIT 1").first(); const now=Date.now(),hash=await hashPassword(initialPassword); if(existing) await env.DB.prepare("UPDATE users SET username='nabi',display_name=?,password_hash=?,role='admin',active=1,must_change=1,token_version=token_version+1,failed_count=0,locked_until=0,updated_at=? WHERE id=?").bind('نبی اله رازانی',hash,now,existing.id).run(); else await env.DB.prepare('INSERT INTO users(id,username,display_name,email,role,active,password_hash,must_change,created_at,updated_at) VALUES(?,?,?,?,?,1,?,1,?,?)').bind(crypto.randomUUID(),'nabi','نبی اله رازانی','','admin',hash,now,now).run(); await env.DB.prepare("UPDATE users SET role='expert',token_version=token_version+1,updated_at=? WHERE username<>'nabi' AND role<>'expert'").bind(now).run(); } })().catch(e => { ready = null; throw e; });
  return ready;
 }
 export function resetSchemaCache() { ready = null; }
@@ -31,7 +33,19 @@ async function pbkdf2(password, salt, iter) {
 }
 export async function hashPassword(password) {
  const salt = crypto.getRandomValues(new Uint8Array(16));
- return `pbkdf2$${ITER}$${b64(salt)}$${b64(await pbkdf2(password, salt, ITER))}`;
+ return ['pbkdf2',ITER,b64(salt),b64(await pbkdf2(password, salt, ITER))].join(String.fromCharCode(36));
+}
+function inviteToken(){return b64u(crypto.getRandomValues(new Uint8Array(32)));}
+async function inviteTokenHash(token){return b64u(await crypto.subtle.digest('SHA-256',enc.encode(String(token))));}
+async function sendInvitationEmail(env,user,token){
+ if(!env.RESEND_API_KEY||!env.MAIL_FROM)throw Error('email_not_configured');
+ const base=String(env.APP_BASE_URL||'https://nrazaniemail-ship-it.github.io/fooladban/').replace(/\/+$/,'')+'/';
+ const url=base+'?activate='+encodeURIComponent(token);
+ const name=String(user.display_name||user.username).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const html='<div dir="rtl" style="font-family:Tahoma,Arial;line-height:2"><h2>دعوت به فولادبان</h2><p>'+name+' عزیز،</p><p>حساب کاربری شما در سامانه فولادبان ایجاد شده است. برای فعال‌سازی حساب و تعیین رمز شخصی، پیوند زیر را باز کنید:</p><p><a href="'+url+'">فعال‌سازی حساب و تعیین رمز</a></p><p>این پیوند فقط یک‌بار و تا ۲۴ ساعت معتبر است. اگر انتظار این دعوت را نداشتید، این پیام را نادیده بگیرید.</p></div>';
+ const plain=(user.display_name||user.username)+' عزیز،\nبرای فعال‌سازی حساب فولادبان و تعیین رمز شخصی، این پیوند را باز کنید:\n'+url+'\nاین پیوند یک‌بارمصرف و تا ۲۴ ساعت معتبر است.';
+ const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.MAIL_FROM,to:[user.email],subject:'دعوت به سامانه فولادبان',html,text:plain})});
+ if(!response.ok)throw Error('email_delivery_failed');
 }
 function equalBytes(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; }
 export async function verifyPassword(password, stored) {
@@ -105,13 +119,26 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
  const now = Date.now();
  const body = async () => { try { const b = await request.json(); return b && typeof b === 'object' ? b : {}; } catch { return null; } };
 
+ if (path === '/auth/activate' && method === 'POST') {
+  const b=await body();if(!b)return err(cors,json,'invalid_json',400);
+  const token=String(b.token||''),issue=passwordIssue(b.password);if(token.length<30)return err(cors,json,'invalid_invitation',400);if(issue)return err(cors,json,issue,400);
+  const digest=await inviteTokenHash(token),invite=await env.DB.prepare("SELECT * FROM user_invitations WHERE token_hash=? AND status='pending' AND consumed_at IS NULL AND expires_at>?").bind(digest,now).first();
+  if(!invite)return err(cors,json,'invitation_expired_or_invalid',410);
+  const claimed=await env.DB.prepare("UPDATE user_invitations SET status='consumed',consumed_at=? WHERE id=? AND status='pending' AND consumed_at IS NULL AND expires_at>?").bind(now,invite.id,now).run();
+  if(Number(claimed.meta?.changes)!==1)return err(cors,json,'invitation_expired_or_invalid',410);
+  const user=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(invite.user_id).first();if(!user)return err(cors,json,'not_found',404);
+  await env.DB.prepare('UPDATE users SET password_hash=?,active=1,must_change=0,token_version=token_version+1,failed_count=0,locked_until=0,updated_at=? WHERE id=?').bind(await hashPassword(b.password),now,user.id).run();
+  const fresh=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(user.id).first(),session=await signSession(env,fresh,now);
+  await audit(env,{name:fresh.username,role:fresh.role},'account_activated','users',fresh.username,{},request);
+  return json({...session,user:publicUser(fresh),permissions:PERMISSIONS[fresh.role]},200,cors);
+ }
  if (path === '/roles' && method === 'GET') return json({ roles:Object.entries(ROLES).map(([id, r]) => ({ id, ...r, permissions:PERMISSIONS[id] })) }, 200, cors);
 
  if (path === '/auth/login' && method === 'POST') {
   const b = await body(); if (!b) return err(cors, json, 'invalid_json', 400);
   if (!secretOf(env)) return err(cors, json, 'auth_not_configured', 503);
   const username = String(b.username || '').trim().toLowerCase(), password = String(b.password || '');
-  const user = username ? await env.DB.prepare('SELECT * FROM users WHERE username=?').bind(username).first() : null;
+  const user = username ? await env.DB.prepare('SELECT * FROM users WHERE lower(username)=lower(?) OR display_name=? LIMIT 1').bind(username,username).first() : null;
   if (user && user.locked_until > now) { await verifyPassword(password, DUMMY); await audit(env, { name:username }, 'login_locked', 'auth', username, {}, request); return err(cors, json, 'account_locked', 429); }
   const ok = await verifyPassword(password, user ? user.password_hash : DUMMY);
   if (!user || !ok || !user.active) {
@@ -145,6 +172,7 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
 
  const principal = await getPrincipal(request, env, legacyAuthorized, now);
  if (!principal) return err(cors, json, 'unauthorized', 401);
+ if(principal.user?.must_change&&!['/auth/me','/auth/password','/auth/logout'].includes(path))return err(cors,json,'password_change_required',403);
 
  if (path === '/auth/me' && method === 'GET')
   return json({ user: principal.user ? publicUser(principal.user) : { id:principal.id, username:principal.name, role:'admin', service:true }, permissions:PERMISSIONS[principal.role] }, 200, cors);
@@ -195,19 +223,31 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
  if (path === '/users' && method === 'POST') {
   if (!allowed(principal, 'users', 'create')) return err(cors, json, 'forbidden', 403);
   const b = await body(); if (!b) return err(cors, json, 'invalid_json', 400);
-  const username = String(b.username || '').trim().toLowerCase();
+  const username = String(b.username || '').trim().toLowerCase(), email=String(b.email||'').trim().toLowerCase(), invite=b.invite===true;
   if (!USERNAME_RE.test(username)) return err(cors, json, 'invalid_username', 400);
-  if (!isRole(b.role)) return err(cors, json, 'invalid_role', 400);
-  const issue = passwordIssue(b.password); if (issue) return err(cors, json, issue, 400);
+  if (b.role !== 'expert') return err(cors, json, 'invalid_role', 400);
+  if(invite&&!/^\S+@\S+\.\S+$/.test(email))return err(cors,json,'valid_email_required',400);
+  const issue = invite?null:passwordIssue(b.password); if (issue) return err(cors, json, issue, 400);
   if (await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) return err(cors, json, 'username_taken', 409);
-  const id = crypto.randomUUID();
+  const id = crypto.randomUUID(),placeholder=invite?inviteToken():b.password;
   await env.DB.prepare('INSERT INTO users(id,username,display_name,email,role,active,password_hash,must_change,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-   .bind(id, username, String(b.display_name || username).slice(0, 80), String(b.email || '').slice(0, 120), b.role, b.active === false ? 0 : 1, await hashPassword(b.password), b.must_change ? 1 : 0, now, now).run();
+   .bind(id, username, String(b.display_name || username).slice(0, 80), email, b.role, invite?0:(b.active === false ? 0 : 1), await hashPassword(placeholder), invite?0:(b.must_change ? 1 : 0), now, now).run();
   await audit(env, principal, 'user_create', 'users', username, { role:b.role }, request);
   return json({ ok:true, id }, 201, cors);
  }
 
- const m = /^\/users\/([^/]+)(\/password)?$/.exec(path);
+   const inviteMatch=/^\/users\/([^/]+)\/invite$/.exec(path);
+  if(inviteMatch&&method==='POST'){
+   if(!allowed(principal,'users','create'))return err(cors,json,'forbidden',403);
+   const id=decodeURIComponent(inviteMatch[1]),user=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first();if(!user)return err(cors,json,'not_found',404);
+   if(!user.email||!/^\S+@\S+\.\S+$/.test(user.email))return err(cors,json,'valid_email_required',400);
+   const token=inviteToken(),digest=await inviteTokenHash(token),inviteId=crypto.randomUUID(),expires=now+24*3600e3;
+   await env.DB.prepare("DELETE FROM user_invitations WHERE user_id=? AND status='pending'").bind(id).run();
+   await env.DB.prepare("INSERT INTO user_invitations(id,user_id,token_hash,expires_at,created_at,created_by,status) VALUES(?,?,?,?,?,?,'pending')").bind(inviteId,id,digest,expires,now,principal.id).run();
+   try{await sendInvitationEmail(env,user,token);await audit(env,principal,'user_invite','users',user.username,{email:user.email},request);return json({ok:true,email:user.email,expires_at:expires},200,cors)}
+   catch(error){await env.DB.prepare("UPDATE user_invitations SET status='failed' WHERE id=?").bind(inviteId).run();await audit(env,principal,'user_invite_failed','users',user.username,{reason:error.message==='email_not_configured'?'email_not_configured':'delivery_failed'},request);return err(cors,json,error.message==='email_not_configured'?'email_not_configured':'email_delivery_failed',503)}
+  }
+const m = /^\/users\/([^/]+)(\/password)?$/.exec(path);
  if (m) {
   const id = decodeURIComponent(m[1]);
   const user = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first();
@@ -232,7 +272,7 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
    if (b.display_name !== undefined) { sets.push('display_name=?'); args.push(String(b.display_name).slice(0, 80)); changed.display_name = true; }
    if (b.email !== undefined) { sets.push('email=?'); args.push(String(b.email).slice(0, 120)); changed.email = true; }
    if (b.role !== undefined) {
-    if (!isRole(b.role)) return err(cors, json, 'invalid_role', 400);
+    if (!isRole(b.role) || (b.role !== user.role && b.role !== 'expert')) return err(cors, json, 'invalid_role', 400);
     if (user.role === 'admin' && b.role !== 'admin' && await adminsLeft(id) === 0) return err(cors, json, 'last_admin', 409);
     if (b.role !== user.role) { sets.push('role=?', 'token_version=token_version+1'); args.push(b.role); changed.role = b.role; }
    }

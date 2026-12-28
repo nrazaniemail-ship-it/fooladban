@@ -1,7 +1,8 @@
 // Role/permission matrix shared by the API (this file) and the client (core/admin/access.js has the same data;
 // tests/access.test.cjs fails if they drift). Pattern: Refine's accessControlProvider.can(resource, action).
 export const ROLES = {
- admin:   { label:'مدیر سامانه',   desc:'دسترسی کامل، مدیریت کاربران و گزارش فعالیت' },
+ admin:   { label:'مسئول برنامه',   desc:'مدیریت کاربران، دعوت ایمیلی، تنظیمات و نظارت بر سامانه' },
+ expert:  { label:'کارشناس',       desc:'دسترسی عملیاتی به محصولات، بازار، تحلیل و دستیار معامله' },
  analyst: { label:'تحلیلگر',       desc:'مدیریت محصولات و مراجع قیمت، تحلیل و خروجی' },
  trader:  { label:'معامله‌گر',     desc:'مشاهده بازار، تحلیل و سناریوی معامله' },
  viewer:  { label:'مشاهده‌گر',     desc:'فقط مشاهدهٔ داشبورد و قیمت‌ها' }
@@ -9,6 +10,7 @@ export const ROLES = {
 const ALL = ['list','view','create','edit','delete','check','run'];
 export const PERMISSIONS = {
  admin: { '*': ALL.concat(['reset_password']) },
+ expert: { dashboard:['view'], products:['list','view','create','edit','delete','check'], sources:['list','view','create','edit','delete','check'], market:['view'], analysis:['view','run'], assistant:['view','run'], settings:['view'], export:['run'] },
  analyst: {
   dashboard:['view'], products:['list','view','create','edit','delete','check'], sources:['list','view','create','edit','delete','check'],
   market:['view'], analysis:['view','run'], assistant:['view','run'], settings:['view','edit'], export:['run']
