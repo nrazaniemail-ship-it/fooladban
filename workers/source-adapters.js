@@ -74,7 +74,7 @@ function pivanText(value){
 function pivanCm(value){const n=Number(value);return n>300?n/10:n}
 export function extractPivanTablePrice(body,source){
  const key=String(source?.product_key||'');
- const spec=pivanText([source?.product_name,source?.specification].filter(Boolean).join(' ')).replace(/[×*]/g,'x');
+ const spec=pivanText([source?.product_name,source.specification||''].filter(Boolean).join(' ')).replace(/[×*]/g,'x');
  const dimensions=spec.match(/(?:^|\D)(\d+(?:\.\d+)?)\s*x\s*(\d+)(?:\s*x\s*(\d+))?/i);
  const genericSheet=['black-sheet','hot-rolled'].includes(key);
  const isFlat=key==='hot-rolled-black-flat'||(genericSheet&&!!dimensions?.[3]);
