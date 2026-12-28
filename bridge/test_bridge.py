@@ -19,7 +19,9 @@ ROWS = [
 class T(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        b.cached_rows = lambda start, end: ROWS
+        b._cache.clear()
+        b.cached_rows = lambda start, end: [b.normalize_row(row) for row in ROWS]
+        b.fetch = lambda route, q: b.dispatch(route, q)
         h = b.make_handler("tok", {"https://app.example"})
         cls.srv = b.ThreadingHTTPServer(("127.0.0.1", 0), h)
         cls.port = cls.srv.server_address[1]
