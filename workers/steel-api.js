@@ -127,13 +127,13 @@ function plausible(price, previous) {
  if (!(p > 0)) return;
  if (price / p > 4 || price / p < 0.25) throw Error('implausible_price_change');
 }
-async function recordObservation(env, source, price, observedAt) {
+async function recordObservation(env, source, price, observedAt, responseHash = null) {
  const rates = { IRR:1, IRT:10, USD:Number(env.USD_IRR), AED:Number(env.AED_IRR), EUR:Number(env.EUR_IRR), CNY:Number(env.CNY_IRR), INR:Number(env.INR_IRR), TRY:Number(env.TRY_IRR), GBP:Number(env.GBP_IRR) };
  const fx = rates[source.currency] || 0, factor = source.measure_unit === 'ton' ? 0.001 : 1;
  const normalized = fx > 0 ? price * factor * fx : null;
  const previous = await env.DB.prepare('SELECT raw_price FROM observations WHERE source_id=? ORDER BY observed_at DESC LIMIT 1').bind(source.id).first();
  plausible(price, previous);
- const stmts = [env.DB.prepare('INSERT INTO observations(id,source_id,product_key,source_kind,raw_price,currency,measure_unit,irr_per_kg,observed_at,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), source.id, source.product_key, source.source_kind, price, source.currency, source.measure_unit, normalized, observedAt, observedAt)];
+ const stmts = [env.DB.prepare('INSERT INTO observations(id,source_id,product_key,source_kind,raw_price,currency,measure_unit,irr_per_kg,observed_at,recorded_at,response_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), source.id, source.product_key, source.source_kind, price, source.currency, source.measure_unit, normalized, observedAt, now(), responseHash)];
  if (previous && Number(previous.raw_price) !== price) {
   const pct = (price - Number(previous.raw_price)) / Number(previous.raw_price) * 100;
   stmts.push(env.DB.prepare('INSERT INTO market_events(id,product_key,source_id,old_price,new_price,change_pct,created_at) VALUES(?,?,?,?,?,?,?)').bind(crypto.randomUUID(), source.product_key, source.id, previous.raw_price, price, pct, observedAt));
@@ -152,6 +152,7 @@ export default {
   if (u.pathname === '/health') return json({ ok:true, service:'fooladban-steel-api', time:now() }, 200, cors);
   if (!env.DB) return json({ error:'D1 binding DB is not configured' }, 503, cors);
   const authorized = !!env.API_TOKEN && await safeEqual(request.headers.get('authorization') || '', 'Bearer ' + env.API_TOKEN);
+  const imeIngestAuthorized = !!env.IME_INGEST_TOKEN && await safeEqual(request.headers.get('authorization') || '', 'Bearer ' + env.IME_INGEST_TOKEN);
   try {
    const authResponse = await handleAuthRoutes({ request, u, env, cors, json, legacyAuthorized:authorized });
    if (authResponse) return authResponse;
@@ -159,6 +160,39 @@ export default {
    const principal = authorized ? { kind:'service', name:'API token', role:'admin' } : (request.headers.get('authorization') ? await getPrincipal(request, env, false).catch(() => null) : null);
    const may = (resource, action) => allowed(principal, resource, action);
    const deny = () => json({ error: principal ? 'forbidden' : 'unauthorized' }, principal ? 403 : 401, cors);
+   // IME bridge is a trusted machine integration. Its dedicated token is never exposed to browsers.
+   if (u.pathname === '/integrations/ime/register' && request.method === 'POST') {
+    if (!imeIngestAuthorized) return json({error:'unauthorized'},401,cors);
+    const body=await request.json().catch(()=>null);
+    if(!body||typeof body!=='object')return json({error:'invalid_json'},400,cors);
+    const id=String(body.id||''),key=String(body.product_key||''),name=String(body.product_name||''),symbol=String(body.symbol||'').trim();
+    const specification=String(body.specification||''),delivery=String(body.delivery||''),taxBasis=String(body.tax_basis||'');
+    if(!/^[A-Za-z0-9._:-]{1,120}$/.test(id)||!['slab','billet-bloom','alloy-billet-bloom','long-sections','rebar','alloy-rebar','wire-rod','rail','hot-rolled','hot-rolled-black-flat','hot-rolled-black-coil','black-sheet','cold-rolled','galvanized','tinplate','prepainted','iron-ore-lump','iron-ore-fines','iron-concentrate','pellet','sponge-iron','hbi'].includes(key)||!name||name.length>160||!symbol||symbol.length>100||/[\r\n]/.test(symbol)||specification.length>500||delivery.length>160||taxBasis!=='ime_trade_price')
+     return json({error:'invalid_ime_mapping'},400,cors);
+    await env.DB.prepare(`INSERT INTO sources(id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,created_at)
+     VALUES(?,?,?,?,?,'Iran','https://www.ime.co.ir/','auto',?,NULL,'price','IRT','kg',?,?,1440,1,?)
+     ON CONFLICT(id) DO UPDATE SET product_key=excluded.product_key,product_name=excluded.product_name,specification=excluded.specification,source_kind='ime',market='Iran',url='https://www.ime.co.ir/',parser_mode='auto',selector=excluded.selector,currency='IRT',measure_unit='kg',delivery=excluded.delivery,tax_basis=excluded.tax_basis,interval_minutes=1440,enabled=1`)
+     .bind(id,key,name,specification,'ime',symbol,delivery,taxBasis,now()).run();
+    await audit(env,{kind:'service',name:'IME bridge',role:'admin'},'ime_symbol_register','sources',id,{product_key:key,symbol},request);
+    return json({ok:true,id,product_key:key,symbol,registered:true},200,cors);
+   }
+   if (u.pathname === '/integrations/ime/observation' && request.method === 'POST') {
+    if (!imeIngestAuthorized) return json({error:'unauthorized'},401,cors);
+    const body=await request.json().catch(()=>null);
+    if(!body||typeof body!=='object')return json({error:'invalid_json'},400,cors);
+    const id=String(body.id||''),symbol=String(body.symbol||''),tradeDate=String(body.trade_date||'');
+    const price=normalize(body.price),observedAt=Number(body.observed_at);
+    if(!/^[A-Za-z0-9._:-]{1,120}$/.test(id)||!symbol||symbol.length>100||!/^\d{4}\/\d{2}\/\d{2}$/.test(tradeDate)||!Number.isSafeInteger(observedAt)||observedAt<=0||observedAt>now()+300000||observedAt<now()-45*86400000)
+     return json({error:'invalid_ime_observation'},400,cors);
+    const source=await env.DB.prepare("SELECT * FROM sources WHERE id=? AND source_kind='ime' AND selector=? AND enabled=1").bind(id,symbol).first();
+    if(!source)return json({error:'ime_symbol_mapping_not_registered'},404,cors);
+    if(source.currency!=='IRT'||source.measure_unit!=='kg'||source.tax_basis!=='ime_trade_price')return json({error:'ime_source_contract_mismatch'},409,cors);
+    const responseHash='ime:'+symbol+':'+tradeDate;
+    const duplicate=await env.DB.prepare('SELECT raw_price FROM observations WHERE source_id=? AND response_hash=? ORDER BY recorded_at DESC LIMIT 1').bind(id,responseHash).first();
+    if(duplicate&&Number(duplicate.raw_price)===price)return json({ok:true,id,price,currency:'IRT',measure_unit:'kg',observed_at:observedAt,d1_saved:true,duplicate:true},200,cors);
+    const {normalized}=await recordObservation(env,source,price,observedAt,responseHash);
+    return json({ok:true,id,price,currency:'IRT',measure_unit:'kg',irr_per_kg:normalized,observed_at:observedAt,trade_date:tradeDate,d1_saved:true},200,cors);
+   }
    // Browser-triggered price refresh is separate from account authentication.
    // It is restricted to the configured app origin, allowlisted source hosts and a per-IP rate limit.
    if (u.pathname === '/public/refresh' && request.method === 'POST') {
@@ -259,7 +293,7 @@ export default {
     return json(r.results,200,cors);
    }
    if (u.pathname === '/public/sources' && request.method === 'GET') {
-    const r = await env.DB.prepare('SELECT id,product_key,product_name,specification,source_kind,market,currency,measure_unit,delivery,tax_basis,enabled,last_attempt_at,last_success_at,last_error,consecutive_failures,interval_minutes FROM sources ORDER BY product_name').all();
+    const r = await env.DB.prepare("SELECT id,product_key,product_name,specification,source_kind,market,currency,measure_unit,delivery,tax_basis,CASE WHEN source_kind='ime' THEN selector ELSE NULL END AS external_symbol,enabled,last_attempt_at,last_success_at,last_error,consecutive_failures,interval_minutes FROM sources ORDER BY product_name").all();
     return json(r.results,200,cors);
    }
    if (u.pathname === '/public/observations' && request.method === 'GET') {
@@ -393,7 +427,7 @@ export default {
   ctx.waitUntil((async () => {
    const time = now();
    // slack of 90s: cron ticks start slightly earlier than the previous attempt finished
-   const { results = [] } = await env.DB.prepare('SELECT * FROM sources WHERE enabled=1 AND (last_attempt_at IS NULL OR last_attempt_at <= ? - interval_minutes * 60000 + 90000) ORDER BY COALESCE(last_attempt_at,0) ASC LIMIT 20').bind(time).all();
+   const { results = [] } = await env.DB.prepare("SELECT * FROM sources WHERE enabled=1 AND source_kind!='ime' AND (last_attempt_at IS NULL OR last_attempt_at <= ? - interval_minutes * 60000 + 90000) ORDER BY COALESCE(last_attempt_at,0) ASC LIMIT 20").bind(time).all();
    for (const source of results) {
     // claim atomically so overlapping cron runs do not duplicate observations
     const claim = await env.DB.prepare('UPDATE sources SET last_attempt_at=? WHERE id=? AND (last_attempt_at IS NULL OR last_attempt_at<=?)').bind(time, source.id, time - source.interval_minutes * 60000 + 90000).run();

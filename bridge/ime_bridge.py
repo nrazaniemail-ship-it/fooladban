@@ -64,6 +64,44 @@ def gregorian_to_jalali(date: dt.date) -> str:
     return f"{jy:04d}/{jm:02d}/{jd:02d}"
 
 
+def jalali_to_gregorian(value: str) -> dt.date:
+    match = __import__("re").fullmatch(r"(\d{4})/(\d{1,2})/(\d{1,2})", str(value or "").strip())
+    if not match:
+        raise ValueError("invalid_ime_trade_date")
+    jy, jm, jd = map(int, match.groups())
+    if jm < 1 or jm > 12 or jd < 1 or jd > (31 if jm <= 6 else 30):
+        raise ValueError("invalid_ime_trade_date")
+    jy += 1595
+    days = -355668 + 365 * jy + (jy // 33) * 8 + ((jy % 33 + 3) // 4) + jd
+    days += (jm - 1) * 31 if jm < 7 else (jm - 7) * 30 + 186
+    gy = 400 * (days // 146097)
+    days %= 146097
+    if days > 36524:
+        gy += 100 * ((days - 1) // 36524)
+        days = (days - 1) % 36524
+        if days >= 365:
+            days += 1
+    gy += 4 * (days // 1461)
+    days %= 1461
+    if days > 365:
+        gy += (days - 1) // 365
+        days = (days - 1) % 365
+    gd = days + 1
+    lengths = [31, 29 if (gy % 4 == 0 and gy % 100 != 0) or gy % 400 == 0 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    gm = 1
+    for length in lengths:
+        if gd <= length:
+            break
+        gd -= length
+        gm += 1
+    return dt.date(gy, gm, gd)
+
+
+def jalali_timestamp(value: str) -> int:
+    day = jalali_to_gregorian(value)
+    return int(dt.datetime.combine(day, dt.time(8, 30), tzinfo=dt.timezone.utc).timestamp() * 1000)
+
+
 def jalali_today() -> dt.date:
     return dt.datetime.now(ZoneInfo("Asia/Tehran")).date()
 
@@ -266,7 +304,37 @@ def fetch(route: str, q: dict[str, str]):
     return data
 
 
-def make_handler(token: str, origins: set[str]):
+def worker_post(api_url: str, ingest_token: str, path: str, payload: dict):
+    base = str(api_url or "").rstrip("/")
+    if not base or not ingest_token:
+        raise RuntimeError("ime_d1_ingest_not_configured")
+    parsed = urlparse(base)
+    if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+        raise RuntimeError("ime_d1_api_url_must_be_https")
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = Request(base + path, data=body, method="POST", headers={
+        "Authorization": "Bearer " + ingest_token,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    })
+    try:
+        with urlopen(req, timeout=25) as response:
+            result = json.loads(response.read(256_001).decode("utf-8"))
+            if not isinstance(result, dict) or result.get("ok") is not True:
+                raise RuntimeError("ime_d1_ingest_rejected")
+            return result
+    except HTTPError as exc:
+        try:
+            detail = json.loads(exc.read(16_001).decode("utf-8"))
+            message = str(detail.get("error") or "ime_d1_ingest_http_" + str(exc.code))
+        except Exception:
+            message = "ime_d1_ingest_http_" + str(exc.code)
+        raise RuntimeError(message) from exc
+    except (URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError("ime_d1_api_unavailable") from exc
+
+
+def make_handler(token: str, origins: set[str], api_url: str = "", ingest_token: str = ""):
     class Handler(BaseHTTPRequestHandler):
         server_version = "FooladbanIMEBridge/2.0"
 
@@ -292,11 +360,74 @@ def make_handler(token: str, origins: set[str]):
             origin = self.headers.get("Origin", "")
             if origin and ("*" in origins or origin in origins):
                 self.send_header("Access-Control-Allow-Origin", origin)
-                self.send_header("Access-Control-Allow-Headers", "X-Bridge-Token")
-                self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "X-Bridge-Token, Content-Type")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
                 self.send_header("Access-Control-Max-Age", "600")
                 self.send_header("Vary", "Origin")
             self.end_headers()
+
+        def do_POST(self):
+            u = urlparse(self.path)
+            if u.path not in ("/v1/register", "/v1/observe"):
+                return self._send(404, {"error": "not_found"})
+            if token and not hmac.compare_digest(self.headers.get("X-Bridge-Token", ""), token):
+                return self._send(401, {"error": "unauthorized"})
+            origin = self.headers.get("Origin", "")
+            if origin and origin not in origins and "*" not in origins:
+                return self._send(403, {"error": "origin_not_allowed"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length < 1 or length > 16_384:
+                    raise ValueError("invalid_request_size")
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(body, dict):
+                    raise ValueError("invalid_json")
+                if u.path == "/v1/register":
+                    payload = {
+                        "id": str(body.get("id") or ""),
+                        "product_key": str(body.get("product_key") or ""),
+                        "product_name": str(body.get("product_name") or ""),
+                        "specification": str(body.get("specification") or ""),
+                        "delivery": str(body.get("delivery") or ""),
+                        "symbol": str(body.get("symbol") or ""),
+                        "tax_basis": str(body.get("tax_basis") or ""),
+                    }
+                    result = worker_post(api_url, ingest_token, "/integrations/ime/register", payload)
+                    return self._send(200, {"ok": True, "data": result})
+                symbol = str(body.get("symbol") or "").strip()
+                source_id = str(body.get("id") or "").strip()
+                if not symbol or not source_id:
+                    raise ValueError("ime_symbol_and_source_id_required")
+                data = dispatch("/v1/prices", {"q": symbol, "days": "7"})
+                series = next((item for item in data.get("series", []) if item.get("symbol") == symbol), None)
+                if not series or not series.get("days"):
+                    raise RuntimeError("ime_trade_not_found_for_symbol")
+                if not any(x in str(series.get("unit", "")).casefold() for x in ("تن", "کیلو", "kg", "ton")):
+                    raise RuntimeError("ime_unit_not_supported")
+                if not any(x in str(series.get("currency", "")).casefold() for x in ("ریال", "irr", "rial")):
+                    raise RuntimeError("ime_currency_not_supported")
+                days = sorted(series["days"], key=lambda item: str(item.get("date") or ""))
+                latest = days[-1]
+                raw_price = float(latest.get("avg") or 0)
+                if raw_price <= 0:
+                    raise RuntimeError("ime_trade_price_missing")
+                price = round(raw_price / 10)
+                trade_date = str(latest.get("date") or "")
+                observed_at = jalali_timestamp(trade_date)
+                result = worker_post(api_url, ingest_token, "/integrations/ime/observation", {
+                    "id": source_id, "symbol": symbol, "price": price,
+                    "observed_at": observed_at, "trade_date": trade_date,
+                })
+                return self._send(200, {"ok": True, "data": {
+                    "id": source_id, "symbol": symbol, "price": price,
+                    "currency": "IRT", "measure_unit": "kg",
+                    "observed_at": observed_at, "trade_date": trade_date,
+                    "d1_saved": bool(result.get("d1_saved") or result.get("duplicate")),
+                    "duplicate": bool(result.get("duplicate")),
+                }})
+            except Exception as exc:
+                message = str(exc)[:240] or exc.__class__.__name__
+                return self._send(502, {"ok": False, "error": message})
 
         def do_GET(self):
             u = urlparse(self.path)
@@ -323,10 +454,12 @@ def main() -> None:
     args = ap.parse_args()
     token = os.environ.get("IME_BRIDGE_TOKEN", "")
     origins = {o.strip() for o in os.environ.get("IME_BRIDGE_ORIGINS", "").split(",") if o.strip()}
+    api_url = os.environ.get("FOOLADB_API_URL", "").strip()
+    ingest_token = os.environ.get("FOOLADB_IME_TOKEN", "")
     if args.host not in ("127.0.0.1", "localhost", "::1") and not token:
         raise SystemExit("Refusing to listen on a public address without IME_BRIDGE_TOKEN.")
     print(f"IME bridge on http://{args.host}:{args.port} token={'on' if token else 'off'}")
-    ThreadingHTTPServer((args.host, args.port), make_handler(token, origins)).serve_forever()
+    ThreadingHTTPServer((args.host, args.port), make_handler(token, origins, api_url, ingest_token)).serve_forever()
 
 
 if __name__ == "__main__":
