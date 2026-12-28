@@ -17,13 +17,15 @@ python3 bridge/ime_bridge.py --port 8787
 - `FOOLADB_API_URL=https://fooladban-steel-api.n-razaniemail.workers.dev`
 - `FOOLADB_IME_TOKEN`: همان مقدار محرمانه‌ای که در Cloudflare Worker با نام `IME_INGEST_TOKEN` ثبت می‌شود. این توکن باید جدا از `IME_BRIDGE_TOKEN` باشد و هرگز در مرورگر یا مخزن قرار نگیرد.
 
-ابتدا یک توکن مستقل و طولانی بسازید و آن را فقط به‌عنوان secret در Worker ثبت کنید:
+ابتدا یک توکن مستقل و طولانی بسازید. آن را در مخزن GitHub از مسیر **Settings → Secrets and variables → Actions → New repository secret** با نام `FOOLADB_IME_INGEST_TOKEN` ثبت کنید. گردش انتشار Worker این secret را با نام `IME_INGEST_TOKEN` به Cloudflare می‌فرستد. اگر نمی‌خواهید از GitHub Actions استفاده کنید، می‌توانید آن را مستقیم با Wrangler ثبت کنید:
 
 ```bash
 cd workers
 npx wrangler secret put IME_INGEST_TOKEN
 cd ..
 ```
+
+همان مقدار را فقط در محیط میزبان پل با نام `FOOLADB_IME_TOKEN` قرار دهید. توکن را در رابط کاربری، فایل‌های مخزن یا پیام‌های برنامه وارد نکنید.
 
 سپس پل را با متغیرهای محیطی اجرا کنید:
 
