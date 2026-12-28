@@ -219,3 +219,20 @@ test('public verified evidence supports bounded cross-product search and optiona
  assert.ok(calls[1].sql.includes('domain=?'));
  assert.deepEqual(calls[1].args,['rebar16',calls[1].args[1],'supply',10]);
 });
+
+test('public refresh retries a transient upstream fetch failure before recording the price',async()=>{
+ const calls=[],rows=new Map();
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async first(){if(sql.includes('SELECT * FROM sources WHERE id=?'))return rows.get(this.args[0])||null;return null},async run(){calls.push({sql,args:this.args});if(sql.includes('INSERT OR IGNORE INTO sources')){const a=this.args;rows.set(a[0],{id:a[0],product_key:a[1],product_name:a[2],specification:a[3],source_kind:a[4],market:a[5],url:a[6],parser_mode:a[7],selector:a[8],regex:a[9],json_path:a[10],currency:a[11],measure_unit:a[12],delivery:a[13],tax_basis:a[14],interval_minutes:a[15],enabled:1})}return{success:true}},async all(){return{results:[]}}}}};
+ const oldFetch=global.fetch;let attempts=0;
+ global.fetch=async()=>{attempts++;if(attempts===1)throw new TypeError('Failed to fetch');return new Response('price: 12345',{status:200,headers:{'content-type':'text/plain'}})};
+ try{
+  const env={DB,APP_ORIGIN:'https://nrazaniemail-ship-it.github.io',ALLOWED_HOSTS:'prices.example.com'};
+  const req=new Request('https://api.example.workers.dev/public/refresh',{method:'POST',headers:{origin:env.APP_ORIGIN,'cf-connecting-ip':'203.0.113.10','content-type':'application/json'},body:JSON.stringify({sources:[{id:'retry-src',product_key:'rebar16',product_name:'میلگرد ۱۶',url:'https://prices.example.com/p',source_kind:'factory',parser_mode:'regex',regex:'price: ([0-9]+)',currency:'IRT',measure_unit:'kg'}]})});
+  const res=await worker.default.fetch(req,env),body=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(body.results[0].ok,true,JSON.stringify(body));
+  assert.equal(attempts,2);
+  assert.equal(body.results[0].price,12345);
+  assert.ok(calls.some(x=>x.sql.includes('INSERT INTO observations')));
+ }finally{global.fetch=oldFetch}
+});
