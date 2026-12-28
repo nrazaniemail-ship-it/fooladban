@@ -8,7 +8,7 @@ const digits=s=>String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.index
 const num=v=>{const n=Number(digits(v));return Number.isFinite(n)&&n>=0?n:NaN};
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function products(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');return Array.isArray(s.products)?s.products.filter(p=>p&&Array.isArray(p.history)):[]}catch{return[]}}
-const style=el('style');style.textContent=`#fbToolkit{background:linear-gradient(145deg,var(--panel),#102035);border:1px solid var(--line);border-radius:16px;padding:15px;margin:0 0 14px}
+const style=el('style');style.textContent=`#fbToolkit{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:0 0 14px}
 #fbToolkit h2{font-size:1rem;margin:0 0 6px}#fbToolkit h3{font-size:.86rem;color:var(--gold);margin:16px 0 8px}#fbToolkit .tk-note{font-size:.72rem;color:var(--muted);line-height:1.9;margin:0 0 8px}
 #fbToolkit .tk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#fbToolkit label{display:grid;gap:4px;font-size:.74rem;color:var(--muted)}
 #fbToolkit input,#fbToolkit select{width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
