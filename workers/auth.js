@@ -302,8 +302,6 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
  }
  return err(cors, json, 'not_found', 404);
 }
-+ITER+'
-}
 function inviteToken(){return b64u(crypto.getRandomValues(new Uint8Array(32)));}
 async function inviteTokenHash(token){return b64u(await crypto.subtle.digest('SHA-256',enc.encode(String(token))));}
 async function sendInvitationEmail(env,user,token){
