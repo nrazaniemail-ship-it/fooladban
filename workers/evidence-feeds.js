@@ -56,11 +56,15 @@ export function mapFeedItems(items,productMap,{now=Date.now()}={}) {
  }
  return out;
 }
-export async function collectEiaCandidates({fetchImpl=fetch,productMap=[],now=Date.now()}={}) {
+export async function collectEiaFeed({fetchImpl=fetch,productMap=[],now=Date.now()}={}) {
  const response=await fetchImpl(FEEDS[0].url,{headers:{accept:'application/rss+xml, application/xml, text/xml'},signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw new Error('eia_feed_http_'+response.status);
  const xml=await response.text();
  const items=parseRss(xml,{now,maxItems:30});
- return mapFeedItems(items,productMap,{now});
+ return {items,candidates:mapFeedItems(items,productMap,{now})};
+}
+export async function collectEiaCandidates(options={}) {
+ const result=await collectEiaFeed(options);
+ return result.candidates;
 }
 export {FEEDS};
