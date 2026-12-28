@@ -87,7 +87,6 @@ test('tampered or expired tokens and a missing secret are refused',async()=>{
 test('every mutation is written to the audit log with the actor',async()=>{
  const adm=await adminToken();const id=await mkUser(adm,'zed','expert');
   await call('/users/'+id,{method:'PATCH',token:adm,body:{active:false}});await call('/users/'+id,{method:'DELETE',token:adm});
- await call('/users/'+id,{method:'PATCH',token:adm,body:{role:'trader'}});await call('/users/'+id,{method:'DELETE',token:adm});
  const a=await call('/audit?pageSize=50',{token:adm});const acts=a.json.data.map(x=>x.action);
  for(const x of['bootstrap','login','user_create','user_update','user_delete'])assert.ok(acts.includes(x),x);
  assert.equal(a.json.data.find(x=>x.action==='user_update').actor,'admin')});
