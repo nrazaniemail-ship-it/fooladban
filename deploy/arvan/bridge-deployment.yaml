@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fooladban-ime-bridge
+  labels:
+    app: fooladban-ime-bridge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fooladban-ime-bridge
+  template:
+    metadata:
+      labels:
+        app: fooladban-ime-bridge
+    spec:
+      containers:
+        - name: ime-bridge
+          image: ghcr.io/nrazaniemail-ship-it/fooladban-ime-bridge:main
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8787
+              protocol: TCP
+          env:
+            - name: IME_BRIDGE_HOST
+              value: "0.0.0.0"
+            - name: PORT
+              value: "8787"
+            - name: IME_BRIDGE_ORIGINS
+              valueFrom:
+                secretKeyRef:
+                  name: fooladban-ime-bridge-secrets
+                  key: IME_BRIDGE_ORIGINS
+            - name: IME_BRIDGE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: fooladban-ime-bridge-secrets
+                  key: IME_BRIDGE_TOKEN
+            - name: FOOLADB_API_URL
+              value: "https://fooladban-steel-api.n-razaniemail.workers.dev"
+            - name: FOOLADB_IME_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: fooladban-ime-bridge-secrets
+                  key: FOOLADB_IME_TOKEN
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+              ephemeral-storage: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+              ephemeral-storage: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop: ["ALL"]
+      restartPolicy: Always
