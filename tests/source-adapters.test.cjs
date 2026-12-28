@@ -65,4 +65,15 @@ test('source-specific steel price adapters',async t=>{
  });
 });
 
-test('Pivan reference auto-selects the relevant product category URL',()=>{\n const source=fs.readFileSync('core/market-config.js','utf8');\n const declaration=source.match(/function pivanPageForProduct\\(key\\)\\{[\\s\\S]*?\\}/);\n assert.ok(declaration,'Pivan product URL resolver must exist');\n const resolve=vm.runInNewContext('('+declaration[0]+')');\n assert.equal(resolve('rebar'),'https://pivan.co/product-category/rebar/');\n assert.equal(resolve('long-sections'),'https://pivan.co/product-category/beam-h/');\n assert.equal(resolve('galvanized'),'https://pivan.co/product-category/sheet/galvanize-sheet/');\n assert.equal(resolve('hot-rolled-black-flat'),'https://pivan.co/product-category/sheet/st37-sheet/');\n assert.equal(resolve('hot-rolled-black-coil'),'https://pivan.co/product-category/sheet/st37-sheet/');\n assert.equal(resolve('unknown-product'),'');\n});\n
+test('Pivan reference auto-selects the relevant product category URL',()=>{
+ const source=fs.readFileSync('core/market-config.js','utf8');
+ const declaration=source.match(/function pivanPageForProduct\(key\)\{[\s\S]*?\}/);
+ assert.ok(declaration,'Pivan product URL resolver must exist');
+ const resolve=vm.runInNewContext('('+declaration[0]+')');
+ assert.equal(resolve('rebar'),'https://pivan.co/product-category/rebar/');
+ assert.equal(resolve('long-sections'),'https://pivan.co/product-category/beam-h/');
+ assert.equal(resolve('galvanized'),'https://pivan.co/product-category/sheet/galvanize-sheet/');
+ assert.equal(resolve('hot-rolled-black-flat'),'https://pivan.co/product-category/sheet/st37-sheet/');
+ assert.equal(resolve('hot-rolled-black-coil'),'https://pivan.co/product-category/sheet/st37-sheet/');
+ assert.equal(resolve('unknown-product'),'');
+});
