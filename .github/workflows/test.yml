@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: ['core/**','workers/**','tests/**','frontend/**','package.json','index.html','sw.js','icons/**','README.md','docs/**','.github/workflows/android.yml']
   schedule:
-    - cron: '5 0 * * *'
+    - cron: '10 0 * * *'
   pull_request:
     paths: ['core/**','workers/**','tests/**','frontend/**','package.json','index.html','sw.js','app/**','bridge/**','Dockerfile.ime-bridge','.github/workflows/**']
   workflow_dispatch:
