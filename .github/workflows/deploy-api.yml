@@ -84,7 +84,7 @@ jobs:
           done
       - name: Migrate Pivan sheet source registry to verified identities
         env:
-          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_URL: https://fooladban-steel-api.n-razaniemail-ship-it.workers.dev
           API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
         run: |
           node --input-type=module <<'JS'
@@ -132,7 +132,7 @@ jobs:
           JS
       - name: Verify live D1 write, read and cleanup
         env:
-          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_URL: https://fooladban-steel-api.n-razaniemail-ship-it.workers.dev
           API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
         run: |
           test -n "$API_TOKEN" || (echo "Missing FOOLADB_API_TOKEN secret" && exit 1)
@@ -144,7 +144,7 @@ jobs:
 
       - name: Verify unauthenticated manual price refresh endpoint
         env:
-          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_URL: https://fooladban-steel-api.n-razaniemail-ship-it.workers.dev
         run: |
           status="$(curl --silent --show-error --output /tmp/refresh-response.json --write-out '%{http_code}' -X POST "$API_URL/public/refresh" -H 'Origin: https://nrazaniemail-ship-it.github.io' -H 'Content-Type: application/json' --data '{"sources":[]}')"
           test "$status" = "400" || (cat /tmp/refresh-response.json && echo "Manual refresh endpoint returned unexpected HTTP $status" && exit 1)
@@ -152,7 +152,7 @@ jobs:
           echo "Unauthenticated manual refresh endpoint is reachable and validates requests."
       - name: Verify live Pivan refresh is recorded in D1
         env:
-          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_URL: https://fooladban-steel-api.n-razaniemail-ship-it.workers.dev
           APP_ORIGIN: https://nrazaniemail-ship-it.github.io
           API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
         run: |
@@ -195,14 +195,14 @@ jobs:
           JS
       - name: Verify live Pages CORS origin
         env:
-          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_URL: https://fooladban-steel-api.n-razaniemail-ship-it.workers.dev
         run: |
           headers="$(curl --retry 8 --retry-delay 5 --retry-all-errors --fail --silent --show-error -D - -o /dev/null -A 'Mozilla/5.0' -H 'Origin: https://nrazaniemail-ship-it.github.io' "$API_URL/public/sources")"
           echo "$headers"
           printf '%s' "$headers" | grep -iq 'access-control-allow-origin: https://nrazaniemail-ship-it.github.io'
       - name: Verify public cross-product verified-evidence search
         env:
-          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_URL: https://fooladban-steel-api.n-razaniemail-ship-it.workers.dev
         run: |
           response="$(curl --retry 8 --retry-delay 5 --retry-all-errors --fail --silent --show-error -H 'Origin: https://nrazaniemail-ship-it.github.io' "$API_URL/public/evidence?limit=100")"
           printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const rows=JSON.parse(s);if(!Array.isArray(rows))throw Error("evidence_response_must_be_array");if(rows.some(row=>row.status!=="verified"))throw Error("public_evidence_contains_unverified_record");console.log("Public verified evidence records:",rows.length);})'
