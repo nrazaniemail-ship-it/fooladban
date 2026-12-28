@@ -16,9 +16,9 @@ with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as f:
     subprocess.run(["node", "--check", f.name], check=True)
 catalog = Path("core/market-config.js").read_text(encoding="utf-8")
 for key, label in (
-    ("hot-rolled-black-flat", "ورق گرم (سیاه)-تخت"),
-    ("hot-rolled-black-coil", "ورق گرم (سیاه)-کلاف"),
-    ("black-sheet", "ورق سیاه"),
+    ("hot-rolled-black-flat", "ورق گرم تخت (ورق سیاه شیت)"),
+    ("hot-rolled-black-coil", "ورق گرم کلاف (ورق سیاه رول)"),
+    ("black-sheet", "ورق سیاه · عنوان عمومی؛ فرم و ابعاد الزامی"),
 ):
     assert key in catalog and label in catalog, f"Missing catalog entry: {key}"
 assert "محصول" not in html and "محصول" not in catalog, "Legacy product terminology remains in the Persian UI"

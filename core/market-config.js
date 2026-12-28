@@ -5,9 +5,9 @@ if(window.__fooladbanMarketConfigInitialized)return;
 window.__fooladbanMarketConfigInitialized=true;
 const KEY='fooladban.market-config.v1';
 const products=[
- ['شمش‌ها',[['slab','اسلب (تختال)'],['billet-bloom','بلوم و بیلت فولادی'],['alloy-billet-bloom','بلوم و بیلت فولاد آلیاژی']]],
- ['مقاطع طولی',[['long-sections','تیرآهن، ناودانی و نبشی'],['rebar','میلگرد'],['alloy-rebar','میلگرد فولاد آلیاژی'],['wire-rod','سیم فولادی'],['rail','ریل راه‌آهن']]],
- ['مقاطع تخت',[['hot-rolled','ورق گرم'],['hot-rolled-black-flat','ورق گرم (سیاه)-تخت'],['hot-rolled-black-coil','ورق گرم (سیاه)-کلاف'],['black-sheet','ورق سیاه'],['cold-rolled','ورق سرد'],['galvanized','ورق گالوانیزه'],['tinplate','ورق قلع‌اندود'],['prepainted','ورق رنگی']]],
+ ['شمش‌ها',[['slab','اسلب (تختال)'],['billet-bloom','شمش بلوم / شمش بیلت فولادی'],['alloy-billet-bloom','شمش بلوم / شمش بیلت آلیاژی']]],
+ ['مقاطع طولی',[['long-sections','مقاطع طویل (تیرآهن، ناودانی، نبشی) · نوع الزامی'],['rebar','میلگرد'],['alloy-rebar','میلگرد فولاد آلیاژی'],['wire-rod','سیم فولادی'],['rail','ریل راه‌آهن']]],
+ ['مقاطع تخت',[['hot-rolled','ورق گرم (ورق سیاه؛ تخت یا کلاف)'],['hot-rolled-black-flat','ورق گرم تخت (ورق سیاه شیت)'],['hot-rolled-black-coil','ورق گرم کلاف (ورق سیاه رول)'],['black-sheet','ورق سیاه · عنوان عمومی؛ فرم و ابعاد الزامی'],['cold-rolled','ورق سرد'],['galvanized','ورق گالوانیزه'],['tinplate','ورق قلع‌اندود'],['prepainted','ورق رنگی']]],
  ['زنجیره بالادست فولاد',[['iron-ore-lump','سنگ‌آهن کلوخه'],['iron-ore-fines','سنگ‌آهن دانه‌بندی'],['iron-concentrate','کنسانتره سنگ‌آهن'],['pellet','گندله'],['sponge-iron','آهن اسفنجی'],['hbi','بریکت آهن اسفنجی']]]
 ];
 const defaults=[
@@ -63,7 +63,7 @@ const catalogGroups=el('div','mc-groups');catalog.append(catalogGroups);
  const tools=el('div','mc-tools');const all=el('button','','انتخاب همه');all.type='button';all.onclick=()=>{cfg.selected=products.flatMap(x=>x[1].map(y=>y[0]));save();renderProducts();renderDashboardPicks()};const none=el('button','','پاک‌کردن انتخاب‌ها');none.type='button';none.onclick=()=>{cfg.selected=[];save();renderProducts();renderDashboardPicks()};tools.append(all,none);catalog.append(tools);
 function renderProducts(){catalogGroups.replaceChildren();for(const [group,items] of products){const box=el('div','mc-group');box.append(el('h3','',group));const list=el('div','mc-items');for(const [id,name] of items){const label=el('label','mc-item');const input=el('input');input.type='checkbox';input.checked=cfg.selected.includes(id);input.dataset.catalogId=id;input.addEventListener('change',()=>{cfg.selected=input.checked?[...new Set([...cfg.selected,id])]:cfg.selected.filter(x=>x!==id);save();renderDashboardPicks()});label.append(input,el('span','',name));list.append(label)}box.append(list);catalogGroups.append(box)}}
 const picks=makePanel('mcDashboardPicks','سبد منتخب من','هر کالا منتخب، کارت مستقل خود را در داشبورد دارد؛ قیمت و مشخصات از دیده‌بان همین دستگاه خوانده می‌شود.');const picksList=el('div','mc-dashboard-picks');picks.append(picksList);
-const productCatalogMap=new Map(products.flatMap(g=>g[1].map(([id,name])=>[id,{id,name,group:g[0]}])));
+const productCatalogMap=new Map(products.flatMap(g=>g[1].map(([id,name])=>[id,{id,name,group:g[0],marketIdentity:window.FooladbanMarketIdentity?.describe(id)||null}])));
 function readWatchlist(){try{return JSON.parse(localStorage.getItem('fooladban.v1')||'{}').products||[]}catch{return[]}}
 function money(value,currency){return Number(value).toLocaleString('fa-IR',{maximumFractionDigits:2})+' '+(currency||'') }
  function formatCheckedAt(value){const d=new Date(value);const p=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).formatToParts(d);const v=Object.fromEntries(p.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));return `${v.day}-${v.month}-${v.year}، ${v.hour}:${v.minute}`}
@@ -274,5 +274,5 @@ const detailBack=el('button','mc-tools','بازگشت به کارت کالا');d
 const detailPanel=document.getElementById('addPanel');if(detailPanel)detailPanel.style.display='none';
 renderProducts();renderDashboardPicks();renderSources();renderSourceSelect();syncProductSelection();
 function collapseCatalogForm(cardId){const panel=document.getElementById('addPanel'),form=document.getElementById('productForm'),card=[...picksList.querySelectorAll('.mc-dashboard-card')].find(x=>x.dataset.catalogId===String(cardId));if(panel)panel.style.display='none';if(card){card.classList.remove('is-watch-open');const watch=card.querySelector('.mc-dashboard-watch');if(watch)watch.hidden=true}if(form)delete form.dataset.catalogFlow;return !!card}
-window.FooladbanMarketConfig={collapseCatalogForm,get selectedProducts(){return [...cfg.selected]},get sources(){return cfg.sources.map(x=>({...x}))},refresh:()=>{renderProducts();renderDashboardPicks();renderSources();renderSourceSelect()},updateQuickPrice:renderQuickPrice};
+window.FooladbanMarketConfig={collapseCatalogForm,get selectedProducts(){return [...cfg.selected]},get selectedProductIdentities(){return cfg.selected.map(id=>productCatalogMap.get(id)).filter(Boolean).map(p=>({...p,marketIdentity:p.marketIdentity}))},get sources(){return cfg.sources.map(x=>({...x}))},refresh:()=>{renderProducts();renderDashboardPicks();renderSources();renderSourceSelect()},updateQuickPrice:renderQuickPrice};
 })();
