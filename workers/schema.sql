@@ -63,3 +63,19 @@ CREATE INDEX IF NOT EXISTS idx_evidence_source_time
  ON evidence_records(source_id,observed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_evidence_expiry
  ON evidence_records(status,expires_at);
+
+
+-- Operational telemetry for scheduled public evidence feeds.
+CREATE TABLE IF NOT EXISTS evidence_feed_runs (
+ id TEXT PRIMARY KEY,
+ feed_id TEXT NOT NULL,
+ started_at INTEGER NOT NULL,
+ finished_at INTEGER NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('success','error')),
+ fetched_items INTEGER NOT NULL DEFAULT 0,
+ candidate_count INTEGER NOT NULL DEFAULT 0,
+ inserted_count INTEGER NOT NULL DEFAULT 0,
+ error TEXT,
+ duration_ms INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_evidence_feed_runs_started ON evidence_feed_runs(feed_id,started_at DESC);
