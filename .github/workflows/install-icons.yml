@@ -1,4 +1,4 @@
-name: Install supplied Fooladban app icons
+name: Install supplied Fooladban app icons (run)
 on:
   push:
     branches: [main]
