@@ -124,9 +124,10 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
   const token=String(b.token||''),issue=passwordIssue(b.password);if(token.length<30)return err(cors,json,'invalid_invitation',400);if(issue)return err(cors,json,issue,400);
   const digest=await inviteTokenHash(token),invite=await env.DB.prepare("SELECT * FROM user_invitations WHERE token_hash=? AND status='pending' AND consumed_at IS NULL AND expires_at>?").bind(digest,now).first();
   if(!invite)return err(cors,json,'invitation_expired_or_invalid',410);
+  const claimed=await env.DB.prepare("UPDATE user_invitations SET status='consumed',consumed_at=? WHERE id=? AND status='pending' AND consumed_at IS NULL AND expires_at>?").bind(now,invite.id,now).run();
+  if(Number(claimed.meta?.changes)!==1)return err(cors,json,'invitation_expired_or_invalid',410);
   const user=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(invite.user_id).first();if(!user)return err(cors,json,'not_found',404);
   await env.DB.prepare('UPDATE users SET password_hash=?,active=1,must_change=0,token_version=token_version+1,failed_count=0,locked_until=0,updated_at=? WHERE id=?').bind(await hashPassword(b.password),now,user.id).run();
-  await env.DB.prepare("UPDATE user_invitations SET status='consumed',consumed_at=? WHERE id=?").bind(now,invite.id).run();
   const fresh=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(user.id).first(),session=await signSession(env,fresh,now);
   await audit(env,{name:fresh.username,role:fresh.role},'account_activated','users',fresh.username,{},request);
   return json({...session,user:publicUser(fresh),permissions:PERMISSIONS[fresh.role]},200,cors);
@@ -171,6 +172,7 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
 
  const principal = await getPrincipal(request, env, legacyAuthorized, now);
  if (!principal) return err(cors, json, 'unauthorized', 401);
+ if(principal.user?.must_change&&!['/auth/me','/auth/password','/auth/logout'].includes(path))return err(cors,json,'password_change_required',403);
 
  if (path === '/auth/me' && method === 'GET')
   return json({ user: principal.user ? publicUser(principal.user) : { id:principal.id, username:principal.name, role:'admin', service:true }, permissions:PERMISSIONS[principal.role] }, 200, cors);
