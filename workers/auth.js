@@ -224,7 +224,7 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
   const username = String(b.username || '').trim().toLowerCase(), email=String(b.email||'').trim().toLowerCase(), invite=b.invite===true;
   if (!USERNAME_RE.test(username)) return err(cors, json, 'invalid_username', 400);
   if (b.role !== 'expert') return err(cors, json, 'invalid_role', 400);
-  if(invite&&!/^\\S+@\\S+\\.\\S+$/.test(email))return err(cors,json,'valid_email_required',400);
+  if(invite&&!/^\S+@\S+\.\S+$/.test(email))return err(cors,json,'valid_email_required',400);
   const issue = invite?null:passwordIssue(b.password); if (issue) return err(cors, json, issue, 400);
   if (await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) return err(cors, json, 'username_taken', 409);
   const id = crypto.randomUUID(),placeholder=invite?inviteToken():b.password;
