@@ -43,6 +43,16 @@ jobs:
           response="$(curl --fail --silent --show-error "$API_URL/health")"
           echo "$response"
           printf '%s' "$response" | grep -q '"ok":true'
+      - name: Inspect live D1 schema for market API diagnosis
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || (echo "Cloudflare read-only schema diagnostic skipped: API token unavailable" && exit 0)
+          test -n "$D1_DATABASE_ID" || (echo "Cloudflare read-only schema diagnostic skipped: D1 database ID unavailable" && exit 0)
+          sed -i "s/REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID/$D1_DATABASE_ID/" workers/wrangler.toml
+          npx --yes wrangler@4 d1 execute fooladban --remote --command "SELECT name, sql FROM sqlite_master WHERE type='table' AND name IN ('sources','observations','market_events')" --config workers/wrangler.toml
       - name: Verify live public market API and Pages CORS
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
