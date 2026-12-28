@@ -1,10 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ConfigProvider } from "antd";
+import { Button, ConfigProvider, Layout, Menu, Space, Typography } from "antd";
 import faIR from "antd/locale/fa_IR";
 import { Refine } from "@refinedev/core";
-import { HashRouter, Navigate, Route, Routes } from "react-router";
+import { HashRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router";
 import { IntelligenceSearchPage } from "../pages/IntelligenceSearchPage";
 import { EvidenceReviewPage } from "../pages/EvidenceReviewPage";
+import { ModuleOverviewPage } from "../pages/ModuleOverviewPage";
+import { ModuleStatusPage } from "../pages/ModuleStatusPage";
+import { modules, canonicalRoute } from "./moduleRegistry";
 import { theme } from "../theme/theme";
 const queryClient = new QueryClient({defaultOptions:{queries:{staleTime:30_000,gcTime:300_000,retry:1,refetchOnWindowFocus:false},mutations:{retry:0}}});
 const dataProvider = {
@@ -15,4 +18,5 @@ const dataProvider = {
  deleteOne: async () => {throw new Error("resource_endpoint_not_connected");},
  getApiUrl: () => "/api"
 };
-export function App(){return <QueryClientProvider client={queryClient}><ConfigProvider direction="rtl" locale={faIR} theme={theme}><HashRouter><Refine dataProvider={dataProvider} resources={[{name:"products",list:"/products"},{name:"sources",list:"/sources"},{name:"observations",list:"/observations"},{name:"evidence",list:"/evidence"},{name:"forecasts",list:"/forecasts"}]}><Routes><Route path="/intelligence/search" element={<IntelligenceSearchPage/>}/><Route path="/evidence/review" element={<EvidenceReviewPage/>}/><Route path="*" element={<Navigate to="/intelligence/search" replace/>}/></Routes></Refine></HashRouter></ConfigProvider></QueryClientProvider>;}
+function AppShell(){const location=useLocation();const navigate=useNavigate();const activeKey=location.pathname.startsWith("/modules/intelligence")?"/modules/intelligence/search":location.pathname;const items=[{key:"/modules",label:"نمای کلی"},{key:"/modules/intelligence/search",label:"هوشمندی بازار"},{key:"/modules/procurement",label:"خرید و تأمین"},{key:"/modules/sales",label:"فروش"},{key:"/modules/supply-chain",label:"زنجیره فولاد"}];return <Layout className="fb-app"><Layout.Header className="fb-react-topbar"><div className="fb-react-brand"><span className="fb-brand-mark">ف</span><div><Typography.Text strong>فولادبان</Typography.Text><Typography.Text className="fb-brand-caption">سامانه یکپارچه هوشمندی زنجیره فولاد</Typography.Text></div></div><Space><Button type="default" onClick={()=>navigate("/modules")}>داشبورد</Button></Space></Layout.Header><div className="fb-react-nav"><Menu mode="horizontal" selectedKeys={[activeKey]} items={items} onClick={({key})=>navigate(key)} /></div><Layout.Content className="fb-react-content"><Outlet/></Layout.Content><footer className="fb-react-footer">فولادبان · بستر یکپارچه تحلیل و مدیریت زنجیره ارزش فولاد</footer></Layout>}
+export function App(){return <QueryClientProvider client={queryClient}><ConfigProvider direction="rtl" locale={faIR} theme={theme}><HashRouter><Refine dataProvider={dataProvider} resources={[{name:"products",list:"/products"},{name:"sources",list:"/sources"},{name:"observations",list:"/observations"},{name:"evidence",list:"/evidence"},{name:"forecasts",list:"/forecasts"}]}><Routes><Route element={<AppShell/>}><Route path="/" element={<Navigate to="/modules" replace/>}/><Route path="/modules" element={<ModuleOverviewPage/>}/><Route path="/modules/intelligence" element={<Navigate to="/modules/intelligence/search" replace/>}/><Route path="/modules/intelligence/search" element={<IntelligenceSearchPage/>}/><Route path="/modules/intelligence/evidence" element={<EvidenceReviewPage/>}/><Route path="/modules/:moduleKey" element={<ModuleStatusPage/>}/><Route path="/intelligence/search" element={<Navigate to={canonicalRoute("/intelligence/search")} replace/>}/><Route path="/evidence/review" element={<Navigate to={canonicalRoute("/evidence/review")} replace/>}/><Route path="*" element={<Navigate to="/modules" replace/>}/></Route></Routes></Refine></HashRouter></ConfigProvider></QueryClientProvider>;}
