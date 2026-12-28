@@ -4,7 +4,7 @@ const DIGITS = /^[0-9]{5,24}$/;
 
 export function normalizeTsetmcText(value) {
  return String(value ?? '').normalize('NFKC')
-  .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u200c\u200f\u200e]/g,'')
+.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640-\u065f\u0670\u200c\u200f\u200e]/g,'')
   .replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x660))
   .replace(/[\u06f0-\u06f9]/g,d=>String(d.charCodeAt(0)-0x6f0))
   .replace(/\s+/g,' ').trim().toLocaleLowerCase('fa-IR');
