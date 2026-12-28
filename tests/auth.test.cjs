@@ -21,7 +21,7 @@ test('bootstrap needs the API token, works once, and lowercases the username',as
  const l=await login('ADMIN');assert.equal(l.status,200);assert.equal(l.json.user.role,'admin');assert.ok(l.json.token);
  assert.equal(l.json.user.password_hash,undefined);assert.ok(l.json.permissions['*'].includes('create'))});
 test('initial manager bootstrap uses the configured secret and forces a password change',async()=>{
- env.INITIAL_MANAGER_PASSWORD='1567';const r=await login('نبی اله رازانی','1567');assert.equal(r.status,200);assert.equal(r.json.user.username,'nabi');assert.equal(r.json.user.display_name,'نبی اله رازانی');assert.equal(r.json.user.role,'admin');assert.equal(r.json.user.must_change,true);
+ env.INITIAL_MANAGER_PASSWORD='1567';const r=await login('نبی اله رازانی','1567');assert.equal(r.status,200);assert.equal(r.json.user.username,'nabi');assert.equal(r.json.user.display_name,'نبی اله رازانی');assert.equal(r.json.user.role,'admin');assert.equal(r.json.user.must_change,true);assert.equal((await call('/users',{token:r.json.token})).json.error,'password_change_required');const changed=await call('/auth/password',{method:'POST',token:r.json.token,body:{current:'1567',password:'SecurePass123'}});assert.equal(changed.status,200);assert.equal((await call('/users',{token:changed.json.token})).status,200);
 });
 test('email invitation is single-use and activates an expert account',async()=>{
  const adm=await adminToken();const created=await call('/users',{method:'POST',token:adm,body:{username:'sara',display_name:'سارا',email:'sara@example.com',role:'expert',invite:true}});assert.equal(created.status,201);
