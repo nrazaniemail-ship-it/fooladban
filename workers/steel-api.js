@@ -167,7 +167,7 @@ export default {
     if(!body||typeof body!=='object')return json({error:'invalid_json'},400,cors);
     const id=String(body.id||''),key=String(body.product_key||''),name=String(body.product_name||''),symbol=String(body.symbol||'').trim();
     const specification=String(body.specification||''),delivery=String(body.delivery||''),taxBasis=String(body.tax_basis||'');
-    if(!/^[A-Za-z0-9._:-]{1,120}$/.test(id)||!/^[A-Za-z0-9._:-]{1,120}$/.test(key)||!name||name.length>160||!symbol||symbol.length>100||/[\r\n]/.test(symbol)||specification.length>500||delivery.length>160||taxBasis!=='ime_trade_price')
+    if(!/^[A-Za-z0-9._:-]{1,120}$/.test(id)||!['slab','billet-bloom','alloy-billet-bloom','long-sections','rebar','alloy-rebar','wire-rod','rail','hot-rolled','hot-rolled-black-flat','hot-rolled-black-coil','black-sheet','cold-rolled','galvanized','tinplate','prepainted','iron-ore-lump','iron-ore-fines','iron-concentrate','pellet','sponge-iron','hbi'].includes(key)||!name||name.length>160||!symbol||symbol.length>100||/[\r\n]/.test(symbol)||specification.length>500||delivery.length>160||taxBasis!=='ime_trade_price')
      return json({error:'invalid_ime_mapping'},400,cors);
     await env.DB.prepare(`INSERT INTO sources(id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,created_at)
      VALUES(?,?,?,?,?,'Iran','https://www.ime.co.ir/','auto',?,NULL,'price','IRT','kg',?,?,1440,1,?)
