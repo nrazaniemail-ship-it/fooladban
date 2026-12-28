@@ -5,9 +5,9 @@ if(window.__fooladbanMarketConfigInitialized)return;
 window.__fooladbanMarketConfigInitialized=true;
 const KEY='fooladban.market-config.v1';
 const products=[
- ['شمش‌ها',[['slab','اسلب (تختال)'],['billet-bloom','بلوم و بیلت فولادی'],['alloy-billet-bloom','بلوم و بیلت فولاد آلیاژی']]],
- ['مقاطع طولی',[['long-sections','تیرآهن، ناودانی و نبشی'],['rebar','میلگرد'],['alloy-rebar','میلگرد فولاد آلیاژی'],['wire-rod','سیم فولادی'],['rail','ریل راه‌آهن']]],
- ['مقاطع تخت',[['hot-rolled','ورق گرم'],['hot-rolled-black-flat','ورق گرم (سیاه)-تخت'],['hot-rolled-black-coil','ورق گرم (سیاه)-کلاف'],['black-sheet','ورق سیاه'],['cold-rolled','ورق سرد'],['galvanized','ورق گالوانیزه'],['tinplate','ورق قلع‌اندود'],['prepainted','ورق رنگی']]],
+ ['شمش‌ها',[['slab','اسلب (تختال)'],['billet-bloom','شمش بلوم / شمش بیلت فولادی'],['alloy-billet-bloom','شمش بلوم / شمش بیلت آلیاژی']]],
+ ['مقاطع طولی',[['long-sections','مقاطع طویل (تیرآهن، ناودانی، نبشی) · نوع الزامی'],['rebar','میلگرد'],['alloy-rebar','میلگرد فولاد آلیاژی'],['wire-rod','سیم فولادی'],['rail','ریل راه‌آهن']]],
+ ['مقاطع تخت',[['hot-rolled','ورق گرم (ورق سیاه؛ تخت یا کلاف)'],['hot-rolled-black-flat','ورق گرم تخت (ورق سیاه شیت)'],['hot-rolled-black-coil','ورق گرم کلاف (ورق سیاه رول)'],['black-sheet','ورق سیاه · عنوان عمومی؛ فرم و ابعاد الزامی'],['cold-rolled','ورق سرد'],['galvanized','ورق گالوانیزه'],['tinplate','ورق قلع‌اندود'],['prepainted','ورق رنگی']]],
  ['زنجیره بالادست فولاد',[['iron-ore-lump','سنگ‌آهن کلوخه'],['iron-ore-fines','سنگ‌آهن دانه‌بندی'],['iron-concentrate','کنسانتره سنگ‌آهن'],['pellet','گندله'],['sponge-iron','آهن اسفنجی'],['hbi','بریکت آهن اسفنجی']]]
 ];
 const defaults=[
