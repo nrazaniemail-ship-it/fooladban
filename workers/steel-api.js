@@ -166,7 +166,7 @@ export default {
       window_started_at=CASE WHEN public_refresh_limits.window_started_at<=excluded.window_started_at-60000 THEN excluded.window_started_at ELSE public_refresh_limits.window_started_at END,
       request_count=CASE WHEN public_refresh_limits.window_started_at<=excluded.window_started_at-60000 THEN 1 ELSE public_refresh_limits.request_count+1 END
      RETURNING request_count\`).bind(ipKey,started).first();
-    if(Number(throttle?.request_count||0)>3)return json({error:'refresh_rate_limited',retry_after_seconds:60},429,cors);
+    if(Number(throttle?.request_count||0)>30)return json({error:'refresh_rate_limited',retry_after_seconds:60},429,cors);
     let payload;
     try{payload=await request.json()}catch{return json({error:'invalid_json'},400,cors)}
     if(!Array.isArray(payload?.sources)||payload.sources.length<1||payload.sources.length>10)return json({error:'sources_must_contain_1_to_10_items'},400,cors);
