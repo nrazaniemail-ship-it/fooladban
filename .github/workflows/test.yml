@@ -54,7 +54,7 @@ jobs:
           test -n "$D1_DATABASE_ID" || (echo "Could not resolve the actual fooladban-db ID" && exit 1)
           echo "::add-mask::$D1_DATABASE_ID"
           sed -i "s/REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID/$D1_DATABASE_ID/" workers/wrangler.toml
-          npx --yes wrangler@4 d1 execute fooladban-db --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name" --config workers/wrangler.toml
+          npx --yes wrangler@4 d1 execute fooladban --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name" --config workers/wrangler.toml
       - name: Verify live public market API and Pages CORS
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
