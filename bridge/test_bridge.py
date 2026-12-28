@@ -5,6 +5,7 @@ import unittest
 import urllib.request
 import urllib.error
 from datetime import date
+from unittest.mock import patch
 
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 import ime_bridge as b
@@ -22,7 +23,7 @@ class T(unittest.TestCase):
         b._cache.clear()
         b.cached_rows = lambda start, end: [b.normalize_row(row) for row in ROWS]
         b.fetch = lambda route, q: b.dispatch(route, q)
-        h = b.make_handler("tok", {"https://app.example"})
+        h = b.make_handler("tok", {"https://app.example"}, "https://api.example", "ime-ingest-secret")
         cls.srv = b.ThreadingHTTPServer(("127.0.0.1", 0), h)
         cls.port = cls.srv.server_address[1]
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
@@ -42,6 +43,52 @@ class T(unittest.TestCase):
     def test_jalali_conversion(self):
         self.assertEqual(b.gregorian_to_jalali(date(2026, 10, 31)), "1405/08/09")
         self.assertEqual(b.gregorian_to_jalali(date(2026, 3, 21)), "1405/01/01")
+
+    def post(self, path, body, headers=None):
+        request_headers = {"Content-Type": "application/json", "X-Bridge-Token": "tok", "Origin": "https://app.example"}
+        request_headers.update(headers or {})
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}{path}",
+            data=json.dumps(body).encode("utf-8"),
+            headers=request_headers,
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req) as response:
+                return response.status, dict(response.headers), json.loads(response.read())
+        except urllib.error.HTTPError as exc:
+            return exc.code, dict(exc.headers), json.loads(exc.read())
+
+    def test_jalali_timestamp_round_trip(self):
+        day = b.jalali_to_gregorian("1405/08/09")
+        self.assertEqual(day, date(2026, 10, 31))
+        self.assertEqual(b.gregorian_to_jalali(day), "1405/08/09")
+        self.assertGreater(b.jalali_timestamp("1405/08/09"), 0)
+
+    def test_register_posts_only_mapping_metadata_to_worker(self):
+        payload = {
+            "id": "product-1", "product_key": "rebar", "product_name": "میلگرد A3",
+            "specification": "A3 · 16 · ذوب آهن", "delivery": "انبار اصفهان",
+            "symbol": "REBAR-16", "tax_basis": "ime_trade_price",
+        }
+        with patch.object(b, "worker_post", return_value={"ok": True, "registered": True}) as sender:
+            status, _, response = self.post("/v1/register", payload)
+        self.assertEqual(status, 200)
+        self.assertTrue(response["ok"])
+        self.assertEqual(sender.call_args.args[2], "/integrations/ime/register")
+        self.assertEqual(sender.call_args.args[3]["symbol"], "REBAR-16")
+
+    def test_observe_posts_weighted_trade_price_to_worker_and_confirms_d1(self):
+        with patch.object(b, "worker_post", return_value={"ok": True, "d1_saved": True}) as sender:
+            status, _, response = self.post("/v1/observe", {"id": "product-1", "symbol": "REBAR-16"})
+        self.assertEqual(status, 200)
+        self.assertTrue(response["data"]["d1_saved"])
+        self.assertEqual(response["data"]["price"], 120000)
+        payload = sender.call_args.args[3]
+        self.assertEqual(sender.call_args.args[2], "/integrations/ime/observation")
+        self.assertEqual(payload["symbol"], "REBAR-16")
+        self.assertEqual(payload["price"], 120000)
+        self.assertEqual(payload["trade_date"], "1405/10/07")
 
     def test_normalizes_exchange_row_and_keeps_market_basis_fields(self):
         row = b.normalize_row(ROWS[0])
