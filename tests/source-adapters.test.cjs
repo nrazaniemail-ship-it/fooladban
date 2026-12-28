@@ -29,6 +29,15 @@ test('source-specific steel price adapters',async t=>{
   assert.equal(extractPivanTablePrice(html,{...flat,specification:'ST37 · ۳×۱۰۰۰×۲۰۰۰ · فولاد مبارکه'}),null);
   assert.equal(extractPivanTablePrice(html,{...flat,tax_basis:'unknown'}),null);
  });
+ await t.test('extracts current five-column Pivan tables grouped by thickness',()=>{
+  const html='<h3>ورق سیاه ضخامت 2</h3><table><tr><th>برند</th><th>حالت</th><th>محل تحویل</th><th>واحد</th><th>قیمت</th></tr><tr><td>فولاد مبارکه اصفهان</td><td>برش خورده</td><td>انبار تهران</td><td>کیلوگرم</td><td><span class="in-tax">۱۹۳,۰۰۰</span><span class="ex-tax">۱۷۵,۵۰۰</span></td></tr><tr><td>فولاد مبارکه اصفهان</td><td>رول</td><td>اصفهان</td><td>کیلوگرم</td><td><span class="in-tax">۱۹۰,۰۰۰</span><span class="ex-tax">۱۷۲,۷۰۰</span></td></tr></table><h3>ورق سیاه ضخامت 3</h3><table><tr><td>فولاد مبارکه اصفهان</td><td>برش خورده</td><td>انبار تهران</td><td>کیلوگرم</td><td><span class="in-tax">۱۷۲,۰۰۰</span><span class="ex-tax">۱۵۶,۴۰۰</span></td></tr></table>';
+  const flat={product_key:'hot-rolled-black-flat',specification:'ST37 · ۲×۱۰۰۰×۲۰۰۰ · فولاد مبارکه',url:'https://pivan.co/product-category/sheet/st37-sheet/',delivery:'انبار تهران',tax_basis:'ex_vat'};
+  const coil={product_key:'hot-rolled-black-coil',specification:'ST37 · ۲×۱۰۰۰ · فولاد مبارکه',url:'https://pivan.co/product-category/sheet/st37-sheet/',delivery:'اصفهان',tax_basis:'ex_vat'};
+  assert.equal(extractPivanTablePrice(html,flat),175500);
+  assert.equal(extractPivanTablePrice(html,coil),172700);
+  assert.equal(extractPivanTablePrice(html,{...flat,tax_basis:'inc_vat'}),193000);
+  assert.equal(extractPivanTablePrice(html,{...flat,specification:'ST37 · ۳×۱۰۰۰×۲۰۰۰ · فولاد مبارکه'}),null);
+ });
  await t.test('does not guess when no structured price exists',()=>{
   assert.equal(extractStructuredPrice('<html><body>Steel market is stable</body></html>','custom'),null);
  });
