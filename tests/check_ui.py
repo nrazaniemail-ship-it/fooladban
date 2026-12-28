@@ -22,7 +22,7 @@ for key, label in (
 ):
     assert key in catalog and label in catalog, f"Missing catalog entry: {key}"
 assert "محصول" not in html and "محصول" not in catalog, "Legacy product terminology remains in the Persian UI"
-assert "p.productGrade,p.productSize,p.productManufacturer,p.specification" in html, "Product specifications are not synchronized to the API"
+assert "p.productGrade,p.productSize,p.productManufacturer,p.specification" in html, "Product specifications are not synchronized to the API"\nassert "./core/ime-catalog.js" in html, "IME identity resolver is not loaded"\nassert "attachImeSymbol(spec)" in html, "Selected basket cannot attach a confirmed IME symbol"\nime = Path("core/ime-board.js").read_text(encoding="utf-8")\nassert "کشف نمادها و اتصال به سبد" in ime and "/v1/catalog" in ime, "IME symbol discovery UI is not wired"\nassert "FooladbanIMECatalog.mapSymbol" in ime, "IME mapping does not enforce product identity checks"\nbridge = Path("bridge/ime_bridge.py").read_text(encoding="utf-8")\nassert "ime_mcp" not in bridge and "GetAmareMoamelatList" in bridge, "IME bridge must use its first-party read-only adapter"
 adapters = Path("workers/source-adapters.js").read_text(encoding="utf-8")
 for key in ("hot-rolled-black-flat", "hot-rolled-black-coil"):
     assert key in adapters, f"Pivan adapter does not distinguish {key}"
