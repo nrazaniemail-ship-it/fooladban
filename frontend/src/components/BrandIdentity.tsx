@@ -2,14 +2,7 @@ import type { ReactNode } from "react";
 
 type MarkProps = { size?: number; compact?: boolean };
 export function BrandMark({ size = 44 }: MarkProps) {
-  return <svg className="fb-brand-symbol" width={size} height={size} viewBox="0 0 48 48" role="img" aria-label="نشان فولادبان" xmlns="http://www.w3.org/2000/svg">
-    <defs><linearGradient id="fbSteel" x1="5" y1="4" x2="43" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#B8D7E9"/><stop offset=".48" stopColor="#367FA8"/><stop offset="1" stopColor="#153D5A"/></linearGradient></defs>
-    <path d="M24 2.8 43 13.7v20.6L24 45.2 5 34.3V13.7L24 2.8Z" fill="url(#fbSteel)"/>
-    <path d="m24 8.2 13.2 7.5v16.6L24 39.8 10.8 32.3V15.7L24 8.2Z" fill="#102F46" fillOpacity=".76" stroke="#D7EAF5" strokeOpacity=".7" strokeWidth="1.2"/>
-    <path d="M15 17.2h18v4H19v4h11v4H19v4h-4V17.2Z" fill="#F4FAFD"/>
-    <path d="M33 17.2v4h-3v-4h3Z" fill="#E4B66D"/>
-    <circle cx="34.5" cy="33.2" r="2.1" fill="#E4B66D"/>
-  </svg>;
+  return <img className="fb-brand-symbol" width={size} height={size} src="../icons/icon-192.png" alt="نشان فولادکار" />;
 }
 type GlyphName = "overview" | "intelligence" | "procurement" | "sales" | "supply";
 export function NavGlyph({ name }: { name: GlyphName }) {
