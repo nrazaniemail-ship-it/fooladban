@@ -178,14 +178,20 @@ export default {
       if(!/^[A-Za-z0-9._:-]{1,120}$/.test(id)||seen.has(id))throw Error('invalid_or_duplicate_source_id');
       seen.add(id);
       const existing=await env.DB.prepare('SELECT * FROM sources WHERE id=?').bind(id).first();
-      const source={
-       id,product_key:String(item?.product_key||existing?.product_key||''),product_name:String(item?.product_name||existing?.product_name||''),
-       specification:String(item?.specification??existing?.specification??''),source_kind:String(item?.source_kind||existing?.source_kind||'other'),
-       market:String(item?.market||existing?.market||'Iran'),url:String(item?.url||existing?.url||''),parser_mode:String(item?.parser_mode||existing?.parser_mode||'auto'),
-       selector:String(item?.selector??existing?.selector??''),regex:String(item?.regex??existing?.regex??''),json_path:String(item?.json_path||existing?.json_path||'price'),
-       currency:String(item?.currency||existing?.currency||'IRR'),measure_unit:String(item?.measure_unit||existing?.measure_unit||'kg'),
-       delivery:String(item?.delivery??existing?.delivery??''),tax_basis:String(item?.tax_basis??existing?.tax_basis??''),
-       interval_minutes:Math.max(15,Math.min(1440,Number(item?.interval_minutes||existing?.interval_minutes)||15)),enabled:1
+      const source=existing?{
+       id,product_key:existing.product_key,product_name:existing.product_name,specification:existing.specification||'',
+       source_kind:existing.source_kind,market:existing.market,url:existing.url,parser_mode:existing.parser_mode||'auto',
+       selector:existing.selector||'',regex:existing.regex||'',json_path:existing.json_path||'price',
+       currency:existing.currency||'IRR',measure_unit:existing.measure_unit||'kg',delivery:existing.delivery||'',
+       tax_basis:existing.tax_basis||'',interval_minutes:Math.max(15,Math.min(1440,Number(existing.interval_minutes)||15)),enabled:Number(existing.enabled)
+      }:{
+       id,product_key:String(item?.product_key||''),product_name:String(item?.product_name||''),
+       specification:String(item?.specification||''),source_kind:String(item?.source_kind||'other'),
+       market:String(item?.market||'Iran'),url:String(item?.url||''),parser_mode:String(item?.parser_mode||'auto'),
+       selector:String(item?.selector||''),regex:String(item?.regex||''),json_path:String(item?.json_path||'price'),
+       currency:String(item?.currency||'IRR'),measure_unit:String(item?.measure_unit||'kg'),
+       delivery:String(item?.delivery||''),tax_basis:String(item?.tax_basis||''),
+       interval_minutes:Math.max(15,Math.min(1440,Number(item?.interval_minutes)||15)),enabled:1
       };
       if(!/^[A-Za-z0-9._:-]{1,120}$/.test(source.product_key)||!source.product_name||source.product_name.length>160)throw Error('invalid_product_identity');
       if(!['factory','ime','free_market','export','other'].includes(source.source_kind))throw Error('invalid_source_kind');
