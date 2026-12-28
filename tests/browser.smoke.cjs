@@ -12,6 +12,19 @@ const assert = require('node:assert/strict');
    await page.mouse.move(sx,sy);await page.mouse.down();await page.waitForTimeout(550);await page.mouse.move(tx,ty,{steps:5});await page.mouse.up();await page.waitForTimeout(100);
   }
   await page.route('https://example.invalid/**',route=>route.abort());
+  // Keep the UI smoke test deterministic: price refresh is covered by API smoke tests,
+  // while this test verifies form lifecycle without depending on live upstream sources.
+  await page.route('https://fooladban-steel-api.n-razaniemail.workers.dev/**',async route=>{
+   const url=new URL(route.request().url()),path=url.pathname;
+   if(path==='/public/refresh'){
+    let payload={};try{payload=route.request().postDataJSON()||{}}catch{}
+    const results=(payload.sources||[]).map(source=>({id:source.id,ok:true,price:12345,irr_per_kg:12345,observed_at:Date.now()}));
+    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results})});
+   }
+   if(['/public/sources','/public/market','/public/events'].includes(path)||path==='/public/observations')
+    return route.fulfill({status:200,contentType:'application/json',body:'[]'});
+   return route.continue();
+  });
   await page.route('https://nominatim.openstreetmap.org/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{lat:'32.65',lon:'51.67'}])}));
   await page.route('https://router.project-osrm.org/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({code:'Ok',routes:[{distance:123400,duration:3600}]})}));
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
@@ -83,6 +96,7 @@ const assert = require('node:assert/strict');
   await page.locator('#pUrl').fill('https://example.invalid/rebar');
   const validity=await page.locator('#productForm').evaluate(f=>({valid:f.checkValidity(),invalid:[...f.querySelectorAll(':invalid')].map(x=>x.id)}));
   assert.deepEqual(validity,{valid:true,invalid:[]});
+  await page.waitForFunction(()=>{const b=document.querySelector('#productForm button[type=submit]');return !!b&&!b.disabled;},null,{timeout:15000});
   await page.locator('#productForm button[type=submit]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fooladban.v1')||'{"products":[]}').products.length>0);
   await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
@@ -91,6 +105,7 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('#mcQuickPrice').innerText().then(t=>t.includes('آخرین قیمت ثبت‌شده')),true);
   await page.locator('#mcDashboardPicks [data-watch-action="edit"]').first().click();
   await page.locator('#pGrade').selectOption('A4');
+  await page.waitForFunction(()=>{const b=document.querySelector('#productForm button[type=submit]');return !!b&&!b.disabled;},null,{timeout:15000});
   await page.locator('#productForm button[type=submit]').click();
   await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
   const watchTitle=page.locator('#mcDashboardPicks .mc-dashboard-watch-title').first();
