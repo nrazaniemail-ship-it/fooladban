@@ -120,6 +120,14 @@ jobs:
                       pos = page.find(term)
                       if pos >= 0:
                           print("RAW CONTEXT", term, page[max(0,pos-160):pos+900])
+                          row_start = page.rfind("<tr", 0, pos)
+                          row_end = page.find("</tr>", pos)
+                          if row_start >= 0 and row_end >= 0:
+                              raw_row = page[row_start:row_end+5]
+                              cells = re.findall(r"<td\\b[^>]*>([\\s\\S]*?)</td>", raw_row, re.I)
+                              print("PRICE ROW CELL COUNT:", len(cells))
+                              print("PRICE ROW HTML:", raw_row[:5000])
+                              print("PRICE ROW TEXT:", re.sub(r"\\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", raw_row)))[:1800])
           except Exception as error:
               print("Pivan raw-page inspection unavailable:", type(error).__name__, str(error)[:240])
           PY
