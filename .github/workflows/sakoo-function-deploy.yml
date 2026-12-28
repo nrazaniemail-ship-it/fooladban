@@ -1,0 +1,47 @@
+name: Deploy Sakoo IME Function
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/sakoo/ime-sync-function.js'
+      - '.github/workflows/sakoo-function-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakoo-ime-function-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Function handler
+        run: node --check deploy/sakoo/ime-sync-function.js && node --test deploy/sakoo/test-ime-sync.cjs
+
+  deploy:
+    needs: test
+    if: vars.SAKOO_FUNCTION_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install SakooCloud CLI
+        run: npm install --global @sakoocloud/cli
+      - name: Deploy Function handler
+        env:
+          SAKOOCLOUD_TOKEN: ${{ secrets.SAKOOCLOUD_TOKEN }}
+          SAKOO_FUNCTION_ID: ${{ vars.SAKOO_FUNCTION_ID }}
+        run: |
+          test -n "$SAKOOCLOUD_TOKEN" || { echo "::error::Add the SAKOOCLOUD_TOKEN repository secret."; exit 1; }
+          sakoo function deploy "$SAKOO_FUNCTION_ID" --file deploy/sakoo/ime-sync-function.js
