@@ -110,6 +110,7 @@ const assert = require('node:assert/strict');
   assert.equal(basketRefreshPayload.results?.[0]?.ok,true,'Selected-basket refresh must receive a successful source result');
   await page.waitForFunction(()=>document.querySelector('#fbDashboardRefresh')?.disabled===false&&document.querySelector('#fbDashboardRefresh')?.classList.contains('is-done'));
   await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('fooladban.v1')||'{"products":[]}');return s.products?.some(p=>p.history?.at(-1)?.price===12345&&p.verified===true);});
+  await page.waitForFunction(()=>{const t=document.querySelector('.mc-dashboard-summary-price')?.textContent||'';return t.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,\s]/g,'').includes('12345')});
   await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
   await page.locator('#mcDashboardPicks [data-toggle-watch]').first().click();
   await page.locator('#mcDashboardPicks .mc-dashboard-record').first().waitFor();
@@ -222,8 +223,8 @@ const assert = require('node:assert/strict');
   await page.locator('#mcDashboardPicks [data-toggle-watch]').first().click();
   publicRefreshFail=true;
   await page.locator('#fbDashboardRefresh').click();
-  await page.waitForFunction(()=>document.querySelector('.mc-dashboard-record-error')?.textContent.includes('host_not_allowlisted'));
-  assert.match(await page.locator('.mc-dashboard-record-error').first().innerText(),/host_not_allowlisted/);
+  await page.waitForFunction(()=>document.querySelector('.mc-dashboard-summary-status.is-error')?.textContent.includes('host_not_allowlisted'));
+  assert.match(await page.locator('.mc-dashboard-summary-status.is-error').first().innerText(),/host_not_allowlisted/);
 
   assert.deepEqual(errors,[]);
   console.log('Browser smoke test passed: six-layer navigation, product cards with monitoring, selected product registration, settings, fixed light theme, layer order and no runtime exceptions');
