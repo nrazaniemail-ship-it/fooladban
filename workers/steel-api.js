@@ -151,6 +151,60 @@ export default {
    const principal = authorized ? { kind:'service', name:'API token', role:'admin' } : (request.headers.get('authorization') ? await getPrincipal(request, env, false).catch(() => null) : null);
    const may = (resource, action) => allowed(principal, resource, action);
    const deny = () => json({ error: principal ? 'forbidden' : 'unauthorized' }, principal ? 403 : 401, cors);
+   // Browser-triggered price refresh is separate from account authentication.
+   // It is restricted to the configured app origin, allowlisted source hosts and a per-IP rate limit.
+   if (u.pathname === '/public/refresh' && request.method === 'POST') {
+    const origin=request.headers.get('origin')||'';
+    if(!originAllowed(origin,env))return json({error:'origin_not_allowed'},403,cors);
+    const ip=request.headers.get('cf-connecting-ip')||'';
+    if(!ip)return json({error:'client_ip_unavailable'},403,cors);
+    const ipDigest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip));
+    const ipKey=[...new Uint8Array(ipDigest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const started=now();
+    const throttle=await env.DB.prepare(\`INSERT INTO public_refresh_limits(id,window_started_at,request_count) VALUES(?,?,1)
+     ON CONFLICT(id) DO UPDATE SET
+      window_started_at=CASE WHEN public_refresh_limits.window_started_at<=excluded.window_started_at-60000 THEN excluded.window_started_at ELSE public_refresh_limits.window_started_at END,
+      request_count=CASE WHEN public_refresh_limits.window_started_at<=excluded.window_started_at-60000 THEN 1 ELSE public_refresh_limits.request_count+1 END
+     RETURNING request_count\`).bind(ipKey,started).first();
+    if(Number(throttle?.request_count||0)>3)return json({error:'refresh_rate_limited',retry_after_seconds:60},429,cors);
+    let payload;
+    try{payload=await request.json()}catch{return json({error:'invalid_json'},400,cors)}
+    if(!Array.isArray(payload?.sources)||payload.sources.length<1||payload.sources.length>10)return json({error:'sources_must_contain_1_to_10_items'},400,cors);
+    const seen=new Set(),results=[];
+    for(const item of payload.sources){
+     try{
+      const source={
+       id:String(item?.id||''),product_key:String(item?.product_key||''),product_name:String(item?.product_name||''),
+       specification:String(item?.specification||''),source_kind:String(item?.source_kind||'other'),
+       market:String(item?.market||'Iran'),url:String(item?.url||''),parser_mode:String(item?.parser_mode||'auto'),
+       selector:String(item?.selector||''),regex:String(item?.regex||''),json_path:String(item?.json_path||'price'),
+       currency:String(item?.currency||'IRR'),measure_unit:String(item?.measure_unit||'kg'),
+       delivery:String(item?.delivery||''),tax_basis:String(item?.tax_basis||''),
+       interval_minutes:Math.max(15,Math.min(1440,Number(item?.interval_minutes)||15)),enabled:1
+      };
+      if(!/^[A-Za-z0-9._:-]{1,120}$/.test(source.id)||seen.has(source.id))throw Error('invalid_or_duplicate_source_id');
+      seen.add(source.id);
+      if(!/^[A-Za-z0-9._:-]{1,120}$/.test(source.product_key)||!source.product_name||source.product_name.length>160)throw Error('invalid_product_identity');
+      if(!['factory','ime','free_market','export','other'].includes(source.source_kind))throw Error('invalid_source_kind');
+      if(!['IRR','IRT','USD','AED','EUR','CNY','INR','TRY','GBP'].includes(source.currency))throw Error('invalid_currency');
+      if(!['kg','ton'].includes(source.measure_unit))throw Error('invalid_measure_unit');
+      if(!['auto','json','regex','selector'].includes(source.parser_mode))throw Error('invalid_parser_mode');
+      if(source.regex.length>300||source.json_path.length>200||source.selector.length>120||source.specification.length>500)throw Error('parser_config_too_long');
+      validPublicUrl(source.url,(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean));
+      await env.DB.prepare(\`INSERT INTO sources(id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,created_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)
+       ON CONFLICT(id) DO UPDATE SET product_key=excluded.product_key,product_name=excluded.product_name,specification=excluded.specification,source_kind=excluded.source_kind,market=excluded.market,url=excluded.url,parser_mode=excluded.parser_mode,selector=excluded.selector,regex=excluded.regex,json_path=excluded.json_path,currency=excluded.currency,measure_unit=excluded.measure_unit,delivery=excluded.delivery,tax_basis=excluded.tax_basis,interval_minutes=excluded.interval_minutes,enabled=1\`)
+       .bind(source.id,source.product_key,source.product_name,source.specification,source.source_kind,source.market,source.url,source.parser_mode,source.selector||null,source.regex||null,source.json_path,source.currency,source.measure_unit,source.delivery,source.tax_basis,source.interval_minutes,started).run();
+      const body=await fetchSafe(source,env),price=parse(body,source),{normalized}=await recordObservation(env,source,price,now());
+      results.push({id:source.id,ok:true,price,currency:source.currency,measure_unit:source.measure_unit,irr_per_kg:normalized,observed_at:started});
+     }catch(error){
+      if(item?.id)await recordFailure(env,String(item.id),error);
+      results.push({id:String(item?.id||''),ok:false,error:String(error?.message||'source_check_failed').slice(0,160)});
+     }
+    }
+    await env.DB.prepare('DELETE FROM public_refresh_limits WHERE window_started_at<?').bind(started-86400000).run();
+    return json({ok:results.some(x=>x.ok),results},200,cors);
+   }
    if (u.pathname === '/admin/diagnostics/d1' && request.method === 'POST') {
     if (!may('users','list')) return deny();
     const id=crypto.randomUUID(), nonce=crypto.randomUUID(), checkedAt=now();
