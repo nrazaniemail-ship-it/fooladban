@@ -148,6 +148,7 @@ def normalize_row(row: dict) -> dict:
         "max_price": _number(value(row, "MaxPrice", "max_price", default=0)),
         "base_price": _number(value(row, "ArzeBasePrice", "BasePrice", "base_price", default=0)),
         "offered_tons": _number(value(row, "arze", "OfferVolume", default=0)),
+        "volume": _number(value(row, "arze", "OfferVolume", default=0)),
         "demand_tons": _number(value(row, "taghaza", "DemandVolume", default=0)),
         "traded_tons": _number(value(row, "Quantity", "traded_volume", default=0)),
         "total_value_k_rial": _number(value(row, "TotalPrice", "total_value", default=0)),
@@ -244,7 +245,7 @@ def dispatch(route: str, q: dict[str, str]):
                 "symbol": symbol, "commodity": first["commodity"], "unit": first["unit"],
                 "currency": first["currency"], "days": [],
             })["days"].append(day)
-        return {"series": list(series.values())}
+        return {"series": [{**item, "days": sorted(item["days"], key=lambda d: d["date"])} for item in series.values()]}
     raise KeyError(route)
 
 
