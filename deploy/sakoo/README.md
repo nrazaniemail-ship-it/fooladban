@@ -42,6 +42,12 @@ and add this repository secret:
 
 - SAKOO_IME_SYNC_URL: the Function invoke URL, without /sync or /probe.
 
+Also add this repository variable (Settings → Secrets and variables → Actions → Variables):
+
+- SAKOO_IME_SYNC_ENABLED = true
+
+The scheduled workflow stays skipped until this variable is explicitly enabled. Manual workflow dispatch can be used for the initial test.
+
 The existing FOOLADB_IME_INGEST_TOKEN GitHub secret is reused. It is sent only
 as an HTTPS Authorization header to the Function, then forwarded to the Worker
 for the D1 write. It is never printed or returned.
