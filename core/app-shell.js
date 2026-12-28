@@ -31,7 +31,16 @@ move(sources,source,registry,addSourcePanel);
 move(analysis,insights,compare,chart,eventPanel);
 
 const nav=document.createElement('nav');nav.className='fb-layer-nav';nav.id='fbLayerNav';nav.setAttribute('aria-label','ناوبری لایه‌های برنامه');
-const navItems=[['dashboard','📊','داشبورد'],['products','🏗️','محصولات'],['sources','🌐','مراجع قیمت'],['analysis','📈','تحلیل'],['assistant','🧮','دستیار'],['admin','👥','کاربران'],['settings','⚙️','تنظیمات']];
+const glyph=(paths)=>'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
+const navItems=[
+ ['dashboard',glyph('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'),'داشبورد'],
+ ['products',glyph('<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 8 7.5 4.5L19.5 8M12 12.5V21"/>'),'محصولات'],
+ ['sources',glyph('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.2 2.4 3.2 5.2 3.2 8.5s-1 6.1-3.2 8.5c-2.2-2.4-3.2-5.2-3.2-8.5s1-6.1 3.2-8.5Z"/>'),'مراجع قیمت'],
+ ['analysis',glyph('<path d="M4 18.5 9 13l3.5 3 7-8"/><path d="M15.5 8H20v4.5"/>'),'تحلیل'],
+ ['assistant',glyph('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3"/>'),'دستیار'],
+ ['admin',glyph('<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3 2.4-4.5 5.5-4.5s5 1.5 5.5 4.5"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17 15c2.2.3 3.4 1.6 3.7 4"/>'),'کاربران'],
+ ['settings',glyph('<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-1.7 2.9-2.1-.5a7.8 7.8 0 0 1-1.7 1l-.5 2h-3.3l-.5-2a7.8 7.8 0 0 1-1.7-1l-2.1.5-1.7-2.9 1.1-1.8a7.2 7.2 0 0 1 0-2l-1.1-1.8 1.7-2.9 2.1.5a7.8 7.8 0 0 1 1.7-1l.5-2h3.3l.5 2a7.8 7.8 0 0 1 1.7 1l2.1-.5 1.7 2.9-1.1 1.8a7.2 7.2 0 0 1 0 2Z"/>'),'تنظیمات']
+];
 for(const [id,ico,label] of navItems){const b=document.createElement('button');b.type='button';if(id==='admin')b.hidden=true;b.dataset.layerTarget=id;b.innerHTML='<span class="fb-nav-icon" aria-hidden="true">'+ico+'</span><span>'+label+'</span>';b.addEventListener('click',()=>activate(id));nav.append(b)}
 const top=document.querySelector('header.top');if(top)top.after(nav);root.insertBefore(shell,layout);if(layout)layout.remove();
 const oldNav=document.querySelector('.bottomnav');if(oldNav)oldNav.remove();
