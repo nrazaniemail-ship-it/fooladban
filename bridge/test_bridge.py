@@ -122,6 +122,48 @@ class T(unittest.TestCase):
         self.assertEqual(series[0]["days"][0]["avg"], 1180000)
         self.assertEqual(series[0]["days"][1]["volume"], 450)
 
+
+    def test_scheduled_sync_reads_only_registered_ime_sources_and_confirms_d1(self):
+        registry = [
+            {"id":"ime-rebar-1","source_kind":"ime","enabled":1,"external_symbol":"REBAR-16",
+             "currency":"IRT","measure_unit":"kg","tax_basis":"ime_trade_price"},
+            {"id":"pivan-1","source_kind":"pivan","enabled":1,"external_symbol":None,
+             "currency":"IRT","measure_unit":"kg","tax_basis":"market_price"},
+            {"id":"ime-disabled","source_kind":"ime","enabled":0,"external_symbol":"OLD",
+             "currency":"IRT","measure_unit":"kg","tax_basis":"ime_trade_price"},
+        ]
+        data = {"series":[{"symbol":"REBAR-16","unit":"تن","currency":"ریال",
+                           "days":[{"date":"1405/10/07","avg":1200000}]}]}
+        with (
+            patch.object(b, "worker_get", return_value=registry),
+            patch.object(b, "dispatch", return_value=data),
+            patch.object(b, "worker_post", return_value={"ok":True,"d1_saved":True}) as sender,
+            patch.object(b.time, "sleep"),
+        ):
+            summary = b.sync_registered_sources("https://api.example", "secret", 7)
+        self.assertEqual(summary, {"eligible":1,"saved":1,"duplicates":0,"failed":[]})
+        self.assertEqual(sender.call_args.args[2], "/integrations/ime/observation")
+        payload = sender.call_args.args[3]
+        self.assertEqual(payload["id"], "ime-rebar-1")
+        self.assertEqual(payload["symbol"], "REBAR-16")
+        self.assertEqual(payload["price"], 120000)
+        self.assertEqual(payload["trade_date"], "1405/10/07")
+
+    def test_scheduled_sync_does_not_count_unconfirmed_d1_write(self):
+        registry = [{"id":"ime-rebar-1","source_kind":"ime","enabled":1,"external_symbol":"REBAR-16",
+                     "currency":"IRT","measure_unit":"kg","tax_basis":"ime_trade_price"}]
+        data = {"series":[{"symbol":"REBAR-16","unit":"تن","currency":"ریال",
+                           "days":[{"date":"1405/10/07","avg":1200000}]}]}
+        with (
+            patch.object(b, "worker_get", return_value=registry),
+            patch.object(b, "dispatch", return_value=data),
+            patch.object(b, "worker_post", return_value={"ok":True,"d1_saved":False,"duplicate":False}),
+            patch.object(b.time, "sleep"),
+        ):
+            summary = b.sync_registered_sources("https://api.example", "secret", 7)
+        self.assertEqual(summary["saved"], 0)
+        self.assertEqual(summary["failed"][0]["error"], "ime_d1_write_not_confirmed")
+
     def test_foreign_origin_gets_no_cors_and_unknown_route_is_404(self):
         _, headers, _ = self.get("/v1/catalog", {"X-Bridge-Token":"tok","Origin":"https://evil.example"})
         self.assertNotIn("Access-Control-Allow-Origin", headers)
