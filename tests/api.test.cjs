@@ -251,3 +251,17 @@ test('public refresh updates an existing source configuration before fetching th
   assert.ok(calls.some(x=>x.sql.includes('ON CONFLICT(id) DO UPDATE')));
  }finally{global.fetch=oldFetch}
 });
+
+test('public refresh accepts an ID-only request and reuses the registered source configuration',async()=>{
+ const source={id:'registered-id',product_key:'hot-rolled-black-flat',product_name:'ورق گرم سیاه تخت',specification:'ST37 · ۲×۱۰۰۰×۲۰۰۰ · فولاد مبارکه',source_kind:'factory',market:'Iran',url:'https://prices.example.com/registered',parser_mode:'regex',selector:null,regex:'price: ([0-9]+)',json_path:'price',currency:'IRT',measure_unit:'kg',delivery:'انبار تهران',tax_basis:'ex_vat',interval_minutes:15,enabled:1};
+ const rows=new Map([[source.id,{...source}]]);let fetched='';
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async first(){if(sql.includes('SELECT * FROM sources WHERE id=?'))return rows.get(this.args[0])||null;return null},async run(){if(sql.includes('INSERT INTO sources')){const a=this.args;rows.set(a[0],{...source,id:a[0],product_key:a[1],product_name:a[2],specification:a[3],source_kind:a[4],market:a[5],url:a[6],parser_mode:a[7],selector:a[8],regex:a[9],json_path:a[10],currency:a[11],measure_unit:a[12],delivery:a[13],tax_basis:a[14],interval_minutes:a[15],enabled:a[16]})}return{success:true}},async all(){return{results:[]}}}}};
+ const oldFetch=global.fetch;global.fetch=async url=>{fetched=String(url);return new Response('price: 175500',{status:200,headers:{'content-type':'text/plain'}})};
+ try{
+  const env={DB,APP_ORIGIN:'https://nrazaniemail-ship-it.github.io',ALLOWED_HOSTS:'prices.example.com'};
+  const req=new Request('https://api.example.workers.dev/public/refresh',{method:'POST',headers:{origin:env.APP_ORIGIN,'cf-connecting-ip':'203.0.113.12','content-type':'application/json'},body:JSON.stringify({sources:[{id:source.id}]})});
+  const res=await worker.default.fetch(req,env),body=await res.json();
+  assert.equal(res.status,200);assert.equal(body.results[0].ok,true);assert.equal(body.results[0].price,175500);
+  assert.equal(fetched,source.url);assert.equal(rows.get(source.id).product_key,source.product_key);
+ }finally{global.fetch=oldFetch}
+});
