@@ -161,11 +161,11 @@ export default {
     const ipDigest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip));
     const ipKey=[...new Uint8Array(ipDigest)].map(x=>x.toString(16).padStart(2,'0')).join('');
     const started=now();
-    const throttle=await env.DB.prepare(\`INSERT INTO public_refresh_limits(id,window_started_at,request_count) VALUES(?,?,1)
+    const throttle=await env.DB.prepare(`INSERT INTO public_refresh_limits(id,window_started_at,request_count) VALUES(?,?,1)
      ON CONFLICT(id) DO UPDATE SET
       window_started_at=CASE WHEN public_refresh_limits.window_started_at<=excluded.window_started_at-60000 THEN excluded.window_started_at ELSE public_refresh_limits.window_started_at END,
       request_count=CASE WHEN public_refresh_limits.window_started_at<=excluded.window_started_at-60000 THEN 1 ELSE public_refresh_limits.request_count+1 END
-     RETURNING request_count\`).bind(ipKey,started).first();
+     RETURNING request_count`).bind(ipKey,started).first();
     if(Number(throttle?.request_count||0)>30)return json({error:'refresh_rate_limited',retry_after_seconds:60},429,cors);
     let payload;
     try{payload=await request.json()}catch{return json({error:'invalid_json'},400,cors)}
@@ -191,9 +191,9 @@ export default {
       if(!['auto','json','regex','selector'].includes(source.parser_mode))throw Error('invalid_parser_mode');
       if(source.regex.length>300||source.json_path.length>200||source.selector.length>120||source.specification.length>500)throw Error('parser_config_too_long');
       validPublicUrl(source.url,(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean));
-      await env.DB.prepare(\`INSERT INTO sources(id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,created_at)
+      await env.DB.prepare(`INSERT INTO sources(id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,created_at)
        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)
-       ON CONFLICT(id) DO UPDATE SET product_key=excluded.product_key,product_name=excluded.product_name,specification=excluded.specification,source_kind=excluded.source_kind,market=excluded.market,url=excluded.url,parser_mode=excluded.parser_mode,selector=excluded.selector,regex=excluded.regex,json_path=excluded.json_path,currency=excluded.currency,measure_unit=excluded.measure_unit,delivery=excluded.delivery,tax_basis=excluded.tax_basis,interval_minutes=excluded.interval_minutes,enabled=1\`)
+       ON CONFLICT(id) DO UPDATE SET product_key=excluded.product_key,product_name=excluded.product_name,specification=excluded.specification,source_kind=excluded.source_kind,market=excluded.market,url=excluded.url,parser_mode=excluded.parser_mode,selector=excluded.selector,regex=excluded.regex,json_path=excluded.json_path,currency=excluded.currency,measure_unit=excluded.measure_unit,delivery=excluded.delivery,tax_basis=excluded.tax_basis,interval_minutes=excluded.interval_minutes,enabled=1`)
        .bind(source.id,source.product_key,source.product_name,source.specification,source.source_kind,source.market,source.url,source.parser_mode,source.selector||null,source.regex||null,source.json_path,source.currency,source.measure_unit,source.delivery,source.tax_basis,source.interval_minutes,started).run();
       const body=await fetchSafe(source,env),price=parse(body,source),{normalized}=await recordObservation(env,source,price,now());
       results.push({id:source.id,ok:true,price,currency:source.currency,measure_unit:source.measure_unit,irr_per_kg:normalized,observed_at:started});
