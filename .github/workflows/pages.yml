@@ -100,7 +100,7 @@ jobs:
           mkdir -p dist/core dist/icons dist/react
           cp index.html manifest.webmanifest icon.svg sw.js dist/
           cp core/*.js dist/core/
-          cp icons/*.png dist/icons/
+          cp icons/*.png icons/*.svg dist/icons/
           cp -R frontend/dist/. dist/react/
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
