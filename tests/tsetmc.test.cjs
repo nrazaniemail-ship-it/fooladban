@@ -24,6 +24,13 @@ test('search maps TSETMC identity fields and drops incomplete/invalid records',a
  assert.equal(result.length,2);
  assert.deepEqual(result[0],{insCode:'12345678901234567',symbol:'فولاد',name:'فولاد مبارکه',flow:1,isin:'IRO1FOLD0001'});
 });
+test('preserves unquoted 17-digit insCode values without JavaScript precision loss',async()=>{
+ const {searchInstruments}=await modulePromise;
+ const exact='12345678901234567';
+ const raw='{"instrumentSearch":[{"insCode":12345678901234567,"lVal18AFC":"فولاد","lVal30":"فولاد مبارکه"}]}';
+ const result=await searchInstruments('فولاد',async()=>response(raw));
+ assert.equal(result[0].insCode,exact);
+});
 test('rejects too-short search before contacting TSETMC',async()=>{
  const {searchInstruments}=await modulePromise;
  let called=false;
