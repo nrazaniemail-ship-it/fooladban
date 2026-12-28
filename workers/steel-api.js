@@ -208,8 +208,9 @@ export default {
       if(!stored||stored.url!==source.url||stored.product_key!==source.product_key||stored.product_name!==source.product_name||String(stored.specification||'')!==source.specification||String(stored.market||'')!==source.market||stored.currency!==source.currency||stored.measure_unit!==source.measure_unit||stored.source_kind!==source.source_kind||stored.parser_mode!==source.parser_mode||String(stored.selector||'')!==source.selector||String(stored.regex||'')!==source.regex||String(stored.json_path||'price')!==source.json_path||String(stored.delivery||'')!==source.delivery||String(stored.tax_basis||'')!==source.tax_basis)throw Error('source_configuration_conflict');
       if(!stored.enabled)throw Error('source_disabled');
       Object.assign(source,stored);
-      const body=await fetchSafe(source,env),price=parse(body,source),{normalized}=await recordObservation(env,source,price,now());
-      results.push({id:source.id,ok:true,price,currency:source.currency,measure_unit:source.measure_unit,irr_per_kg:normalized,observed_at:started});
+      const body=await fetchSafe(source,env),price=parse(body,source),observedAt=now();
+      const { normalized }=await recordObservation(env,source,price,observedAt);
+      results.push({id:source.id,ok:true,price,currency:source.currency,measure_unit:source.measure_unit,irr_per_kg:normalized,observed_at:observedAt});
      }catch(error){
       if(item?.id)await recordFailure(env,String(item.id),error);
       results.push({id:String(item?.id||''),ok:false,error:String(error?.message||'source_check_failed').slice(0,160)});
