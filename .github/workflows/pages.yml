@@ -1,4 +1,4 @@
-name: Deploy Fooladban to GitHub Pages
+name: Deploy Fooladkar to GitHub Pages
 # Pages activation confirmed; publish the latest catalog, terminology and source-safety fixes.
 on:
   push:
