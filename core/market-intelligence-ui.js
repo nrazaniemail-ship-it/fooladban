@@ -31,7 +31,7 @@ function init(){
  #fbOpportunityRadar .fb-radar-metric small{display:block;color:var(--muted);font-size:.67rem}
  #fbOpportunityRadar .fb-radar-metric b{display:block;font-size:1.05rem;margin-top:3px}
  #fbOpportunityRadar .fb-radar-list{display:grid;gap:8px}
- #fbOpportunityRadar .fb-radar-card{padding:11px;border:1px solid var(--line);border-radius:11px;background:#071a2b55}
+ #fbOpportunityRadar .fb-radar-card{padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
  #fbOpportunityRadar .fb-radar-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:9px}
  #fbOpportunityRadar .fb-radar-card h3{margin:0;font-size:.84rem;line-height:1.7}
  #fbOpportunityRadar .fb-radar-status{font-size:.68rem;font-weight:800;border-radius:20px;padding:4px 8px;white-space:nowrap;border:1px solid var(--line)}
