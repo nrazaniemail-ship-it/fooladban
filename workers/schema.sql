@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS d1_diagnostics (
 -- Users, sessions and audit log (v2.0). Also created lazily by the API on first use.
 CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,username TEXT NOT NULL UNIQUE,display_name TEXT NOT NULL DEFAULT '',email TEXT NOT NULL DEFAULT '',role TEXT NOT NULL DEFAULT 'viewer',active INTEGER NOT NULL DEFAULT 1,password_hash TEXT NOT NULL,token_version INTEGER NOT NULL DEFAULT 0,failed_count INTEGER NOT NULL DEFAULT 0,locked_until INTEGER NOT NULL DEFAULT 0,must_change INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,last_login_at INTEGER);
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+CREATE TABLE IF NOT EXISTS user_invitations(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL,created_by TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',consumed_at INTEGER);
+CREATE INDEX IF NOT EXISTS idx_invites_user ON user_invitations(user_id,created_at);
 CREATE TABLE IF NOT EXISTS audit_log(id TEXT PRIMARY KEY,at INTEGER NOT NULL,actor TEXT NOT NULL,actor_role TEXT NOT NULL DEFAULT '',action TEXT NOT NULL,resource TEXT NOT NULL DEFAULT '',target TEXT NOT NULL DEFAULT '',detail TEXT NOT NULL DEFAULT '',ip TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log(at);
 
