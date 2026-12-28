@@ -5,12 +5,12 @@
  function parseAttributes(row){
   const commodity=first(row,'commodity','GoodsName','product_name'),packet=first(row,'packet','PacketName'),symbol=first(row,'symbol','Symbol'),producer=first(row,'producer','ProducerName'),warehouse=first(row,'warehouse','Warehouse'),deliveryDate=first(row,'delivery_date','DeliveryDate');
   const text=[commodity,packet,symbol].filter(Boolean).join(' ');
-  const gradeMatch=text.match(/\b(ST\s*\d{2,3}|S\s*\d{3}|A[1-4]|3SP|5SP|B\s*500\s*[A-Z]?|CK\s*\d{?\d*})\b/i);
-  const dims=[...text.matchAll(/(\d{2,4})\s*[x×*]\s*(\d{2,4})(?:\s*[x×*]\s*(\d{2,4}))?/g)].map(m=>m.slice(1).filter(Boolean).join('x'));
+  const gradeMatch=text.match(/\b(ST\s*\d{2,3}|S\s*\d{3}|A[1-4]|3SP|5SP|B\s*500\s*[A-Z]?|CK\s*\d{2,4})\b/i);
+  const dims=[...text.matchAll(/(\d{1,4})\s*[x×*]\s*(\d{2,4})(?:\s*[x×*]\s*(\d{2,5}))?/g)].map(m=>m.slice(1).filter(Boolean).join('x'));
   const dia=text.match(/(?:قطر|سایز|نمره)\s*(\d{1,2})\b/i)||text.match(/\b(?:میلگرد|rebar)\s*(\d{1,2})\b/i);
-  const thickness=text.match(/(?:ضخامت|ضخامت\s*ورق|ورق)\s*(\d+(?:\.\d+)?)\s*(?:میلی.?متر|میل)?/i);
-  const width=text.match(/(?:عرض)\s*(\d{3,4})/i);
-  const length=text.match(/(?:طول)\s*(\d{3,5})/i);
+  const thickness=text.match(/(?:ضخامت|ضخامت\s*ورق|ورق)\s*(\d+(?:\.\d+)?)\s*(?:میلی.?متر|میل)?/i)|| (dims[0]?.split('x').length===3?{1:dims[0].split('x')[0]}:null);
+  const width=text.match(/(?:عرض)\s*(\d{3,4})/i)|| (dims[0]?.split('x').length>=2?{1:dims[0].split('x')[1]}:null);
+  const length=text.match(/(?:طول)\s*(\d{3,5})/i)|| (dims[0]?.split('x').length===3?{1:dims[0].split('x')[2]}:null);
   const n=normalize(text);
   let form='';
   if(/کلاف|رول|coil/.test(n))form='coil';else if(/تخت|شیت|sheet/.test(n))form='flat';
