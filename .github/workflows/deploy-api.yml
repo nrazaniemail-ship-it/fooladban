@@ -94,6 +94,14 @@ jobs:
           printf '%s' "$response" | grep -q '"read":true'
           printf '%s' "$response" | grep -q '"cleanup":true'
 
+      - name: Verify unauthenticated manual price refresh endpoint
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+        run: |
+          status="$(curl --silent --show-error --output /tmp/refresh-response.json --write-out '%{http_code}' -X POST "$API_URL/public/refresh" -H 'Origin: https://nrazaniemail-ship-it.github.io' -H 'Content-Type: application/json' --data '{"sources":[]}')"
+          test "$status" = "400" || (cat /tmp/refresh-response.json && echo "Manual refresh endpoint returned unexpected HTTP $status" && exit 1)
+          grep -q 'sources_must_contain_1_to_10_items' /tmp/refresh-response.json
+          echo "Unauthenticated manual refresh endpoint is reachable and validates requests."
       - name: Verify live Pages CORS origin
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
