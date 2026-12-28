@@ -81,3 +81,9 @@ CREATE TABLE IF NOT EXISTS evidence_feed_runs (
  duration_ms INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_evidence_feed_runs_started ON evidence_feed_runs(feed_id,started_at DESC);
+
+
+-- Anonymous manual refresh throttling (hashed client IP; one-minute rolling window).
+CREATE TABLE IF NOT EXISTS public_refresh_limits (
+ id TEXT PRIMARY KEY, window_started_at INTEGER NOT NULL, request_count INTEGER NOT NULL DEFAULT 0
+);

@@ -31,10 +31,12 @@ test('Android launcher resources exist for every density',()=>{
   assert.ok(fs.existsSync(path.join(__dirname,`../app/src/main/res/mipmap-${d}/${n}.png`)),d+'/'+n);
 });
 
-test('manual and scheduled refreshes share the active update instead of rejecting',()=>{
+test('manual refresh queues behind an active scheduled update',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
- assert.match(html,/let checkingPromise=null,lastCheckAll=0;function checkAll\(one\)\{if\(checkingPromise\)return checkingPromise;/);
+ assert.match(html,/let checkingPromise=null,lastCheckAll=0;function checkAll\(one\)\{if\(checkingPromise\)return checkingPromise\.then\(\(\)=>checkAll\(one\)\);/);
  assert.match(html,/return run\.finally\(\(\)=>\{if\(checkingPromise===run\)checkingPromise=null\}\)/);
  assert.doesNotMatch(html,/if\(checking\)return false/);
  assert.doesNotMatch(html,/بروزرسانی دیگری در حال اجراست/);
+ assert.match(html,/window\.FooladbanRefreshAll=async function\(\)/);
+ assert.match(html,/window\.FooladbanMarketConfig\?\.selectedProducts/);
 });
