@@ -1,0 +1,49 @@
+name: Probe IME upstream reachability
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ime-upstream-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probe public IME read-only market endpoint
+        run: |
+          python - <<'PY'
+          import json, time
+          from bridge.ime_bridge import fetch_trades, jalali_today
+          started = time.monotonic()
+          try:
+              day = jalali_today()
+              rows = fetch_trades(day, day)
+              elapsed = round((time.monotonic() - started) * 1000)
+              print(json.dumps({
+                  "upstream": "ime.co.ir",
+                  "method": "GetAmareMoamelatList",
+                  "date": day.isoformat(),
+                  "http_result": "success",
+                  "latency_ms": elapsed,
+                  "row_count": len(rows),
+                  "error_type": None
+              }))
+          except Exception as exc:
+              elapsed = round((time.monotonic() - started) * 1000)
+              print(json.dumps({
+                  "upstream": "ime.co.ir",
+                  "method": "GetAmareMoamelatList",
+                  "http_result": "failed",
+                  "latency_ms": elapsed,
+                  "row_count": 0,
+                  "error_type": type(exc).__name__
+              }))
+              raise
+          PY
