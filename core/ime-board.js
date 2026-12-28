@@ -31,7 +31,7 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');return{url:cleanUrl(s.url),token:String(s.token||'').slice(0,200),terms:cleanTerms(s.terms).length?cleanTerms(s.terms):DEFAULTS.terms}}catch{return{...DEFAULTS}}}
 function save(c){try{localStorage.setItem(KEY,JSON.stringify(c))}catch{}}
 let cfg=load();
-const style=el('style');style.textContent=`#fbIme{background:linear-gradient(145deg,var(--panel),#102035);border:1px solid var(--line);border-radius:16px;padding:15px;margin:0 0 14px}
+const style=el('style');style.textContent=`#fbIme{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:0 0 14px}
 #fbIme h2{font-size:1rem;margin:0 0 6px}#fbIme h3{font-size:.86rem;color:var(--gold);margin:14px 0 8px}#fbIme .im-note{font-size:.72rem;color:var(--muted);line-height:1.9;margin:0 0 8px}
 #fbIme .im-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#fbIme label{display:grid;gap:4px;font-size:.74rem;color:var(--muted)}
 #fbIme input{width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
