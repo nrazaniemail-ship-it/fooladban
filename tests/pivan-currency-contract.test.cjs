@@ -10,6 +10,10 @@ test('Pivan quotes are stored as Toman (IRT), not Rial (IRR)', () => {
   assert.doesNotMatch(migration, /currency:"IRR"/);
   assert.match(migration, /s\.currency!==source\.currency/);
 
+  const worker = fs.readFileSync('workers/steel-api.js', 'utf8');
+  assert.equal((worker.match(/s\\.currency==='IRT' AND o\\.currency==='IRR' AND s\\.url LIKE '%pivan\\.co\\/product-category\\/sheet\\/st37-sheet\\/%'/g) || []).length, 3);
+  assert.equal((worker.match(/THEN o\\.raw_price\\*10 ELSE o\\.irr_per_kg END AS irr_per_kg/g) || []).length, 3);
+
   const liveCheck = workflow.split('name: Verify live Pivan refresh is recorded in D1')[1]
     .split('name: Verify live Pages CORS origin')[0];
   assert.match(liveCheck, /s\.currency==="IRT"/);
