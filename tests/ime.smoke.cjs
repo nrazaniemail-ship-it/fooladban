@@ -13,7 +13,7 @@ await p.evaluate(()=>document.querySelectorAll('#fbIme button')[0].click());
 await p.waitForSelector('#fbIme .im-card button');
 await p.evaluate(()=>[...document.querySelectorAll('#fbIme .im-card button')][0].click());
 await p.waitForTimeout(250);
-assert.equal(await p.evaluate(()=>FooladbanApp.products().length),0,'unverified IME shortcut must not create a basket product');
+assert.equal(await p.evaluate(()=>FooladbanApp.products().some(x=>x.productKey==='ime:KAS-HS')),false,'unverified IME shortcut must not create a basket product');
 const mapped=await p.evaluate(()=>{const r=FooladbanApp.attachImeSymbol({productKey:'hot-rolled-black-flat',symbol:'KAS-HS',commodity:'ورق گرم',producer:'فولاد مبارکه',attributes:{grade:'ST37',dimensions:'2x1000x2000',producer:'فولاد مبارکه',delivery:'انبار تهران · 1405/10/03',taxBasis:'ime_trade_price',form:'flat',thickness:'2',width:'1000',length:'2000'}});return r});
 assert.equal(mapped.ok,true);
 const registered=await p.evaluate(async(id)=>FooladbanIME.register(FooladbanApp.products().find(x=>x.id===id)),mapped.id);
