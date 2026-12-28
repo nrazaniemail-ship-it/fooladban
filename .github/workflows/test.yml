@@ -70,22 +70,18 @@ jobs:
           const base=process.env.API_URL, headers={authorization:"Bearer "+process.env.API_TOKEN,accept:"application/json"};
           const response=await fetch(base+"/sources",{headers,signal:AbortSignal.timeout(30000)});
           if(!response.ok)throw new Error("admin_sources_http_"+response.status);
-          const rows=await response.json(), keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
+          const rows=await response.json();
           const sourceSummary=rows.map(s=>({id:s.id,product_key:s.product_key,url:s.url,specification:s.specification,delivery:s.delivery,tax_basis:s.tax_basis,measure_unit:s.measure_unit,enabled:s.enabled}));
           console.log("LIVE_SOURCE_REGISTRY="+JSON.stringify(sourceSummary));
-          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www\./,"")==="pivan.co"}catch{return false}};
-          const normalize=s=>String(s||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[×*]/g,"x").toLowerCase();
-          const checked=keys.map(key=>{
-            const found=rows.filter(s=>s.product_key===key&&isPivan(s));
-            if(found.length!==1)throw new Error(key+"_pivan_source_count_"+found.length);
-            const s=found[0], spec=normalize(s.specification);
-            if(!(s.enabled===1||s.enabled===true))throw new Error(key+"_pivan_source_disabled");
-            if(!/\bst\s*37\b/.test(spec)||!spec.includes("فولاد مبارکه")||!spec.includes("2")||!spec.includes("1000"))throw new Error(key+"_pivan_grade_factory_or_dimensions_invalid");
-            if(key==="hot-rolled-black-flat"&&!spec.includes("2000"))throw new Error(key+"_pivan_flat_length_missing");
-            if(!s.delivery||!["inc_vat","ex_vat"].includes(s.tax_basis)||s.measure_unit!=="kg")throw new Error(key+"_pivan_delivery_tax_or_unit_invalid");
-            return {id:s.id,product_key:key,enabled:s.enabled,specification:s.specification,delivery:s.delivery,tax_basis:s.tax_basis,measure_unit:s.measure_unit};
-          });
-          console.log("PIVAN_SOURCE_PREFLIGHT_PASS="+JSON.stringify(checked));
+          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www[.]/,"")==="pivan.co"}catch{return false}};
+          const pivan=rows.filter(isPivan);
+          if(!pivan.length)throw new Error("no_registered_pivan_sources_to_migrate");
+          const flatId=pivan.some(s=>s.id==="pivan-hot-rolled-sheet-2mm-mobarakeh-1250x2500-tehran")
+            ?"pivan-hot-rolled-sheet-2mm-mobarakeh-1250x2500-tehran"
+            :"pivan-st37-flat-2x1000x2000-mobarakeh-tehran";
+          const coilId="pivan-st37-coil-2x1000-mobarakeh-isfahan";
+          const disable=pivan.filter(s=>["black-sheet","hot-rolled-sheet","hot-rolled-black-flat","hot-rolled-black-coil"].includes(s.product_key)&&s.id!==flatId&&s.id!==coilId).map(s=>s.id);
+          console.log("PIVAN_MIGRATION_PLAN="+JSON.stringify({registered:pivan.length,reconfigureFlatId:flatId,createOrUpdateCoilId:coilId,disableIds:disable}));
           JS
       - name: Inspect live D1 sheet source and observation records
         if: github.event_name == 'workflow_dispatch'
