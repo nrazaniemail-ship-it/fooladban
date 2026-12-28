@@ -7,7 +7,7 @@ import { IntelligenceSearchPage } from "../pages/IntelligenceSearchPage";
 import { EvidenceReviewPage } from "../pages/EvidenceReviewPage";
 import { ModuleOverviewPage } from "../pages/ModuleOverviewPage";
 import { ModuleStatusPage } from "../pages/ModuleStatusPage";
-import { modules, canonicalRoute } from "./moduleRegistry";
+import { canonicalRoute } from "./moduleRegistry";
 import { theme } from "../theme/theme";
 const queryClient = new QueryClient({defaultOptions:{queries:{staleTime:30_000,gcTime:300_000,retry:1,refetchOnWindowFocus:false},mutations:{retry:0}}});
 const dataProvider = {
