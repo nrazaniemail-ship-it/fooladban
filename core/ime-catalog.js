@@ -19,7 +19,7 @@
   return {grade:gradeMatch?.[1]?.replace(/\s+/g,'').toUpperCase()||'',producer,dimensions:dims[0]||'',diameter:dia?.[1]||'',thickness:thickness?.[1]||'',width:width?.[1]||'',length:length?.[1]||'',form,subtype,variant,delivery:[warehouse,deliveryDate].filter(Boolean).join(' · '),taxBasis:'ime_trade_price',warehouse,deliveryDate,commodity,packet,symbol};
  }
  function resolve(row,identityApi=root.FooladbanMarketIdentity){
-  const attrs=parseAttributes(row),name=[attrs.commodity,attrs.packet].filter(Boolean).join(' ');
+  const attrs=parseAttributes(row);let name=[attrs.commodity,attrs.packet].filter(Boolean).join(' ');if(/ورق گرم|ورق سیاه/.test(normalize(attrs.commodity))&&attrs.form)name=[attrs.commodity,attrs.form==='flat'?'تخت':'کلاف',attrs.packet].filter(Boolean).join(' ');
   if(!identityApi?.identify)return{matched:false,reason:'identity_registry_unavailable',attributes:attrs};
   const found=identityApi.identify(name,attrs);
   if(!found?.matched)return{matched:false,reason:found?.reason||'unrecognized_market_name',candidates:found?.candidates||[],attributes:attrs};
