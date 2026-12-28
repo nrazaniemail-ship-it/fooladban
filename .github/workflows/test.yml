@@ -116,7 +116,7 @@ jobs:
                           break
               print("Matching Pivan rows:", hits)
               if not hits:
-                  for term in ("ورق سیاه - 2", "رول عرض 100", "200x100"):
+                  for term in ("۱۹۳,۰۰۰", "۱۷۵,۵۰۰", "193,000", "175,500", "ورق سیاه ضخامت 2", "ورق سیاه - 2", "رول عرض 100", "200x100"):
                       pos = page.find(term)
                       if pos >= 0:
                           print("RAW CONTEXT", term, page[max(0,pos-160):pos+900])
