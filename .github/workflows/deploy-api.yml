@@ -212,3 +212,4 @@ jobs:
         run: |
           response="$(curl --retry 8 --retry-delay 5 --retry-all-errors --fail --silent --show-error -H 'Origin: https://nrazaniemail-ship-it.github.io' "$API_URL/public/evidence?limit=100")"
           printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const rows=JSON.parse(s);if(!Array.isArray(rows))throw Error("evidence_response_must_be_array");if(rows.some(row=>row.status!=="verified"))throw Error("public_evidence_contains_unverified_record");console.log("Public verified evidence records:",rows.length);})'
+# IME ingest token is provisioned from FOOLADB_IME_INGEST_TOKEN during deploy.
