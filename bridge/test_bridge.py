@@ -134,10 +134,12 @@ class T(unittest.TestCase):
         ]
         data = {"series":[{"symbol":"REBAR-16","unit":"تن","currency":"ریال",
                            "days":[{"date":"1405/10/07","avg":1200000}]}]}
-        with patch.object(b, "worker_get", return_value=registry), \\
-             patch.object(b, "dispatch", return_value=data), \\
-             patch.object(b, "worker_post", return_value={"ok":True,"d1_saved":True}) as sender, \\
-             patch.object(b.time, "sleep"):
+        with (
+            patch.object(b, "worker_get", return_value=registry),
+            patch.object(b, "dispatch", return_value=data),
+            patch.object(b, "worker_post", return_value={"ok":True,"d1_saved":True}) as sender,
+            patch.object(b.time, "sleep"),
+        ):
             summary = b.sync_registered_sources("https://api.example", "secret", 7)
         self.assertEqual(summary, {"eligible":1,"saved":1,"duplicates":0,"failed":[]})
         self.assertEqual(sender.call_args.args[2], "/integrations/ime/observation")
@@ -152,10 +154,12 @@ class T(unittest.TestCase):
                      "currency":"IRT","measure_unit":"kg","tax_basis":"ime_trade_price"}]
         data = {"series":[{"symbol":"REBAR-16","unit":"تن","currency":"ریال",
                            "days":[{"date":"1405/10/07","avg":1200000}]}]}
-        with patch.object(b, "worker_get", return_value=registry), \\
-             patch.object(b, "dispatch", return_value=data), \\
-             patch.object(b, "worker_post", return_value={"ok":True,"d1_saved":False,"duplicate":False}), \\
-             patch.object(b.time, "sleep"):
+        with (
+            patch.object(b, "worker_get", return_value=registry),
+            patch.object(b, "dispatch", return_value=data),
+            patch.object(b, "worker_post", return_value={"ok":True,"d1_saved":False,"duplicate":False}),
+            patch.object(b.time, "sleep"),
+        ):
             summary = b.sync_registered_sources("https://api.example", "secret", 7)
         self.assertEqual(summary["saved"], 0)
         self.assertEqual(summary["failed"][0]["error"], "ime_d1_write_not_confirmed")
