@@ -22,6 +22,8 @@ for key, label in (
 ):
     assert key in catalog and label in catalog, f"Missing catalog entry: {key}"
 assert "محصول" not in html and "محصول" not in catalog, "Legacy product terminology remains in the Persian UI"
+assert "background:linear-gradient(145deg,#ffffff 0%,#f0f6fa 100%)" in html, "Settings/scenario cards must use a light surface"
+assert "background:linear-gradient(145deg,var(--panel),#102035)" not in html, "Dark settings/scenario gradient remains in the UI"
 assert "p.productGrade,p.productSize,p.productManufacturer,p.specification" in html, "Product specifications are not synchronized to the API"
 assert "./core/ime-catalog.js" in html, "IME identity resolver is not loaded"
 assert "attachImeSymbol(spec)" in html, "Selected basket cannot attach a confirmed IME symbol"
