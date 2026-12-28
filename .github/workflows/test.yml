@@ -46,6 +46,18 @@ jobs:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
           APP_ORIGIN: https://nrazaniemail-ship-it.github.io
         run: node tests/live-market-api.smoke.mjs
+      - name: Verify production D1 write, read and cleanup for PR 31
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 31
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
+        run: |
+          test -n "$API_TOKEN" || (echo "Missing FOOLADB_API_TOKEN secret" && exit 1)
+          response="$(curl --retry 4 --retry-delay 3 --retry-all-errors --fail --silent --show-error -X POST "$API_URL/admin/diagnostics/d1" -H "Authorization: Bearer $API_TOKEN")"
+          echo "$response"
+          printf '%s' "$response" | grep -q '"write":true'
+          printf '%s' "$response" | grep -q '"read":true'
+          printf '%s' "$response" | grep -q '"cleanup":true'
       - name: Inspect live D1 sheet source and observation records
         if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
