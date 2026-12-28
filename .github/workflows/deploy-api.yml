@@ -58,6 +58,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
           SESSION_SECRET: ${{ secrets.FOOLADB_SESSION_SECRET }}
+          INITIAL_MANAGER_PASSWORD: ${{ secrets.FOOLADB_INITIAL_MANAGER_PASSWORD }}
+          RESEND_API_KEY: ${{ secrets.FOOLADB_RESEND_API_KEY }}
+          MAIL_FROM: ${{ vars.FOOLADB_MAIL_FROM }}
+          APP_BASE_URL: ${{ vars.FOOLADB_APP_BASE_URL || 'https://nrazaniemail-ship-it.github.io/fooladban/' }}
           USD_IRR: ${{ secrets.FOOLADB_USD_IRR }}
           AED_IRR: ${{ secrets.FOOLADB_AED_IRR }}
           EUR_IRR: ${{ secrets.FOOLADB_EUR_IRR }}
@@ -68,7 +72,12 @@ jobs:
         run: |
           test -n "$API_TOKEN" || (echo "Missing FOOLADB_API_TOKEN secret" && exit 1)
           printf '%s' "$API_TOKEN" | npx --yes wrangler@4 secret put API_TOKEN --config workers/wrangler.toml
-          if [ -n "$SESSION_SECRET" ]; then printf '%s' "$SESSION_SECRET" | npx --yes wrangler@4 secret put SESSION_SECRET --config workers/wrangler.toml; fi
+          for name in SESSION_SECRET INITIAL_MANAGER_PASSWORD RESEND_API_KEY MAIL_FROM APP_BASE_URL; do
+            value="$(printenv "$name" || true)"
+            if [ -n "$value" ]; then printf '%s' "$value" | npx --yes wrangler@4 secret put "$name" --config workers/wrangler.toml; fi
+          done
+          if [ -z "$INITIAL_MANAGER_PASSWORD" ]; then echo "::warning::FOOLADB_INITIAL_MANAGER_PASSWORD is not set; the initial manager account will not be bootstrapped."; fi
+          if [ -z "$RESEND_API_KEY" ] || [ -z "$MAIL_FROM" ]; then echo "::warning::Email invitations remain disabled until FOOLADB_RESEND_API_KEY and FOOLADB_MAIL_FROM are configured."; fi
           for name in USD_IRR AED_IRR EUR_IRR CNY_IRR INR_IRR TRY_IRR GBP_IRR; do
             value="$(printenv "$name" || true)"
             if [ -n "$value" ]; then printf '%s' "$value" | npx --yes wrangler@4 secret put "$name" --config workers/wrangler.toml; fi
