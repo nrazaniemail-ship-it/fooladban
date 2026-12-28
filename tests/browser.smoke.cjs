@@ -117,10 +117,6 @@ const assert = require('node:assert/strict');
   const refreshedPriceText=await page.locator('#mcQuickPrice').innerText();
   const refreshedPriceDigits=refreshedPriceText.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,\s]/g,'');
   assert.ok(refreshedPriceDigits.includes('12345'),'Selected basket UI must show the refreshed price: '+refreshedPriceText);
-   publicRefreshFail=true;
-   await page.locator('#fbDashboardRefresh').click();
-   await page.waitForFunction(()=>document.querySelector('.mc-dashboard-record-error')?.textContent.includes('host_not_allowlisted'));
-   assert.match(await page.locator('.mc-dashboard-record-error').first().innerText(),/host_not_allowlisted/);
   await page.locator('#mcDashboardPicks [data-watch-action="edit"]').first().click();
   await page.locator('#pGrade').selectOption('A4');
   await page.waitForFunction(()=>{const b=document.querySelector('#productForm button[type=submit]');return !!b&&!b.disabled;},null,{timeout:15000});
@@ -221,6 +217,13 @@ const assert = require('node:assert/strict');
   });
   assert.ok(surfaceCheck.radar[0]>220&&surfaceCheck.radar[1]>220&&surfaceCheck.radar[2]>220,'Radar cards must use a light surface: '+JSON.stringify(surfaceCheck));
   assert.ok(surfaceCheck.tag[0]>220&&surfaceCheck.tag[1]>220&&surfaceCheck.tag[2]>220,'Dashboard tags must use a light surface: '+JSON.stringify(surfaceCheck));
+
+  await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
+  await page.locator('#mcDashboardPicks [data-toggle-watch]').first().click();
+  publicRefreshFail=true;
+  await page.locator('#fbDashboardRefresh').click();
+  await page.waitForFunction(()=>document.querySelector('.mc-dashboard-record-error')?.textContent.includes('host_not_allowlisted'));
+  assert.match(await page.locator('.mc-dashboard-record-error').first().innerText(),/host_not_allowlisted/);
 
   assert.deepEqual(errors,[]);
   console.log('Browser smoke test passed: six-layer navigation, product cards with monitoring, selected product registration, settings, fixed light theme, layer order and no runtime exceptions');
