@@ -1,6 +1,6 @@
 {
-  "name": "فولادبان | پایش بازار فولاد",
-  "short_name": "فولادبان",
+  "name": "فولادبین | نگاه هوشمند به بازار فولاد",
+  "short_name": "فولادبین",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "dir": "rtl",
   "background_color": "#f3f6f8",
   "theme_color": "#f3f6f8",
-  "description": "پایش و تحلیل قیمت زنجیره فولاد ایران و خاورمیانه",
+  "description": "نگاه هوشمند به بازار فولاد؛ بورس کالا، قیمت‌ها، تحلیل، اخبار و هوش مصنوعی",
   "icons": [
     {
       "src": "./icons/icon-192.png",
