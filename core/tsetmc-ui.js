@@ -41,7 +41,7 @@ const refresh=document.createElement('button');refresh.type='button';refresh.cla
 const watch=document.createElement('div');watch.className='tsetmc-watch';
 const note=document.createElement('p');note.className='tsetmc-note';note.textContent='قیمت‌ها از TSETMC و برحسب ریال به‌ازای هر سهم هستند. این بخش مستقل از قیمت محصولات فیزیکی و داده‌های بورس کالاست. اگر TSETMC دسترسی سرور را محدود کند، خطای منبع نمایش داده می‌شود و داده ساختگی جایگزین نخواهد شد.';
 panel.append(h,sub,form,results,status,watchHead,watch,note);
-host.prepend(panel);
+const intro=host.querySelector('.fb-layer-intro');if(intro)intro.after(panel);else host.prepend(panel);
 let items=[];try{const saved=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(saved))items=saved.filter(x=>x&&/^\d{5,24}$/.test(String(x.insCode))&&x.symbol&&x.name).slice(0,20)}catch{}
 const fa=n=>Number(n||0).toLocaleString('fa-IR',{maximumFractionDigits:0});
 function api(){let settings={};try{settings=JSON.parse(localStorage.getItem('fooladban.v1')||'{}').settings||{}}catch{}return String(settings.apiUrl||DEFAULT_API).replace(/\/+$/,'')}
