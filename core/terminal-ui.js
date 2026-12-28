@@ -6,6 +6,7 @@ function init(){
  if(!api||!nav||!dashboard||!products||document.body.classList.contains('fb-terminal'))return false;
  document.body.classList.add('fb-terminal');
  const dashboardNavLabel=nav.querySelector('[data-layer-target="dashboard"] span:last-child');if(dashboardNavLabel)dashboardNavLabel.textContent='میز معامله‌گری';
+ const moduleHub=document.createElement('button');moduleHub.type='button';moduleHub.className='fb-module-hub-link';moduleHub.setAttribute('aria-label','دسترسی به ماژول‌های فولادبان');moduleHub.innerHTML='<span class="fb-nav-icon" aria-hidden="true">▦</span><span>ماژول‌ها</span>';moduleHub.addEventListener('click',()=>{window.location.href='./react/#/modules'});nav.append(moduleHub);
  const style=document.createElement('style');
  style.id='fb-terminal-design-v1';
  style.textContent=`
@@ -113,7 +114,8 @@ body.fb-terminal table,body.fb-terminal th,body.fb-terminal td{background:#fff!i
 body.fb-terminal tr:nth-child(even){background:#f7f9fb!important}
 body.fb-terminal .fbk-tag,body.fb-terminal .tag{background:#edf4f9!important;color:#536c7d!important;border-color:#dce4eb!important}
 `;
-document.head.append(lightGuard);
+lightGuard.textContent += "\n/* Deep light theme for remaining runtime-generated market and selection cards. */\nbody.fb-terminal main.wrap [class*=\"option\"]:not(button),body.fb-terminal main.wrap [class*=\"choice\"]:not(button),body.fb-terminal main.wrap [class*=\"source\"]:not(button),body.fb-terminal main.wrap [class*=\"product\"]:not(button),body.fb-terminal main.wrap [class*=\"tile\"]:not(button),body.fb-terminal #fbToolkit,body.fb-terminal #fbIme,body.fb-terminal #fbSpread,body.fb-terminal .fb-tool-panel,body.fb-terminal .fb-recommendation,body.fb-terminal .tk-out,body.fb-terminal .im-card,body.fb-terminal #fbOpportunityRadar .fb-radar-card{background:#f5f8fa!important;background-image:none!important;color:#334454!important;border-color:#dce4eb!important;box-shadow:0 2px 9px rgba(31,57,75,.045)!important}\nbody.fb-terminal main.wrap [class*=\"option\"]:not(button) *,body.fb-terminal main.wrap [class*=\"choice\"]:not(button) *,body.fb-terminal main.wrap [class*=\"source\"]:not(button) *,body.fb-terminal main.wrap [class*=\"product\"]:not(button) *,body.fb-terminal main.wrap [class*=\"tile\"]:not(button){color:inherit}\nbody.fb-terminal main.wrap [class*=\"option\"] small,body.fb-terminal main.wrap [class*=\"choice\"] small,body.fb-terminal main.wrap [class*=\"source\"] small,body.fb-terminal main.wrap [class*=\"product\"] small,body.fb-terminal main.wrap [class*=\"tile\"] small{color:#687987!important}\nbody.fb-terminal #fbToolkit,body.fb-terminal #fbIme,body.fb-terminal #fbSpread,body.fb-terminal .fb-tool-panel{background:#fff!important;color:#252f3a!important}\nbody.fb-terminal #fbToolkit input,body.fb-terminal #fbToolkit select,body.fb-terminal #fbIme input,body.fb-terminal #fbSpread input,body.fb-terminal .fb-tool-panel input,body.fb-terminal .fb-tool-panel select,body.fb-terminal .fb-compare-controls select,body.fb-terminal .fb-assistant-form input,body.fb-terminal .fb-assistant-form select,body.fb-terminal .fb-assistant-form textarea{background:#fff!important;color:#252f3a!important;border-color:#d4dfe6!important}\nbody.fb-terminal .fb-module-hub-link{background:#eaf4fc!important;color:#1769aa!important;border:1px solid #cfe1ef!important}\n";
+ document.head.append(lightGuard);
  // The product-registration workflow belongs in Products, not on the trader landing page.
  const add=$('addPanel');
  if(add&&!products.contains(add))products.append(add);
@@ -125,6 +127,7 @@ document.head.append(lightGuard);
  copy.append(eyebrow,title,subtitle);
  const actions=document.createElement('div');actions.className='fb-terminal-actions';
  const refresh=$('fbDashboardRefresh');if(refresh)actions.append(refresh);
+ const modulesButton=document.createElement('button');modulesButton.type='button';modulesButton.className='btn';modulesButton.textContent='دسترسی به ماژول‌ها';modulesButton.addEventListener('click',()=>{window.location.href='./react/#/modules'});actions.append(modulesButton);
  const productsButton=document.createElement('button');productsButton.type='button';productsButton.className='btn';productsButton.textContent='مدیریت محصولات';productsButton.addEventListener('click',()=>api.activate('products'));actions.append(productsButton);
  const analysisButton=document.createElement('button');analysisButton.type='button';analysisButton.className='btn';analysisButton.textContent='تحلیل بازار';analysisButton.addEventListener('click',()=>api.activate('analysis'));actions.append(analysisButton);
  hero.append(copy,actions);dashboard.prepend(hero);
