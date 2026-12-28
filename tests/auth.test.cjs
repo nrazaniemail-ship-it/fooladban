@@ -31,13 +31,13 @@ test('email invitation is single-use and activates an expert account',async()=>{
  const activated=await call('/auth/activate',{method:'POST',body:{token,password:'StrongPass123'}});assert.equal(activated.status,200);assert.equal(activated.json.user.active,true);assert.equal(activated.json.user.role,'expert');assert.equal((await login('sara','StrongPass123')).status,200);assert.equal((await call('/auth/activate',{method:'POST',body:{token,password:'AnotherPass123'}})).status,410);
  }finally{global.fetch=original}
 });
-test('PBKDF2 password hashes preserve the encoded algorithm, work factor and salt delimiters',async()=>{const hash=await auth.hashPassword('ProbePass123');assert.match(hash,/^pbkdf2\\$100000\\$/);assert.equal(await auth.verifyPassword('ProbePass123',hash),true);assert.equal(await auth.verifyPassword('wrong',hash),false)});
+test('PBKDF2 password hashes preserve the encoded algorithm, work factor and salt delimiters',async()=>{const hash=await auth.hashPassword('ProbePass123');assert.match(hash,/^pbkdf2\$100000\$/);assert.equal(await auth.verifyPassword('ProbePass123',hash),true);assert.equal(await auth.verifyPassword('wrong',hash),false)});
 test('weak passwords and bad usernames are rejected',async()=>{
  assert.equal((await call('/auth/bootstrap',{method:'POST',token:'svc-token',body:{username:'ab',password:PW}})).json.error,'invalid_username');
  assert.equal((await call('/auth/bootstrap',{method:'POST',token:'svc-token',body:{username:'admin',password:'short1'}})).json.error,'password_too_short');
  assert.equal((await call('/auth/bootstrap',{method:'POST',token:'svc-token',body:{username:'admin',password:'onlyletterslong'}})).json.error,'password_needs_letter_and_digit')});
 test('login failure is generic, locks after 5 tries and audits',async()=>{
- const tok=await adminToken();await mkUser(tok,'sara','viewer');
+ const tok=await adminToken();await mkUser(tok,'sara','expert');
  for(let i=0;i<5;i++){const r=await login('sara','wrong-password-1');assert.equal(r.status,401);assert.equal(r.json.error,'invalid_credentials')}
  assert.equal((await login('nobody')).json.error,'invalid_credentials');
  const locked=await login('sara');assert.equal(locked.status,429);
