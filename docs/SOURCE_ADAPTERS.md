@@ -10,7 +10,7 @@ This release adds a conservative source-adapter layer. It identifies known domai
 | AhanOnline | Product/Offer JSON-LD, itemprop and OpenGraph price extraction | Requires a direct product page. A site search or homepage is not a product quote. |
 | Markazeahan | Same conservative structured extraction | Product-specific selectors/API have not yet been validated. |
 | Iromart | Same conservative structured extraction | Dynamic pages may not expose a server-readable price. |
-| Pivan | Same conservative structured extraction | Direct product page and specification match required. |
+| Pivan | Dedicated table parser for ST37 hot-rolled flat sheet and coil; checks thickness, dimensions, grade/page, maker, form, delivery, unit and explicit tax column | Live Worker-to-D1 verification currently covers only two exact Mobarakeh ST37 sheet identities (flat 2×1000×2000, Tehran; coil 2×1000, Isfahan). Other Pivan product families remain unsupported and fail closed. |
 | AhanPrice | Same conservative structured extraction | Price table/date/unit need source-specific validation. |
 | Trading Economics | Product catalogue can map selected keys to benchmark pages; structured/meta price extraction attempted | A benchmark/CFD is not necessarily a physical transaction price. Some catalogue items map only to a broad steel benchmark; do not treat them as exact product equivalents. |
 
@@ -19,7 +19,9 @@ This release adds a conservative source-adapter layer. It identifies known domai
 - Known sources do not fall back to a loose text-number search when structured extraction fails. They return `adapter_price_not_found`.
 - A successful parse is not sufficient by itself to establish product comparability. Currency, unit, tax basis, delivery terms, grade, size and timestamp must still be checked.
 - The current parser does not discover domestic product URLs automatically. A direct product URL is still needed for those sites.
-- No source has been marked production-verified by a successful fetch from the deployed Cloudflare Worker in this release.
+- Pivan's two exact ST37 sheet identities above have passed a live fetch and D1 observation verification through the deployed Cloudflare Worker. This does not imply support for all Pivan categories.
+- Pivan publishes these table prices in Toman; their source currency must be `IRT` (not `IRR`) so the ledger's Rial normalization does not introduce a tenfold error.
+- IME upstream access from GitHub-hosted runners remains unverified/unavailable; no live IME feed is enabled.
 - Central ingestion still depends on the user's Cloudflare D1/Worker setup and approved host allowlist.
 
 ## Next integration work
