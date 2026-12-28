@@ -14,13 +14,14 @@ const assert = require('node:assert/strict');
   await page.route('https://example.invalid/**',route=>route.abort());
   // Keep the UI smoke test deterministic: price refresh is covered by API smoke tests,
   // while this test verifies form lifecycle without depending on live upstream sources.
-  let publicRefreshCalls=0,publicRefreshFail=false;
+  let publicRefreshCalls=0,publicRefreshFail=false,delayNextRefresh=false;
   await page.route('https://fooladban-steel-api.n-razaniemail.workers.dev/**',async route=>{
    const url=new URL(route.request().url()),path=url.pathname;
    if(path==='/public/refresh'){
     publicRefreshCalls++;
     let payload={};try{payload=route.request().postDataJSON()||{}}catch{}
     const results=(payload.sources||[]).map(source=>publicRefreshFail?({id:source.id,ok:false,error:'host_not_allowlisted'}):({id:source.id,ok:true,price:12345,irr_per_kg:12345,observed_at:Date.now()}));
+    if(delayNextRefresh){delayNextRefresh=false;await new Promise(resolve=>setTimeout(resolve,700))}
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results})});
    }
    if(['/public/sources','/public/market','/public/events'].includes(path)||path==='/public/observations')
@@ -105,7 +106,11 @@ const assert = require('node:assert/strict');
   await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
   const refreshCallsBefore=publicRefreshCalls;
   const basketRefreshResponse=page.waitForResponse(r=>r.url().includes('/public/refresh')&&r.request().method()==='POST'&&publicRefreshCalls>refreshCallsBefore);
+  delayNextRefresh=true;
   await page.locator('#fbDashboardRefresh').click();
+  const refreshButton=page.locator('#fbDashboardRefresh');
+  await page.waitForFunction(()=>{const b=document.querySelector('#fbDashboardRefresh');return b?.disabled&&b.classList.contains('is-loading')&&getComputedStyle(b.querySelector('.fb-dashboard-refresh-spinner')).display!=='none'&&b.querySelector('.fb-dashboard-refresh-label')?.textContent.includes('در حال بروزرسانی')});
+  assert.equal(await refreshButton.getAttribute('aria-busy'),'true','Refresh button must announce its busy state');
   const basketRefreshPayload=await (await basketRefreshResponse).json();
   assert.equal(basketRefreshPayload.results?.[0]?.ok,true,'Selected-basket refresh must receive a successful source result');
   await page.waitForFunction(()=>document.querySelector('#fbDashboardRefresh')?.disabled===false&&document.querySelector('#fbDashboardRefresh')?.classList.contains('is-done'));
