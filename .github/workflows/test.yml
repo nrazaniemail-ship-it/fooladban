@@ -58,6 +58,31 @@ jobs:
           printf '%s' "$response" | grep -q '"write":true'
           printf '%s' "$response" | grep -q '"read":true'
           printf '%s' "$response" | grep -q '"cleanup":true'
+      - name: Verify registered Pivan sheet source identity before PR 31 merge
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 31
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const base=process.env.API_URL, headers={authorization:"Bearer "+process.env.API_TOKEN,accept:"application/json"};
+          const response=await fetch(base+"/sources",{headers,signal:AbortSignal.timeout(30000)});
+          if(!response.ok)throw new Error("admin_sources_http_"+response.status);
+          const rows=await response.json(), keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
+          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www\./,"")==="pivan.co"}catch{return false}};
+          const normalize=s=>String(s||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[×*]/g,"x").toLowerCase();
+          const checked=keys.map(key=>{
+            const found=rows.filter(s=>s.product_key===key&&isPivan(s));
+            if(found.length!==1)throw new Error(key+"_pivan_source_count_"+found.length);
+            const s=found[0], spec=normalize(s.specification);
+            if(!(s.enabled===1||s.enabled===true))throw new Error(key+"_pivan_source_disabled");
+            if(!/\bst\s*37\b/.test(spec)||!spec.includes("فولاد مبارکه")||!spec.includes("2")||!spec.includes("1000"))throw new Error(key+"_pivan_grade_factory_or_dimensions_invalid");
+            if(key==="hot-rolled-black-flat"&&!spec.includes("2000"))throw new Error(key+"_pivan_flat_length_missing");
+            if(!s.delivery||!["inc_vat","ex_vat"].includes(s.tax_basis)||s.measure_unit!=="kg")throw new Error(key+"_pivan_delivery_tax_or_unit_invalid");
+            return {id:s.id,product_key:key,enabled:s.enabled,specification:s.specification,delivery:s.delivery,tax_basis:s.tax_basis,measure_unit:s.measure_unit};
+          });
+          console.log("PIVAN_SOURCE_PREFLIGHT_PASS="+JSON.stringify(checked));
+          JS
       - name: Inspect live D1 sheet source and observation records
         if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
