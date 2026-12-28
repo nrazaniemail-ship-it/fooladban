@@ -1,4 +1,4 @@
-const base=(process.env.API_URL||"https://fooladban-steel-api.n-razaniemail.workers.dev").replace(/\/+$/,"");
+const base=(process.env.API_URL||"https://fooladban-steel-api.n-razaniemail-ship-it.workers.dev").replace(/\/+$/,"");
 const origin=process.env.APP_ORIGIN||"https://nrazaniemail-ship-it.github.io";
 async function get(path){const response=await fetch(base+path,{headers:{accept:"application/json",origin},signal:AbortSignal.timeout(25000)});if(!response.ok)throw new Error(path+"_http_"+response.status);const allow=response.headers.get("access-control-allow-origin");if(allow!==origin)throw new Error(path+"_cors_mismatch_"+String(allow));return response.json();}
 const [health,market,sources,events]=await Promise.all([get("/health"),get("/public/market"),get("/public/sources"),get("/public/events")]);
