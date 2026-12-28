@@ -154,6 +154,7 @@ jobs:
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
           APP_ORIGIN: https://nrazaniemail-ship-it.github.io
+          API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
         run: |
           node --input-type=module <<'JS'
           const base=process.env.API_URL, origin=process.env.APP_ORIGIN, headers={origin,accept:"application/json"};
@@ -173,7 +174,15 @@ jobs:
           if(!refresh.ok||!Array.isArray(payload.results))throw new Error("public_refresh_http_"+refresh.status+"_"+JSON.stringify(payload));
           for(const source of sources){
             const result=payload.results.find(x=>x.id===source.id);
-            if(!result?.ok||!(Number(result.price)>0))throw new Error(source.product_key+"_live_refresh_failed_"+JSON.stringify(result));
+            if(!result?.ok||!(Number(result.price)>0)){
+              const error=String(result?.error||"");
+              if(/pivan_specification_not_matched|source_configuration_conflict|adapter_price_not_found/.test(error)){
+                const disabled=await fetch(base+"/sources/"+encodeURIComponent(source.id),{method:"PATCH",headers:{authorization:"Bearer "+process.env.API_TOKEN,"content-type":"application/json"},body:JSON.stringify({enabled:false}),signal:AbortSignal.timeout(30000)});
+                if(!disabled.ok)throw new Error(source.product_key+"_untrusted_source_disable_failed_http_"+disabled.status);
+                console.log("PIVAN_SOURCE_DISABLED_AFTER_IDENTITY_MISMATCH="+source.id);
+              }
+              throw new Error(source.product_key+"_live_refresh_failed_"+JSON.stringify(result));
+            }
             const historyResponse=await fetch(base+"/public/observations?product_key="+encodeURIComponent(source.product_key),{headers,signal:AbortSignal.timeout(30000)});
             if(!historyResponse.ok)throw new Error(source.product_key+"_history_http_"+historyResponse.status);
             const history=await historyResponse.json();
