@@ -334,6 +334,89 @@ def worker_post(api_url: str, ingest_token: str, path: str, payload: dict):
         raise RuntimeError("ime_d1_api_unavailable") from exc
 
 
+def worker_get(api_url: str, path: str):
+    base = str(api_url or "").rstrip("/")
+    parsed = urlparse(base)
+    if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+        raise RuntimeError("ime_d1_api_url_must_be_https")
+    if path != "/public/sources":
+        raise RuntimeError("ime_sync_route_not_allowed")
+    req = Request(base + path, headers={"Accept": "application/json"})
+    try:
+        with urlopen(req, timeout=20) as response:
+            raw = response.read(2_000_001)
+            if len(raw) > 2_000_000:
+                raise RuntimeError("ime_source_registry_too_large")
+            result = json.loads(raw.decode("utf-8"))
+            if not isinstance(result, list):
+                raise RuntimeError("ime_source_registry_invalid")
+            return result
+    except HTTPError as exc:
+        raise RuntimeError("ime_source_registry_http_" + str(exc.code)) from exc
+    except (URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError("ime_source_registry_unavailable") from exc
+
+
+def sync_registered_sources(api_url: str, ingest_token: str, days: int = 7):
+    """Refresh only already-registered, enabled IME mappings from D1."""
+    if not ingest_token:
+        raise RuntimeError("ime_d1_ingest_not_configured")
+    days = clean_days(str(days), 7)
+    sources = worker_get(api_url, "/public/sources")
+    eligible = [
+        source for source in sources
+        if isinstance(source, dict)
+        and source.get("source_kind") == "ime"
+        and source.get("enabled") in (1, True, "1")
+        and str(source.get("external_symbol") or "").strip()
+        and source.get("currency") == "IRT"
+        and source.get("measure_unit") == "kg"
+        and source.get("tax_basis") == "ime_trade_price"
+    ]
+    summary = {"eligible": len(eligible), "saved": 0, "duplicates": 0, "failed": []}
+    for source in eligible:
+        source_id = str(source.get("id") or "")
+        symbol = str(source.get("external_symbol") or "").strip()
+        try:
+            data = dispatch("/v1/prices", {"q": symbol, "days": str(days)})
+            series = next(
+                (item for item in data.get("series", []) if item.get("symbol") == symbol),
+                None,
+            )
+            if not series or not series.get("days"):
+                raise RuntimeError("ime_trade_not_found_for_symbol")
+            if not any(x in str(series.get("unit", "")).casefold() for x in ("تن", "کیلو", "kg", "ton")):
+                raise RuntimeError("ime_unit_not_supported")
+            if not any(x in str(series.get("currency", "")).casefold() for x in ("ریال", "irr", "rial")):
+                raise RuntimeError("ime_currency_not_supported")
+            latest = sorted(series["days"], key=lambda item: str(item.get("date") or ""))[-1]
+            raw_price = float(latest.get("avg") or 0)
+            if raw_price <= 0:
+                raise RuntimeError("ime_trade_price_missing")
+            trade_date = str(latest.get("date") or "")
+            price = round(raw_price / 10)
+            result = worker_post(api_url, ingest_token, "/integrations/ime/observation", {
+                "id": source_id,
+                "symbol": symbol,
+                "price": price,
+                "observed_at": jalali_timestamp(trade_date),
+                "trade_date": trade_date,
+            })
+            if result.get("duplicate"):
+                summary["duplicates"] += 1
+            elif result.get("d1_saved"):
+                summary["saved"] += 1
+            else:
+                raise RuntimeError("ime_d1_write_not_confirmed")
+        except Exception as exc:
+            summary["failed"].append({
+                "id": source_id[:120],
+                "error": str(exc)[:160] or exc.__class__.__name__,
+            })
+        time.sleep(0.2)
+    return summary
+
+
 def make_handler(token: str, origins: set[str], api_url: str = "", ingest_token: str = ""):
     class Handler(BaseHTTPRequestHandler):
         server_version = "FooladbanIMEBridge/2.0"
@@ -448,18 +531,27 @@ def make_handler(token: str, origins: set[str], api_url: str = "", ingest_token:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\\n")[0])
     ap.add_argument("--host", default=os.environ.get("IME_BRIDGE_HOST", "127.0.0.1"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", os.environ.get("IME_BRIDGE_PORT", "8787"))))
+    ap.add_argument("--sync", action="store_true", help="Run one scheduled D1 refresh and exit.")
+    ap.add_argument("--days", type=int, default=7, help="IME trading-history window for --sync (1-45).")
     args = ap.parse_args()
     token = os.environ.get("IME_BRIDGE_TOKEN", "")
     origins = {o.strip() for o in os.environ.get("IME_BRIDGE_ORIGINS", "").split(",") if o.strip()}
     api_url = os.environ.get("FOOLADB_API_URL", "").strip()
     ingest_token = os.environ.get("FOOLADB_IME_TOKEN", "")
+    if args.sync:
+        summary = sync_registered_sources(api_url, ingest_token, args.days)
+        print(json.dumps(summary, ensure_ascii=False, separators=(",", ":")))
+        if summary["failed"]:
+            raise SystemExit(1)
+        return
     if args.host not in ("127.0.0.1", "localhost", "::1") and not token:
         raise SystemExit("Refusing to listen on a public address without IME_BRIDGE_TOKEN.")
     print(f"IME bridge on http://{args.host}:{args.port} token={'on' if token else 'off'}")
     ThreadingHTTPServer((args.host, args.port), make_handler(token, origins, api_url, ingest_token)).serve_forever()
+
 
 
 if __name__ == "__main__":
