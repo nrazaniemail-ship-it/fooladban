@@ -164,7 +164,7 @@ function buildSeries(rows) {
       item = {
         symbol, date, weighted: 0, volume: 0, low: Infinity, high: 0,
         unit: String(getField(row, "Unit", "unit")),
-        currency: String(getField(row, "Currency", "currency") || "ریال")
+        currency: String(getField(row, "Currency", "currency") || "")
       };
       grouped.set(key, item);
     }
@@ -193,7 +193,7 @@ async function runSync(token, days = 7, now = new Date(), fetchImpl = fetch) {
   const sources = await workerGet("/public/sources", fetchImpl);
   const eligible = sources.filter(source =>
     source && source.source_kind === "ime" &&
-    [1, true, "1"].includes(source.enabled) &&
+    [1, true, "1", "true"].includes(source.enabled) &&
     String(source.external_symbol || "").trim() &&
     source.currency === "IRT" && source.measure_unit === "kg" &&
     source.tax_basis === "ime_trade_price"
