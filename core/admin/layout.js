@@ -33,7 +33,7 @@ function renderMenu(){
   for(const i of items)menu.append(h('button',{type:'button',class:'item','aria-current':i.layer===cur?'page':'false',title:i.label,dataset:{menuTarget:i.layer},onclick:()=>go(i.layer)},h('span',{class:'ico','aria-hidden':'true',text:i.icon}),h('span',{class:'lbl',text:i.label})))}
  const adminBtn=doc.querySelector('#fbLayerNav [data-layer-target="admin"]');if(adminBtn)adminBtn.hidden=!can('users','list');
 }
-function renderBreadcrumb(){const cur=active();for(const g of A.MENU){const i=g.items.find(x=>x.layer===cur);if(i){bc.replaceChildren(UI.breadcrumb(['فولادبان',g.group,i.label]));return}}bc.replaceChildren()}
+function renderBreadcrumb(){const cur=active();for(const g of A.MENU){const i=g.items.find(x=>x.layer===cur);if(i){bc.replaceChildren(UI.breadcrumb(['فولادکار',g.group,i.label]));return}}bc.replaceChildren()}
 function applyAccess(){
  const r=P.role();doc.documentElement.dataset.role=r;doc.body.dataset.canProductsEdit=can('products','edit')?'1':'0';
  for(const [id,res,act] of [['addPanel','products','create'],['mcAddSourcePanel','sources','create'],['mcSourceRegistry','sources','edit']]){const n=doc.getElementById(id);if(n)n.hidden=!can(res,act)}
@@ -44,7 +44,7 @@ const logo=doc.querySelector('link[rel="icon"]')?.href||'./icons/icon-192.png';
 const collapse=h('button',{type:'button','aria-label':'جمع/باز کردن منو',onclick:()=>{collapsed=!collapsed;LS('fbk.sider',collapsed?'1':'0');sync()}},'⇔ جمع‌کردن منو');
 const toTop=h('button',{type:'button',onclick:()=>{mode='top';LS('fbk.chrome','top');sync()}},'منوی بالا');
 function sync(){doc.body.classList.toggle('fb-has-sider',mode==='sider');doc.body.classList.toggle('fb-sider-collapsed',collapsed)}
-sider.append(h('div',{class:'brand'},h('img',{src:logo,alt:'',width:34,height:34}),h('span',{text:'فولادبان'})),menu,h('div',{class:'foot'},collapse,toTop));doc.body.append(sider);sync();
+sider.append(h('div',{class:'brand'},h('img',{src:logo,alt:'',width:34,height:34}),h('span',{text:'فولادکار'})),menu,h('div',{class:'foot'},collapse,toTop));doc.body.append(sider);sync();
 /* settings: layout choice (so the side menu can always be switched back on) */
 function mountChromeSetting(){const st=root.FooladbanLayers?.node('settings');if(!st||st.querySelector('#fbChromeCard'))return;const sel=h('select',{class:'fbk-in',id:'fbChromeSel','aria-label':'چیدمان منو',onchange:e=>{mode=e.target.value;LS('fbk.chrome',mode);sync()}},[['sider','منوی کناری (نمایشگر بزرگ)'],['top','نوار بالا']].map(([v,l])=>h('option',{value:v,text:l,selected:v===mode})));
  st.append(h('details',{class:'fb-settings-card',id:'fbChromeCard'},h('summary',{text:'چیدمان منوی برنامه'}),h('div',{class:'fb-settings-body'},h('div',{class:'fb-setting-row'},h('div',{class:'fb-setting-copy'},h('b',{text:'نوع منو'}),h('small',{text:'در نمایشگر بزرگ‌تر از ۱۱۰۰ پیکسل، منوی کناری گروه‌بندی‌شده نمایش داده می‌شود.'})),sel))))}
@@ -54,7 +54,7 @@ const topMain=doc.querySelector('.fb-top-main');if(topMain)topMain.append(userBt
 function renderUser(){const u=P.authProvider.getIdentity();userBtn.replaceChildren(h('span',{'aria-hidden':'true',text:'👤'}),h('span',{text:u?(u.display_name||u.username):'ورود'}));userBtn.title=u?('نقش: '+(A.ROLES[u.role]?.label||u.role)):'ورود به حساب سامانه'}
 function loginForm(){
  const box=h('div');
- UI.proForm.open({title:'ورود به فولادبان',intro:P.apiReady()?'با حساب سامانه وارد شوید. دسترسی هر کاربر بر اساس نقش او در سرور کنترل می‌شود.':'ابتدا آدرس API مرکزی را در تنظیمات وارد کنید؛ بدون سرور، برنامه در حالت محلی و تک‌کاربره کار می‌کند.',submitText:'ورود',
+ UI.proForm.open({title:'ورود به فولادکار',intro:P.apiReady()?'با حساب سامانه وارد شوید. دسترسی هر کاربر بر اساس نقش او در سرور کنترل می‌شود.':'ابتدا آدرس API مرکزی را در تنظیمات وارد کنید؛ بدون سرور، برنامه در حالت محلی و تک‌کاربره کار می‌کند.',submitText:'ورود',
   fields:[{name:'username',label:'نام کاربری یا نام کارشناس',required:true},{name:'password',label:'گذرواژه',type:'password',required:true}],
   onSubmit:async v=>{const result=await P.authProvider.login({username:v.username,password:v.password});if(result.user?.must_change){await UI.proForm.open({title:'تعیین گذرواژه شخصی',intro:'گذرواژه اولیه است؛ پیش از ادامه یک گذرواژه قوی و شخصی تعیین کنید.',submitText:'ثبت گذرواژه جدید',fields:[{name:'password',label:'گذرواژه جدید',type:'password',required:true,min:10,meter:true},{name:'again',label:'تکرار گذرواژه',type:'password',required:true,rule:(x,v)=>x!==v.password?'گذرواژه‌ها یکسان نیستند.':''}],onSubmit:async x=>P.authProvider.changePassword({current:v.password,password:x.password})})}P.notificationProvider.open({message:'خوش آمدید'});root.FooladbanApp?.refreshFromServer?.();const target=sessionStorage.getItem('fooladban.returnTo');if(target){sessionStorage.removeItem('fooladban.returnTo');location.href=target}}});
 }
@@ -72,7 +72,7 @@ root.addEventListener('fooladban:layer',()=>{renderMenu();renderBreadcrumb()});
 mountChromeSetting();applyAccess();
 P.authProvider.check().then(r=>{if(r.logout)P.notificationProvider.open({type:'error',message:'نشست شما پایان یافت؛ دوباره وارد شوید.'})});
 const params=new URLSearchParams(location.search),activationToken=params.get('activate');
-function activateInvite(token){UI.proForm.open({title:'فعال‌سازی حساب فولادبان',intro:'برای تکمیل عضویت، گذرواژه شخصی و قوی خود را تعیین کنید. پیوند دعوت فقط یک‌بار قابل استفاده است.',submitText:'فعال‌سازی و ورود',fields:[{name:'password',label:'گذرواژه جدید',type:'password',required:true,min:10,meter:true},{name:'again',label:'تکرار گذرواژه',type:'password',required:true,rule:(x,v)=>x!==v.password?'گذرواژه‌ها یکسان نیستند.':''}],onSubmit:async v=>{await P.authProvider.activate({token,password:v.password});history.replaceState({},'',location.pathname);P.notificationProvider.open({message:'حساب فعال شد؛ خوش آمدید.'});root.FooladbanApp?.refreshFromServer?.()}})}
+function activateInvite(token){UI.proForm.open({title:'فعال‌سازی حساب فولادکار',intro:'برای تکمیل عضویت، گذرواژه شخصی و قوی خود را تعیین کنید. پیوند دعوت فقط یک‌بار قابل استفاده است.',submitText:'فعال‌سازی و ورود',fields:[{name:'password',label:'گذرواژه جدید',type:'password',required:true,min:10,meter:true},{name:'again',label:'تکرار گذرواژه',type:'password',required:true,rule:(x,v)=>x!==v.password?'گذرواژه‌ها یکسان نیستند.':''}],onSubmit:async v=>{await P.authProvider.activate({token,password:v.password});history.replaceState({},'',location.pathname);P.notificationProvider.open({message:'حساب فعال شد؛ خوش آمدید.'});root.FooladbanApp?.refreshFromServer?.()}})}
 root.FooladbanLayout={applyAccess,loginForm,accountDialog};
 if(activationToken)setTimeout(()=>activateInvite(activationToken),450);else if(params.has('openLogin'))setTimeout(loginForm,450);else if(params.has('openAccount'))setTimeout(accountDialog,450);
 })(typeof globalThis!=='undefined'?globalThis:this);
