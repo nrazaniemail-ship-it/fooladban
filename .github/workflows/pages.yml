@@ -33,8 +33,11 @@ jobs:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
         run: |
           node --input-type=module <<'JS'
-          const base=process.env.API_URL, keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
-          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www[.]/,"")==="pivan.co"}catch{return false}};
+          const base=process.env.API_URL;
+          const expected=[
+            {product_key:"hot-rolled-black-flat",specification:"ST37 · 2×1000×2000 · فولاد مبارکه",delivery:"انبار تهران"},
+            {product_key:"hot-rolled-black-coil",specification:"ST37 · 2×1000 · فولاد مبارکه",delivery:"اصفهان"}
+          ];
           let last="not_checked";
           for(let attempt=1;attempt<=60;attempt++){
             try{
@@ -42,9 +45,10 @@ jobs:
               if(!response.ok)throw new Error("sources_http_"+response.status);
               const all=await response.json();
               const checks=[];
-              for(const key of keys){
-                const found=all.filter(s=>s.product_key===key&&isPivan(s)&&(s.enabled===1||s.enabled===true));
-                if(found.length!==1)throw new Error(key+"_enabled_source_count_"+found.length);
+              for(const identity of expected){
+                const key=identity.product_key;
+                const found=all.filter(s=>s.product_key===key&&s.specification===identity.specification&&s.delivery===identity.delivery&&s.tax_basis==="ex_vat"&&s.measure_unit==="kg"&&(s.enabled===1||s.enabled===true));
+                if(found.length!==1)throw new Error(key+"_enabled_verified_source_count_"+found.length);
                 const historyResponse=await fetch(base+"/public/observations?product_key="+encodeURIComponent(key),{signal:AbortSignal.timeout(15000)});
                 if(!historyResponse.ok)throw new Error(key+"_history_http_"+historyResponse.status);
                 const history=await historyResponse.json();
