@@ -33,9 +33,9 @@ export function IntelligenceSearchPage(){
  const loading=marketQuery.isLoading||sourcesQuery.isLoading||eventsQuery.isLoading||evidenceQuery.isLoading;
  const queryStates=[["قیمت بازار",marketQuery],["منابع",sourcesQuery],["رویدادها",eventsQuery],["شواهد",evidenceQuery]] as const;
  const failures=queryStates.filter(([,q])=>q.isError).length;
+ const connected=[marketQuery,sourcesQuery,eventsQuery,evidenceQuery].filter(q=>q.isSuccess).length;
  const connectionLabel=loading?"در حال دریافت داده از API":failures>0?"خطا در دریافت داده":connected===4?"اتصال کامل API":"اتصال ناقص API";
  const failureDetails=queryStates.filter(([,q])=>q.isError).map(([name,q])=>name+": "+String(q.error?.message||"خطای نامشخص")).join(" · ");
- const connected=[marketQuery,sourcesQuery,eventsQuery,evidenceQuery].filter(q=>q.isSuccess).length;
  const refresh=()=>Promise.all([marketQuery.refetch(),sourcesQuery.refetch(),eventsQuery.refetch(),evidenceQuery.refetch(),...(selectedProductKey?[historyQuery.refetch()]:[])]);
  return <div className="fb-app"><header className="fb-topbar"><div className="fb-brand">فولادبان</div><Space wrap><Button href="#/evidence/review">بررسی شواهد</Button><Tag color={connected===4?"success":connected>0?"processing":"default"}>{connected===4?"اتصال API برقرار":connected>0?"اتصال ناقص":"در انتظار اتصال"}</Tag><Button onClick={()=>void refresh()} loading={loading}>به‌روزرسانی داده‌ها</Button></Space></header>
  <main className="fb-shell"><section className="fb-hero"><div><Title level={2}>مرکز جست‌وجو و تحلیل هوشمند بازار فولاد</Title><Typography.Paragraph className="fb-muted">جست‌وجو روی داده‌های واقعی ثبت‌شده در فولادبان؛ همراه با زمان مشاهده، محصول و منبع هر رکورد.</Typography.Paragraph></div><span className="fb-status">موتور جست‌وجو · {connectionLabel}</span></section>
