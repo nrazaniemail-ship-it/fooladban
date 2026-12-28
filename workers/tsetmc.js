@@ -40,7 +40,7 @@ async function requestJson(url, fetchImpl=fetch, cacheTtl=30) {
    const body=await response.text();
    if(body.length>1000000)throw new Error('tsetmc_response_too_large');
    if(!body.trim()||/^\s*</.test(body))throw new Error('tsetmc_blocked_or_non_json');
-   try{return JSON.parse(body)}catch{throw new Error('tsetmc_invalid_json')}
+   try{return JSON.parse(body.replace(/(\"insCode\"\\s*:\\s*)(\\d{15,24})(?=\\s*[,}])/gi,'$1\"$2\"'))}catch{throw new Error('tsetmc_invalid_json')}
   }catch(error){
    lastError=error;
    if(attempt===2||String(error?.message||'').startsWith('tsetmc_'))throw error;
