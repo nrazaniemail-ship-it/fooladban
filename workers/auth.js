@@ -33,7 +33,7 @@ async function pbkdf2(password, salt, iter) {
 }
 export async function hashPassword(password) {
  const salt = crypto.getRandomValues(new Uint8Array(16));
- return 'pbkdf2
+ return ['pbkdf2',ITER,b64(salt),b64(await pbkdf2(password, salt, ITER))].join(String.fromCharCode(36));
 }
 function inviteToken(){return b64u(crypto.getRandomValues(new Uint8Array(32)));}
 async function inviteTokenHash(token){return b64u(await crypto.subtle.digest('SHA-256',enc.encode(String(token))));}
