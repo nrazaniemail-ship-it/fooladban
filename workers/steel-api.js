@@ -2,6 +2,7 @@ import { handleAuthRoutes, getPrincipal, allowed, audit } from './auth.js';
 import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';
 import { normalizeEvidence, evidenceInsertStatement } from './evidence.js';
 import { collectEiaFeed, DEFAULT_EIA_PRODUCT_MAP } from './evidence-feeds.js';
+import { searchInstruments, getInstrumentQuote } from './tsetmc.js';
 const now = () => Date.now();
 async function evidenceId(item) {
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(item.product_key+'|'+item.source_url));
@@ -150,6 +151,31 @@ export default {
   const u = new URL(request.url), cors = corsHeaders(request, env);
   if (request.method === 'OPTIONS') return new Response(null, { headers:cors });
   if (u.pathname === '/health') return json({ ok:true, service:'fooladban-steel-api', time:now() }, 200, cors);
+  // Public, read-only TSETMC proxy. It only targets the fixed official CDN host.
+  if (u.pathname === '/public/tsetmc/search' && request.method === 'GET') {
+   const origin=request.headers.get('origin')||'';
+   if(origin&&!originAllowed(origin,env))return json({error:'origin_not_allowed'},403,cors);
+   try {
+    const results=await searchInstruments(u.searchParams.get('q')||'');
+    return json({ok:true,results,source:'TSETMC',currency:'IRR'},200,{...cors,'cache-control':'public, max-age=60'});
+   } catch(error) {
+    const message=String(error?.message||'tsetmc_search_failed');
+    const status=message==='tsetmc_query_length_invalid'?400:502;
+    return json({ok:false,error:message},status,cors);
+   }
+  }
+  if (u.pathname === '/public/tsetmc/quote' && request.method === 'GET') {
+   const origin=request.headers.get('origin')||'';
+   if(origin&&!originAllowed(origin,env))return json({error:'origin_not_allowed'},403,cors);
+   try {
+    const quote=await getInstrumentQuote(u.searchParams.get('ins_code')||'');
+    return json({ok:true,quote},200,{...cors,'cache-control':'public, max-age=15'});
+   } catch(error) {
+    const message=String(error?.message||'tsetmc_quote_failed');
+    const status=message==='tsetmc_ins_code_invalid'?400:502;
+    return json({ok:false,error:message},status,cors);
+   }
+  }
   if (!env.DB) return json({ error:'D1 binding DB is not configured' }, 503, cors);
   const authorized = !!env.API_TOKEN && await safeEqual(request.headers.get('authorization') || '', 'Bearer ' + env.API_TOKEN);
   const imeIngestAuthorized = !!env.IME_INGEST_TOKEN && await safeEqual(request.headers.get('authorization') || '', 'Bearer ' + env.IME_INGEST_TOKEN);
