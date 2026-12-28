@@ -420,7 +420,7 @@ export default {
     return json(r.results, 200, cors);
    }
    return json({ error:'not_found' }, 404, cors);
-  } catch (error) { const m = String(error?.message || 'internal_error').slice(0,180); const bad = CLIENT_ERRORS.has(m) || error instanceof SyntaxError; if(authorized) console.error('api_request_failed',u.pathname,m); return json({ error: bad ? m : (authorized && u.pathname === '/sources' ? m : 'internal_error') }, bad ? 400 : 500, cors); }
+  } catch (error) { const m = String(error?.message || 'internal_error').slice(0,180); const bad = CLIENT_ERRORS.has(m) || error instanceof SyntaxError; const publicRead = ['/public/market','/public/sources','/public/observations','/public/events','/public/evidence'].includes(u.pathname); if(authorized || publicRead) console.error('api_request_failed',u.pathname,m); return json({ error: bad ? m : (authorized && u.pathname === '/sources' ? m : 'internal_error') }, bad ? 400 : 500, cors); }
  },
  async scheduled(event, env, ctx) {
   if (!env.DB) return;
