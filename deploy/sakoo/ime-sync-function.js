@@ -87,11 +87,11 @@ function getField(row, ...keys) {
   for (const key of keys) if (row?.[key] != null) return row[key];
   return "";
 }
-async function fetchJson(url, options = {}, timeoutMs = 25000, maxBytes = MAX_RESPONSE) {
+async function fetchJson(url, options = {}, timeoutMs = 25000, maxBytes = MAX_RESPONSE, fetchImpl = fetch) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(url, { ...options, signal: controller.signal, redirect: "follow" });
+    const response = await fetchImpl(url, { ...options, signal: controller.signal, redirect: "follow" });
     const body = await response.text();
     if (body.length > maxBytes) throw new Error("upstream_response_too_large");
     if (!response.ok) throw new Error("upstream_http_" + response.status);
@@ -102,7 +102,7 @@ async function fetchJson(url, options = {}, timeoutMs = 25000, maxBytes = MAX_RE
     throw error;
   } finally { clearTimeout(timer); }
 }
-async function fetchImeTrades(days = 7, now = new Date()) {
+async function fetchImeTrades(days = 7, now = new Date(), fetchImpl = fetch) {
   const n = Math.max(1, Math.min(MAX_DAYS, Number(days) || 7));
   const today = tehranToday(now);
   const from = new Date(today.getTime() - n * 86400000);
@@ -122,7 +122,7 @@ async function fetchImeTrades(days = 7, now = new Date()) {
       "Referer": "https://www.ime.co.ir/"
     },
     body: JSON.stringify(payload)
-  }, 35000);
+  }, 35000, MAX_RESPONSE, fetchImpl);
   let rows = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed.d ?? parsed) : parsed;
   if (typeof rows === "string") {
     try { rows = JSON.parse(rows); } catch { throw new Error("ime_unexpected_response_shape"); }
@@ -130,13 +130,13 @@ async function fetchImeTrades(days = 7, now = new Date()) {
   if (!Array.isArray(rows)) throw new Error("ime_unexpected_response_shape");
   return rows.filter(x => x && typeof x === "object");
 }
-async function workerGet(path) {
+async function workerGet(path, fetchImpl = fetch) {
   if (path !== "/public/sources") throw new Error("ime_sync_route_not_allowed");
-  const rows = await fetchJson(API_URL + path, { headers: { Accept: "application/json" } }, 20000, 2000000);
+  const rows = await fetchJson(API_URL + path, { headers: { Accept: "application/json" } }, 20000, 2000000, fetchImpl);
   if (!Array.isArray(rows)) throw new Error("ime_source_registry_invalid");
   return rows;
 }
-async function workerPost(path, token, payload) {
+async function workerPost(path, token, payload, fetchImpl = fetch) {
   if (path !== "/integrations/ime/observation") throw new Error("ime_sync_route_not_allowed");
   const result = await fetchJson(API_URL + path, {
     method: "POST",
@@ -146,7 +146,7 @@ async function workerPost(path, token, payload) {
       Accept: "application/json"
     },
     body: JSON.stringify(payload)
-  }, 25000, 256000);
+  }, 25000, 256000, fetchImpl);
   if (!result || result.ok !== true) throw new Error("ime_d1_ingest_rejected");
   return result;
 }
@@ -190,7 +190,7 @@ function constantTimeEqual(a, b) {
   return diff === 0;
 }
 async function runSync(token, days = 7, now = new Date(), fetchImpl = fetch) {
-  const sources = await workerGet("/public/sources");
+  const sources = await workerGet("/public/sources", fetchImpl);
   const eligible = sources.filter(source =>
     source && source.source_kind === "ime" &&
     [1, true, "1"].includes(source.enabled) &&
@@ -200,7 +200,7 @@ async function runSync(token, days = 7, now = new Date(), fetchImpl = fetch) {
   );
   const summary = { eligible: eligible.length, saved: 0, duplicates: 0, failed: [] };
   if (!eligible.length) return summary;
-  const rows = await fetchImeTrades(days, now);
+  const rows = await fetchImeTrades(days, now, fetchImpl);
   const series = buildSeries(rows);
   for (const source of eligible) {
     const sourceId = String(source.id || "");
@@ -219,7 +219,7 @@ async function runSync(token, days = 7, now = new Date(), fetchImpl = fetch) {
         id: sourceId, symbol, price,
         observed_at: jalaliTimestamp(latest.date),
         trade_date: latest.date
-      });
+      }, fetchImpl);
       if (result.duplicate) summary.duplicates++;
       else if (result.d1_saved) summary.saved++;
       else throw new Error("ime_d1_write_not_confirmed");
@@ -232,7 +232,7 @@ async function runSync(token, days = 7, now = new Date(), fetchImpl = fetch) {
   }
   return summary;
 }
-async function handleRequest(request) {
+async function handleRequest(request, fetchImpl = fetch) {
   const url = new URL(request.url);
   if (request.method !== "POST" || !["/sync", "/probe"].includes(url.pathname)) {
     return Response.json({ error: "not_found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
@@ -244,10 +244,10 @@ async function handleRequest(request) {
   }
   try {
     if (url.pathname === "/probe") {
-      const rows = await fetchImeTrades(2, new Date());
+      const rows = await fetchImeTrades(2, new Date(), fetchImpl);
       return Response.json({ ok: true, ime_reachable: true, rows: rows.length }, { headers: { "Cache-Control": "no-store" } });
     }
-    const result = await runSync(token, 7);
+    const result = await runSync(token, 7, new Date(), fetchImpl);
     const ok = result.failed.length === 0;
     return Response.json({ ok, ...result }, {
       status: ok ? 200 : 502,
