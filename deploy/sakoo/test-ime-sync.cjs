@@ -33,6 +33,13 @@ test("builds volume-weighted price series for exact symbols", () => {
   assert.equal(series.get("STEEL-B")[0].avg, 9000000);
 });
 
+test("does not assume Rial when IME currency is absent", () => {
+  const series = buildSeries([
+    { Symbol: "STEEL-C", date: "1405/10/07", Price: "2000000", Quantity: "10", Unit: "تن" }
+  ]);
+  assert.equal(series.get("STEEL-C")[0].currency, "");
+});
+
 test("sync filters unverified mappings and writes only exact registered symbol", async () => {
   const calls = [];
   const mockFetch = async (url, options = {}) => {
