@@ -14,13 +14,13 @@ const assert = require('node:assert/strict');
   await page.route('https://example.invalid/**',route=>route.abort());
   // Keep the UI smoke test deterministic: price refresh is covered by API smoke tests,
   // while this test verifies form lifecycle without depending on live upstream sources.
-  let publicRefreshCalls=0;
+  let publicRefreshCalls=0,publicRefreshFail=false;
   await page.route('https://fooladban-steel-api.n-razaniemail.workers.dev/**',async route=>{
    const url=new URL(route.request().url()),path=url.pathname;
    if(path==='/public/refresh'){
     publicRefreshCalls++;
     let payload={};try{payload=route.request().postDataJSON()||{}}catch{}
-    const results=(payload.sources||[]).map(source=>({id:source.id,ok:true,price:12345,irr_per_kg:12345,observed_at:Date.now()}));
+    const results=(payload.sources||[]).map(source=>publicRefreshFail?({id:source.id,ok:false,error:'host_not_allowlisted'}):({id:source.id,ok:true,price:12345,irr_per_kg:12345,observed_at:Date.now()}));
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results})});
    }
    if(['/public/sources','/public/market','/public/events'].includes(path)||path==='/public/observations')
@@ -110,6 +110,7 @@ const assert = require('node:assert/strict');
   assert.equal(basketRefreshPayload.results?.[0]?.ok,true,'Selected-basket refresh must receive a successful source result');
   await page.waitForFunction(()=>document.querySelector('#fbDashboardRefresh')?.disabled===false&&document.querySelector('#fbDashboardRefresh')?.classList.contains('is-done'));
   await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('fooladban.v1')||'{"products":[]}');return s.products?.some(p=>p.history?.at(-1)?.price===12345&&p.verified===true);});
+  await page.waitForFunction(()=>{const t=document.querySelector('.mc-dashboard-summary-price')?.textContent||'';return t.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,\s]/g,'').includes('12345')});
   await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
   await page.locator('#mcDashboardPicks [data-toggle-watch]').first().click();
   await page.locator('#mcDashboardPicks .mc-dashboard-record').first().waitFor();
@@ -217,6 +218,13 @@ const assert = require('node:assert/strict');
   });
   assert.ok(surfaceCheck.radar[0]>220&&surfaceCheck.radar[1]>220&&surfaceCheck.radar[2]>220,'Radar cards must use a light surface: '+JSON.stringify(surfaceCheck));
   assert.ok(surfaceCheck.tag[0]>220&&surfaceCheck.tag[1]>220&&surfaceCheck.tag[2]>220,'Dashboard tags must use a light surface: '+JSON.stringify(surfaceCheck));
+
+  await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
+  await page.locator('#mcDashboardPicks [data-toggle-watch]').first().click();
+  publicRefreshFail=true;
+  await page.locator('#fbDashboardRefresh').click();
+  await page.waitForFunction(()=>document.querySelector('.mc-dashboard-summary-status.is-error')?.textContent.includes('host_not_allowlisted'));
+  assert.match(await page.locator('.mc-dashboard-summary-status.is-error').first().innerText(),/host_not_allowlisted/);
 
   assert.deepEqual(errors,[]);
   console.log('Browser smoke test passed: six-layer navigation, product cards with monitoring, selected product registration, settings, fixed light theme, layer order and no runtime exceptions');
