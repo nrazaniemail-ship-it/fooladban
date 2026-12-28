@@ -59,6 +59,8 @@ jobs:
           printf '%s' "$response" | grep -q '"read":true'
           printf '%s' "$response" | grep -q '"cleanup":true'
       - name: Verify registered Pivan sheet source identity before PR 31 merge
+        id: pivan_preflight
+        continue-on-error: true
         if: github.event_name == 'pull_request' && github.event.pull_request.number == 31
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
@@ -202,3 +204,8 @@ jobs:
       - run: npm install --no-save playwright@latest
       - run: npx playwright install chromium
       - run: python3 -m http.server 4173 >/tmp/fooladban-http.log 2>&1 & sleep 2; node tests/browser.smoke.cjs && node tests/ime.smoke.cjs && node tests/spread.smoke.cjs
+      - name: Enforce registered Pivan source preflight
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.number == 31 && steps.pivan_preflight.outcome == 'failure'
+        run: |
+          echo "Pivan flat/coil sources are not correctly registered in production D1; keep PR 31 unmerged."
+          exit 1
