@@ -50,6 +50,14 @@ test('source-specific steel price adapters',async t=>{
   assert.equal(extractPivanTablePrice(html,{...flat,tax_basis:'inc_vat',measure_unit:'kg'}),193000);
   assert.equal(extractPivanTablePrice(html,{...flat,specification:'ST37 · ۳×۱۰۰۰×۲۰۰۰ · فولاد مبارکه'}),156400);
  });
+
+ await t.test('supports generic black-sheet only when dimensions prove flat or explicit form proves coil',()=>{
+  const html='<div data-table-name="ورق سیاه ضخامت 2"><table><tr><td>۱۰۰x۲۰۰</td><td>فولاد مبارکه اصفهان</td><td>برش خورده</td><td>انبار تهران</td><td>کیلوگرم</td><td><span class="ex-tax">۱۷۵,۵۰۰</span></td><td>۰</td><td>نمودار</td></tr><tr><td>۱۰۰</td><td>فولاد مبارکه اصفهان</td><td>رول</td><td>اصفهان</td><td>کیلوگرم</td><td><span class="ex-tax">۱۷۲,۷۰۰</span></td><td>۰</td><td>نمودار</td></tr></table></div>';
+  const base={product_name:'ورق سیاه',specification:'ST37 · ۲×۱۰۰۰×۲۰۰۰ · فولاد مبارکه',url:'https://pivan.co/product-category/sheet/st37-sheet/',delivery:'انبار تهران',tax_basis:'ex_vat',measure_unit:'kg'};
+  assert.equal(extractPivanTablePrice(html,{...base,product_key:'black-sheet'}),175500);
+  assert.equal(extractPivanTablePrice(html,{...base,product_key:'black-sheet',specification:'ST37 · ۲×۱۰۰۰ · فولاد مبارکه',delivery:'اصفهان'}),null);
+  assert.equal(extractPivanTablePrice(html,{...base,product_key:'black-sheet',specification:'ST37 · ۲×۱۰۰۰ · فولاد مبارکه · کلاف',delivery:'اصفهان'}),172700);
+ });
  await t.test('does not guess when no structured price exists',()=>{
   assert.equal(extractStructuredPrice('<html><body>Steel market is stable</body></html>','custom'),null);
  });

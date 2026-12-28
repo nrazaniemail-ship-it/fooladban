@@ -74,10 +74,12 @@ function pivanText(value){
 function pivanCm(value){const n=Number(value);return n>300?n/10:n}
 export function extractPivanTablePrice(body,source){
  const key=String(source?.product_key||'');
- const isFlat=key==='hot-rolled-black-flat',isCoil=key==='hot-rolled-black-coil';
- if(!isFlat&&!isCoil)return null;
- const spec=pivanText(source.specification||'').replace(/[×*]/g,'x');
+ const spec=pivanText([source?.product_name,source.specification||''].filter(Boolean).join(' ')).replace(/[×*]/g,'x');
  const dimensions=spec.match(/(?:^|\D)(\d+(?:\.\d+)?)\s*x\s*(\d+)(?:\s*x\s*(\d+))?/i);
+ const genericSheet=['black-sheet','hot-rolled'].includes(key);
+ const isFlat=key==='hot-rolled-black-flat'||(genericSheet&&!!dimensions?.[3]);
+ const isCoil=key==='hot-rolled-black-coil'||(genericSheet&&!dimensions?.[3]&&/(?:رول|کلاف)/i.test(spec));
+ if(!isFlat&&!isCoil)return null;
  if(!dimensions||!dimensions[3]&&isFlat)return null;
  const thickness=Number(dimensions[1]),width=pivanCm(dimensions[2]),length=dimensions[3]?pivanCm(dimensions[3]):null;
  if(!Number.isFinite(thickness)||!Number.isFinite(width)||width<=0)return null;

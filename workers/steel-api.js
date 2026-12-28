@@ -76,9 +76,9 @@ function parse(body, source) {
  if (source.parser_mode === 'selector') return normalize(selectorText(body, source.selector));
  if (source.parser_mode === 'auto') {
   const adapter=identifyAdapter(source.url);
-  if(adapter.id==='pivan' && ['hot-rolled-black-flat','hot-rolled-black-coil'].includes(source.product_key)){
+  if(adapter.id==='pivan'){
    const matched=extractPivanTablePrice(body,source);
-   if(matched===null)throw Error('pivan_specification_not_matched');
+   if(matched===null)throw Error(['hot-rolled-black-flat','hot-rolled-black-coil','black-sheet','hot-rolled'].includes(source.product_key)?'pivan_specification_not_matched':'pivan_product_not_supported');
    return normalize(matched);
   }
   const structured=extractStructuredPrice(body,adapter.id);
@@ -186,20 +186,14 @@ export default {
       if(!/^[A-Za-z0-9._:-]{1,120}$/.test(id)||seen.has(id))throw Error('invalid_or_duplicate_source_id');
       seen.add(id);
       const existing=await env.DB.prepare('SELECT * FROM sources WHERE id=?').bind(id).first();
-      const source=existing?{
-       id,product_key:existing.product_key,product_name:existing.product_name,specification:existing.specification||'',
-       source_kind:existing.source_kind,market:existing.market,url:existing.url,parser_mode:existing.parser_mode||'auto',
-       selector:existing.selector||'',regex:existing.regex||'',json_path:existing.json_path||'price',
-       currency:existing.currency||'IRR',measure_unit:existing.measure_unit||'kg',delivery:existing.delivery||'',
-       tax_basis:existing.tax_basis||'',interval_minutes:Math.max(15,Math.min(1440,Number(existing.interval_minutes)||15)),enabled:Number(existing.enabled)
-      }:{
+      const source={
        id,product_key:String(item?.product_key||''),product_name:String(item?.product_name||''),
        specification:String(item?.specification||''),source_kind:String(item?.source_kind||'other'),
        market:String(item?.market||'Iran'),url:String(item?.url||''),parser_mode:String(item?.parser_mode||'auto'),
        selector:String(item?.selector||''),regex:String(item?.regex||''),json_path:String(item?.json_path||'price'),
        currency:String(item?.currency||'IRR'),measure_unit:String(item?.measure_unit||'kg'),
        delivery:String(item?.delivery||''),tax_basis:String(item?.tax_basis||''),
-       interval_minutes:Math.max(15,Math.min(1440,Number(item?.interval_minutes)||15)),enabled:1
+       interval_minutes:Math.max(15,Math.min(1440,Number(item?.interval_minutes)||15)),enabled:existing?Number(existing.enabled):1
       };
       if(!/^[A-Za-z0-9._:-]{1,120}$/.test(source.product_key)||!source.product_name||source.product_name.length>160)throw Error('invalid_product_identity');
       if(!['factory','ime','free_market','export','other'].includes(source.source_kind))throw Error('invalid_source_kind');
@@ -209,11 +203,11 @@ export default {
       if(source.regex.length>300||source.json_path.length>200||source.selector.length>120||source.specification.length>500)throw Error('parser_config_too_long');
       validPublicUrl(source.url,(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean));
       if(source.url.length>2048||source.market.length>80||source.delivery.length>160||source.tax_basis.length>80)throw Error('source_field_too_long');
-      await env.DB.prepare(`INSERT OR IGNORE INTO sources(id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,created_at)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)`)
-       .bind(source.id,source.product_key,source.product_name,source.specification,source.source_kind,source.market,source.url,source.parser_mode,source.selector||null,source.regex||null,source.json_path,source.currency,source.measure_unit,source.delivery,source.tax_basis,source.interval_minutes,started).run();
+      await env.DB.prepare(`INSERT INTO sources(id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,created_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET product_key=excluded.product_key,product_name=excluded.product_name,specification=excluded.specification,source_kind=excluded.source_kind,market=excluded.market,url=excluded.url,parser_mode=excluded.parser_mode,selector=excluded.selector,regex=excluded.regex,json_path=excluded.json_path,currency=excluded.currency,measure_unit=excluded.measure_unit,delivery=excluded.delivery,tax_basis=excluded.tax_basis,interval_minutes=excluded.interval_minutes`)
+       .bind(source.id,source.product_key,source.product_name,source.specification,source.source_kind,source.market,source.url,source.parser_mode,source.selector||null,source.regex||null,source.json_path,source.currency,source.measure_unit,source.delivery,source.tax_basis,source.interval_minutes,source.enabled,started).run();
       const stored=await env.DB.prepare('SELECT * FROM sources WHERE id=?').bind(source.id).first();
-      if(!stored||stored.url!==source.url||stored.product_key!==source.product_key||stored.product_name!==source.product_name||String(stored.specification||'')!==source.specification||String(stored.market||'')!==source.market||stored.currency!==source.currency||stored.measure_unit!==source.measure_unit||stored.source_kind!==source.source_kind||stored.parser_mode!==source.parser_mode||String(stored.selector||'')!==source.selector||String(stored.regex||'')!==source.regex||String(stored.json_path||'price')!==source.json_path||String(stored.delivery||'')!==source.delivery||String(stored.tax_basis||'')!==source.tax_basis)throw Error('source_configuration_conflict');
       if(!stored.enabled)throw Error('source_disabled');
       Object.assign(source,stored);
       const body=await fetchSafe(source,env),price=parse(body,source),observedAt=now();
