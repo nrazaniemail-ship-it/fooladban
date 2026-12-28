@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-let parseRss,mapFeedItems,DEFAULT_EIA_PRODUCT_MAP;
-test.before(async()=>({parseRss,mapFeedItems,DEFAULT_EIA_PRODUCT_MAP}=await import('../workers/evidence-feeds.js')));
+let parseRss,mapFeedItems,collectEiaFeed,DEFAULT_EIA_PRODUCT_MAP;
+test.before(async()=>({parseRss,mapFeedItems,collectEiaFeed,DEFAULT_EIA_PRODUCT_MAP}=await import('../workers/evidence-feeds.js')));
 test('parses RSS safely and keeps source publication time',()=>{
  const now=Date.parse('2026-12-27T00:00:00Z');
  const xml='<rss><channel><item><title>Natural gas supply update</title><link>https://www.eia.gov/todayinenergy/detail.php?id=1</link><pubDate>Sat, 26 Dec 2026 10:00:00 GMT</pubDate><description><![CDATA[Supply &amp; prices]]></description></item></channel></rss>';
@@ -32,4 +32,12 @@ test('ships a conservative EIA keyword map for steel-chain products',()=>{
  const rows=mapFeedItems([{title:'Natural gas outlook',summary:'',url:'https://www.eia.gov/x',published_at:1000,observed_at:2000}],DEFAULT_EIA_PRODUCT_MAP,{now:2000});
  assert.ok(rows.length>0);
  assert.ok(rows.every(x=>x.domain==='event'&&x.payload.review_required===true&&!('direction' in x.payload)));
+});
+
+test('collects parsed-feed and candidate counts without live network access',async()=>{
+ const xml='<rss><item><title>Natural gas update</title><link>https://www.eia.gov/x</link><pubDate>Sat, 26 Dec 2026 10:00:00 GMT</pubDate></item><item><title>Unrelated update</title><link>https://www.eia.gov/y</link><pubDate>Sat, 26 Dec 2026 11:00:00 GMT</pubDate></item></rss>';
+ const result=await collectEiaFeed({fetchImpl:async()=>new Response(xml,{status:200,headers:{'content-type':'application/rss+xml'}}),productMap:[{keyword:'natural gas',product_keys:['rebar']}],now:Date.parse('2026-12-27T00:00:00Z')});
+ assert.equal(result.items.length,2);
+ assert.equal(result.candidates.length,1);
+ assert.equal(result.candidates[0].product_key,'rebar');
 });
