@@ -14,9 +14,11 @@ const assert = require('node:assert/strict');
   await page.route('https://example.invalid/**',route=>route.abort());
   // Keep the UI smoke test deterministic: price refresh is covered by API smoke tests,
   // while this test verifies form lifecycle without depending on live upstream sources.
+  let publicRefreshCalls=0;
   await page.route('https://fooladban-steel-api.n-razaniemail.workers.dev/**',async route=>{
    const url=new URL(route.request().url()),path=url.pathname;
    if(path==='/public/refresh'){
+    publicRefreshCalls++;
     let payload={};try{payload=route.request().postDataJSON()||{}}catch{}
     const results=(payload.sources||[]).map(source=>({id:source.id,ok:true,price:12345,irr_per_kg:12345,observed_at:Date.now()}));
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results})});
@@ -99,6 +101,15 @@ const assert = require('node:assert/strict');
   await page.waitForFunction(()=>{const b=document.querySelector('#productForm button[type=submit]');return !!b&&!b.disabled;},null,{timeout:15000});
   await page.locator('#productForm button[type=submit]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fooladban.v1')||'{"products":[]}').products.length>0);
+  await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('fooladban.v1')||'{"products":[]}');return s.products?.some(p=>p.history?.length&&p.history.at(-1).price===12345);});
+  await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
+  const refreshCallsBefore=publicRefreshCalls;
+  const basketRefreshResponse=page.waitForResponse(r=>r.url().includes('/public/refresh')&&r.request().method()==='POST'&&publicRefreshCalls>refreshCallsBefore);
+  await page.locator('#fbDashboardRefresh').click();
+  const basketRefreshPayload=await (await basketRefreshResponse).json();
+  assert.equal(basketRefreshPayload.results?.[0]?.ok,true,'Selected-basket refresh must receive a successful source result');
+  await page.waitForFunction(()=>document.querySelector('#fbDashboardRefresh')?.disabled===false&&document.querySelector('#fbDashboardRefresh')?.classList.contains('is-done'));
+  await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('fooladban.v1')||'{"products":[]}');return s.products?.some(p=>p.history?.at(-1)?.price===12345&&p.verified===true);});
   await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
   await page.locator('#mcDashboardPicks [data-toggle-watch]').first().click();
   await page.locator('#mcDashboardPicks .mc-dashboard-record').first().waitFor();
