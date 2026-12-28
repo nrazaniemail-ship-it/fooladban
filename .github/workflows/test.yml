@@ -142,14 +142,16 @@ jobs:
             specification: 'ST37 · ۲×۱۰۰۰×۲۰۰۰ · فولاد مبارکه',
             url: 'https://pivan.co/product-category/sheet/st37-sheet/',
             delivery: 'انبار تهران',
-            tax_basis: 'ex_vat'
+            tax_basis: 'ex_vat',
+            measure_unit: 'kg'
           });
           const coil = extractPivanTablePrice(html, {
             product_key: 'hot-rolled-black-coil',
             specification: 'ST37 · ۲×۱۰۰۰ · فولاد مبارکه',
             url: 'https://pivan.co/product-category/sheet/st37-sheet/',
             delivery: 'اصفهان',
-            tax_basis: 'ex_vat'
+            tax_basis: 'ex_vat',
+            measure_unit: 'kg'
           });
           console.log(JSON.stringify({flat_price: flat, coil_price: coil}));
           if (flat === null || coil === null) {
