@@ -236,3 +236,18 @@ test('public refresh retries a transient upstream fetch failure before recording
   assert.ok(calls.some(x=>x.sql.includes('INSERT INTO observations')));
  }finally{global.fetch=oldFetch}
 });
+
+test('public refresh updates an existing source configuration before fetching the new product page',async()=>{
+ const rows=new Map([['stable-source',{id:'stable-source',product_key:'rebar16',product_name:'میلگرد ۱۶',specification:'قدیم',source_kind:'factory',market:'Iran',url:'https://prices.example.com/old',parser_mode:'regex',selector:null,regex:'price: ([0-9]+)',json_path:'price',currency:'IRT',measure_unit:'kg',delivery:'',tax_basis:'',interval_minutes:15,enabled:1}]]);
+ const calls=[];let fetched='';
+ const DB={prepare(sql){return{args:[],bind(...args){this.args=args;return this},async first(){if(sql.includes('SELECT * FROM sources WHERE id=?'))return rows.get(this.args[0])||null;return null},async run(){calls.push({sql,args:this.args});if(sql.includes('INSERT INTO sources')){const a=this.args;rows.set(a[0],{id:a[0],product_key:a[1],product_name:a[2],specification:a[3],source_kind:a[4],market:a[5],url:a[6],parser_mode:a[7],selector:a[8],regex:a[9],json_path:a[10],currency:a[11],measure_unit:a[12],delivery:a[13],tax_basis:a[14],interval_minutes:a[15],enabled:1})}return{success:true}},async all(){return{results:[]}}}}};
+ const oldFetch=global.fetch;global.fetch=async url=>{fetched=String(url);return new Response('price: 98765',{status:200,headers:{'content-type':'text/plain'}})};
+ try{
+  const env={DB,APP_ORIGIN:'https://nrazaniemail-ship-it.github.io',ALLOWED_HOSTS:'prices.example.com'};
+  const req=new Request('https://api.example.workers.dev/public/refresh',{method:'POST',headers:{origin:env.APP_ORIGIN,'cf-connecting-ip':'203.0.113.11','content-type':'application/json'},body:JSON.stringify({sources:[{id:'stable-source',product_key:'rebar16',product_name:'میلگرد ۱۶',specification:'گرید A3 · ۱۶',url:'https://prices.example.com/new',source_kind:'factory',parser_mode:'regex',regex:'price: ([0-9]+)',currency:'IRT',measure_unit:'kg'}]})});
+  const res=await worker.default.fetch(req,env),body=await res.json();
+  assert.equal(res.status,200);assert.equal(body.results[0].ok,true);assert.equal(body.results[0].price,98765);
+  assert.equal(fetched,'https://prices.example.com/new');assert.equal(rows.get('stable-source').specification,'گرید A3 · ۱۶');
+  assert.ok(calls.some(x=>x.sql.includes('ON CONFLICT(id) DO UPDATE')));
+ }finally{global.fetch=oldFetch}
+});
