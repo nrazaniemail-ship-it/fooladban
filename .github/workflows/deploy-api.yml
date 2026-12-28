@@ -160,12 +160,14 @@ jobs:
           const base=process.env.API_URL, origin=process.env.APP_ORIGIN, headers={origin,accept:"application/json"};
           const sourcesResponse=await fetch(base+"/public/sources",{headers,signal:AbortSignal.timeout(30000)});
           if(!sourcesResponse.ok)throw new Error("public_sources_http_"+sourcesResponse.status);
-          const all=await sourcesResponse.json(), keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
-          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www\./,"")==="pivan.co"}catch{return false}};
-          const sources=keys.map(key=>{
-            const found=all.filter(s=>s.product_key===key&&isPivan(s));
-            if(found.length!==1)throw new Error(key+"_pivan_source_count_"+found.length);
-            if(!(found[0].enabled===1||found[0].enabled===true))throw new Error(key+"_pivan_source_disabled");
+          const all=await sourcesResponse.json();
+          const expected=[
+            {product_key:"hot-rolled-black-flat",specification:"ST37 · 2×1000×2000 · فولاد مبارکه",delivery:"انبار تهران"},
+            {product_key:"hot-rolled-black-coil",specification:"ST37 · 2×1000 · فولاد مبارکه",delivery:"اصفهان"}
+          ];
+          const sources=expected.map(identity=>{
+            const found=all.filter(s=>s.product_key===identity.product_key&&s.specification===identity.specification&&s.delivery===identity.delivery&&s.tax_basis==="ex_vat"&&s.measure_unit==="kg"&&(s.enabled===1||s.enabled===true));
+            if(found.length!==1)throw new Error(identity.product_key+"_verified_public_source_count_"+found.length);
             return found[0];
           });
           const before=Date.now();
