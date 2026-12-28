@@ -427,7 +427,7 @@ export default {
   ctx.waitUntil((async () => {
    const time = now();
    // slack of 90s: cron ticks start slightly earlier than the previous attempt finished
-   const { results = [] } = await env.DB.prepare('SELECT * FROM sources WHERE enabled=1 AND source_kind!='ime' AND (last_attempt_at IS NULL OR last_attempt_at <= ? - interval_minutes * 60000 + 90000) ORDER BY COALESCE(last_attempt_at,0) ASC LIMIT 20').bind(time).all();
+   const { results = [] } = await env.DB.prepare("SELECT * FROM sources WHERE enabled=1 AND source_kind!='ime' AND (last_attempt_at IS NULL OR last_attempt_at <= ? - interval_minutes * 60000 + 90000) ORDER BY COALESCE(last_attempt_at,0) ASC LIMIT 20").bind(time).all();
    for (const source of results) {
     // claim atomically so overlapping cron runs do not duplicate observations
     const claim = await env.DB.prepare('UPDATE sources SET last_attempt_at=? WHERE id=? AND (last_attempt_at IS NULL OR last_attempt_at<=?)').bind(time, source.id, time - source.interval_minutes * 60000 + 90000).run();
