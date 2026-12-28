@@ -1,4 +1,4 @@
-name: Fooladban tests # Revalidate installed icon manifest
+name: Fooladkar tests # Revalidate installed icon manifest
 on:
   push:
     branches: [main]
