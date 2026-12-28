@@ -96,8 +96,16 @@ async function fetchSafe(source, env) {
  const allowed = (env.ALLOWED_HOSTS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
  let target = validPublicUrl(source.url, allowed), response;
  for (let hop = 0; hop < 4; hop++) {
-  response = await fetch(target, { redirect:'manual', signal:AbortSignal.timeout(15000),
-   headers:{ 'user-agent':'FooladbanBot/1.1 (+authorized-price-monitor)', 'accept':'text/html,application/json,text/plain' } });
+  for (let attempt=0; attempt<3; attempt++) {
+   try {
+    response = await fetch(target, { redirect:'manual', signal:AbortSignal.timeout(15000),
+     headers:{ 'user-agent':'FooladbanBot/1.1 (+authorized-price-monitor)', 'accept':'text/html,application/json,text/plain' } });
+    break;
+   } catch (error) {
+    if (attempt===2) throw Error(error?.name==='TimeoutError'?'upstream_timeout':'upstream_fetch_failed');
+    await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
+   }
+  }
   if ([301,302,303,307,308].includes(response.status)) {
    const location = response.headers.get('location'); if (!location) throw Error('redirect_without_location');
    target = validPublicUrl(new URL(location, target).toString(), allowed); continue;
