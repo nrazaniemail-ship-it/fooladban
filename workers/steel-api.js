@@ -1,7 +1,7 @@
 import { handleAuthRoutes, getPrincipal, allowed, audit } from './auth.js';
 import { identifyAdapter, extractStructuredPrice, extractPivanTablePrice } from './source-adapters.js';
 import { normalizeEvidence, evidenceInsertStatement } from './evidence.js';
-import { collectEiaCandidates, DEFAULT_EIA_PRODUCT_MAP } from './evidence-feeds.js';
+import { collectEiaFeed, DEFAULT_EIA_PRODUCT_MAP } from './evidence-feeds.js';
 const now = () => Date.now();
 async function evidenceId(item) {
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(item.product_key+'|'+item.source_url));
@@ -217,6 +217,15 @@ export default {
     await audit(env,principal,'evidence_ingest','market','batch',{accepted:valid.length,rejected:normalized.length-valid.length},request);
     return json({ok:true,accepted:valid.length,rejected:normalized.length-valid.length,items:normalized.map(x=>x.ok?{id:x.evidence.id,status:'candidate'}:{ok:false,reason:x.reason})},202,cors);
    }
+   if (u.pathname === '/admin/evidence/feed-health' && request.method === 'GET') {
+    if(!may('sources','edit'))return deny();
+    const since=now()-24*60*60*1000;
+    const [runs,summary]=await Promise.all([
+     env.DB.prepare('SELECT id,feed_id,started_at,finished_at,status,fetched_items,candidate_count,inserted_count,error,duration_ms FROM evidence_feed_runs ORDER BY started_at DESC LIMIT 10').all(),
+     env.DB.prepare('SELECT COUNT(*) AS runs,SUM(CASE WHEN status=\'success\' THEN 1 ELSE 0 END) AS successful,SUM(CASE WHEN status=\'error\' THEN 1 ELSE 0 END) AS failed,SUM(inserted_count) AS inserted,SUM(candidate_count) AS candidates FROM evidence_feed_runs WHERE started_at>=?').bind(since).first()
+    ]);
+    return json({runs:runs.results||[],latest:(runs.results||[])[0]||null,last_24h:{runs:Number(summary?.runs||0),successful:Number(summary?.successful||0),failed:Number(summary?.failed||0),inserted:Number(summary?.inserted||0),candidates:Number(summary?.candidates||0)}},200,cors);
+   }
    if (u.pathname === '/admin/evidence' && request.method === 'GET') {
     if(!may('sources','edit'))return deny();
     const status=u.searchParams.get('status')||'candidate';
@@ -324,21 +333,40 @@ export default {
      await recordObservation(env, source, price, now());
     } catch (error) { await recordFailure(env, source.id, error); }
    }
-   // Public EIA headlines are candidate evidence only. A conservative built-in map
-   // keeps the feed operational; an explicit environment map can override it.
+   // Public EIA headlines are candidate evidence only. Record each scheduled attempt
+   // so operators can distinguish an empty feed from a failed fetch or D1 write.
+   const feedStartedAt=now();
+   const feedRun={status:'success',fetched_items:0,candidate_count:0,inserted_count:0,error:null};
    try {
     const configuredMap=env.EVIDENCE_PRODUCT_MAP ? JSON.parse(env.EVIDENCE_PRODUCT_MAP) : DEFAULT_EIA_PRODUCT_MAP;
     const productMap=Array.isArray(configuredMap) ? configuredMap : [];
-    const candidates=await collectEiaCandidates({productMap,now:now()});
+    const {items,candidates}=await collectEiaFeed({productMap,now:now()});
+    feedRun.fetched_items=items.length;
+    feedRun.candidate_count=candidates.length;
     const allowedHosts=[...new Set([...(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),'www.eia.gov'])];
     const normalized=(await Promise.all(candidates.map(async item=>normalizeEvidence({...item,id:await evidenceId(item)},{allowedHosts,now:now()})))).filter(x=>x.ok).map(x=>x.evidence);
     if(normalized.length){
      const statements=normalized.map(item=>evidenceInsertStatement(env.DB,item));
-     if(typeof env.DB.batch==='function')await env.DB.batch(statements);else for(const statement of statements)await statement.run();
+     if(typeof env.DB.batch==='function'){
+      const results=await env.DB.batch(statements);
+      feedRun.inserted_count=results.reduce((sum,result)=>sum+Number(result?.meta?.changes||0),0);
+     }else{
+      for(const statement of statements){const result=await statement.run();feedRun.inserted_count+=Number(result?.meta?.changes||0);}
+     }
     }
    } catch (error) {
+    feedRun.status='error';
+    feedRun.error=String(error?.message||error).slice(0,300);
     // Feed failures must not interrupt the existing price-source scheduler.
-    console.error('eia_evidence_ingestion_failed',String(error?.message||error).slice(0,200));
+    console.error('eia_evidence_ingestion_failed',feedRun.error);
+   } finally {
+    try {
+     const finishedAt=now();
+     await env.DB.prepare('INSERT INTO evidence_feed_runs(id,feed_id,started_at,finished_at,status,fetched_items,candidate_count,inserted_count,error,duration_ms) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .bind(crypto.randomUUID(),'eia-today-in-energy',feedStartedAt,finishedAt,feedRun.status,feedRun.fetched_items,feedRun.candidate_count,feedRun.inserted_count,feedRun.error,Math.max(0,finishedAt-feedStartedAt)).run();
+    } catch (telemetryError) {
+     console.error('eia_feed_telemetry_write_failed',String(telemetryError?.message||telemetryError).slice(0,200));
+    }
    }
   })());
  }
