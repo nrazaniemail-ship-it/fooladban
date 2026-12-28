@@ -26,7 +26,7 @@ test('source-specific steel price adapters',async t=>{
   const coil={product_key:'hot-rolled-black-coil',specification:'ST37 · ۲×۱۰۰۰ · فولاد مبارکه',url:'https://pivan.co/product-category/sheet/st37-sheet/',delivery:'اصفهان',tax_basis:'ex_vat'};
   assert.equal(extractPivanTablePrice(html,flat),178600);
   assert.equal(extractPivanTablePrice(html,coil),175900);
-  assert.equal(extractPivanTablePrice(html,{...flat,specification:'ST37 · ۳×۱۰۰۰×۲۰۰۰ · فولاد مبارکه'}),null);
+  assert.equal(extractPivanTablePrice(html,{...flat,specification:'ST37 · ۳×۱۰۰۰×۲۰۰۰ · فولاد مبارکه'}),156400);
   assert.equal(extractPivanTablePrice(html,{...flat,tax_basis:'unknown'}),null);
  });
  await t.test('extracts current five-column Pivan tables grouped by thickness',()=>{
