@@ -1,6 +1,14 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { digits, number, gregorianToJalali, jalaliTimestamp, buildSeries, runSync } = require("./ime-sync-function.js");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const sandbox = {
+  module: { exports: {} }, exports: {}, Response, URL, Intl, Date, Math, Map,
+  Number, String, Object, Array, Set, JSON, RegExp, Error, AbortController,
+  setTimeout, clearTimeout, fetch
+};
+vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname, "ime-sync-function.js"), "utf8"), sandbox);
+const { digits, number, gregorianToJalali, jalaliTimestamp, buildSeries, runSync } = sandbox.module.exports;
 
 test("normalizes Persian and Arabic digits and localized numbers", () => {
   assert.equal(digits("۱۴۰۵/۱۰/۰۷"), "1405/10/07");
