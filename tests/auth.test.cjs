@@ -20,6 +20,17 @@ test('bootstrap needs the API token, works once, and lowercases the username',as
  assert.equal((await bootstrap()).status,409);
  const l=await login('ADMIN');assert.equal(l.status,200);assert.equal(l.json.user.role,'admin');assert.ok(l.json.token);
  assert.equal(l.json.user.password_hash,undefined);assert.ok(l.json.permissions['*'].includes('create'))});
+test('initial manager bootstrap uses the configured secret and forces a password change',async()=>{
+ env.INITIAL_MANAGER_PASSWORD='1567';const r=await login('نبی اله رازانی','1567');assert.equal(r.status,200);assert.equal(r.json.user.username,'nabi');assert.equal(r.json.user.display_name,'نبی اله رازانی');assert.equal(r.json.user.role,'admin');assert.equal(r.json.user.must_change,true);
+});
+test('email invitation is single-use and activates an expert account',async()=>{
+ const adm=await adminToken();const created=await call('/users',{method:'POST',token:adm,body:{username:'sara',display_name:'سارا',email:'sara@example.com',role:'expert',invite:true}});assert.equal(created.status,201);
+ env.RESEND_API_KEY='test-key';env.MAIL_FROM='Fooladban <noreply@example.com>';env.APP_BASE_URL='https://app.example/fooladban/';const original=global.fetch;let sent;
+ global.fetch=async(url,options)=>{sent=JSON.parse(options.body);return new Response(JSON.stringify({id:'mail-1'}),{status:200,headers:{'content-type':'application/json'}})};
+ try{const invite=await call('/users/'+created.json.id+'/invite',{method:'POST',token:adm,body:{}});assert.equal(invite.status,200);assert.equal(sent.to[0],'sara@example.com');const token=new URL(sent.html.match(/href=\"([^\"]+)/)[1]).searchParams.get('activate');assert.ok(token);
+ const activated=await call('/auth/activate',{method:'POST',body:{token,password:'StrongPass123'}});assert.equal(activated.status,200);assert.equal(activated.json.user.active,true);assert.equal(activated.json.user.role,'expert');assert.equal((await login('sara','StrongPass123')).status,200);assert.equal((await call('/auth/activate',{method:'POST',body:{token,password:'AnotherPass123'}})).status,410);
+ }finally{global.fetch=original}
+});
 test('weak passwords and bad usernames are rejected',async()=>{
  assert.equal((await call('/auth/bootstrap',{method:'POST',token:'svc-token',body:{username:'ab',password:PW}})).json.error,'invalid_username');
  assert.equal((await call('/auth/bootstrap',{method:'POST',token:'svc-token',body:{username:'admin',password:'short1'}})).json.error,'password_too_short');
