@@ -46,7 +46,7 @@ function inviteToken(){return b64u(crypto.getRandomValues(new Uint8Array(32)));}
 async function inviteTokenHash(token){return b64u(await crypto.subtle.digest('SHA-256',enc.encode(String(token))));}
 async function sendInvitationEmail(env,user,token){
  if(!env.RESEND_API_KEY||!env.MAIL_FROM)throw Error('email_not_configured');
- const base=String(env.APP_BASE_URL||'https://nrazaniemail-ship-it.github.io/fooladban/').replace(/\\/+$/,'');
+ const base=String(env.APP_BASE_URL||'https://nrazaniemail-ship-it.github.io/fooladban/').replace(/\/+$/,'');
  const url=base+'?activate='+encodeURIComponent(token);
  const name=String(user.display_name||user.username).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.MAIL_FROM,to:[user.email],subject:'دعوت به سامانه فولادبان',html:`<div dir="rtl" style="font-family:Tahoma,Arial;line-height:2"><h2>دعوت به فولادبان</h2><p>${name} عزیز،</p><p>حساب کاربری شما در سامانه فولادبان ایجاد شده است. برای فعال‌سازی حساب و تعیین رمز شخصی، پیوند زیر را باز کنید:</p><p><a href="${url}">فعال‌سازی حساب و تعیین رمز</a></p><p>این پیوند فقط یک‌بار و تا ۲۴ ساعت معتبر است. اگر انتظار این دعوت را نداشتید، این پیام را نادیده بگیرید.</p></div>`,text:`${user.display_name||user.username} عزیز،\nبرای فعال‌سازی حساب فولادبان و تعیین رمز شخصی، این پیوند را باز کنید:\n${url}\nاین پیوند یک‌بارمصرف و تا ۲۴ ساعت معتبر است.`})});
@@ -230,7 +230,7 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
   const username = String(b.username || '').trim().toLowerCase(), email=String(b.email||'').trim().toLowerCase(), invite=b.invite===true;
   if (!USERNAME_RE.test(username)) return err(cors, json, 'invalid_username', 400);
   if (!isRole(b.role)) return err(cors, json, 'invalid_role', 400);
-  if(invite&&!/^\\S+@\\S+\\.\\S+$/.test(email))return err(cors,json,'valid_email_required',400);
+  if(invite&&!/^\S+@\S+\.\S+$/.test(email))return err(cors,json,'valid_email_required',400);
   const issue = invite?null:passwordIssue(b.password); if (issue) return err(cors, json, issue, 400);
   if (await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) return err(cors, json, 'username_taken', 409);
   const id = crypto.randomUUID(),placeholder=invite?inviteToken():b.password;
@@ -240,11 +240,11 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
   return json({ ok:true, id }, 201, cors);
  }
 
- const inviteMatch=/^\\/users\\/([^/]+)\\/invite$/.exec(path);
+ const inviteMatch=/^\/users\/([^/]+)\/invite$/.exec(path);
  if(inviteMatch&&method==='POST'){
   if(!allowed(principal,'users','create'))return err(cors,json,'forbidden',403);
   const id=decodeURIComponent(inviteMatch[1]),user=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first();if(!user)return err(cors,json,'not_found',404);
-  if(!user.email||!/^\\S+@\\S+\\.\\S+$/.test(user.email))return err(cors,json,'valid_email_required',400);
+  if(!user.email||!/^\S+@\S+\.\S+$/.test(user.email))return err(cors,json,'valid_email_required',400);
   const token=inviteToken(),digest=await inviteTokenHash(token),inviteId=crypto.randomUUID(),expires=now+24*3600e3;
   await env.DB.prepare("DELETE FROM user_invitations WHERE user_id=? AND status='pending'").bind(id).run();
   await env.DB.prepare("INSERT INTO user_invitations(id,user_id,token_hash,expires_at,created_at,created_by,status) VALUES(?,?,?,?,?,?,'pending')").bind(inviteId,id,digest,expires,now,principal.id).run();
