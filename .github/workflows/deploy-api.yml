@@ -57,6 +57,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
+          IME_INGEST_TOKEN: ${{ secrets.FOOLADB_IME_INGEST_TOKEN }}
           SESSION_SECRET: ${{ secrets.FOOLADB_SESSION_SECRET }}
           INITIAL_MANAGER_PASSWORD: ${{ secrets.FOOLADB_INITIAL_MANAGER_PASSWORD }}
           RESEND_API_KEY: ${{ secrets.FOOLADB_RESEND_API_KEY }}
@@ -72,6 +73,11 @@ jobs:
         run: |
           test -n "$API_TOKEN" || (echo "Missing FOOLADB_API_TOKEN secret" && exit 1)
           printf '%s' "$API_TOKEN" | npx --yes wrangler@4 secret put API_TOKEN --config workers/wrangler.toml
+          if [ -n "$IME_INGEST_TOKEN" ]; then
+            printf '%s' "$IME_INGEST_TOKEN" | npx --yes wrangler@4 secret put IME_INGEST_TOKEN --config workers/wrangler.toml
+          else
+            echo "::warning::FOOLADB_IME_INGEST_TOKEN is not configured; IME bridge D1 ingestion will remain disabled until this secret is added."
+          fi
           for name in SESSION_SECRET INITIAL_MANAGER_PASSWORD RESEND_API_KEY MAIL_FROM APP_BASE_URL; do
             value="$(printenv "$name" || true)"
             if [ -n "$value" ]; then printf '%s' "$value" | npx --yes wrangler@4 secret put "$name" --config workers/wrangler.toml; fi
