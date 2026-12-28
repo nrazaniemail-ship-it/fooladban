@@ -531,7 +531,7 @@ def make_handler(token: str, origins: set[str], api_url: str = "", ingest_token:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--host", default=os.environ.get("IME_BRIDGE_HOST", "127.0.0.1"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", os.environ.get("IME_BRIDGE_PORT", "8787"))))
     ap.add_argument("--sync", action="store_true", help="Run one scheduled D1 refresh and exit.")
