@@ -94,7 +94,7 @@ const assert = require('node:assert/strict');
   await page.locator('#pSourceRegistry').selectOption('tradingeconomics');
   await page.locator('#pMarket').selectOption('ایران');
   assert.equal(await page.locator('#pSourceRegistry').inputValue(),'');
-  await page.locator('#pSourceRegistry').selectOption('ime');
+  await page.locator('#pSourceRegistry').selectOption('ahanonline');
   assert.equal(await page.locator('#mcQuickPrice').isVisible(),true);
   await page.locator('#pGrade').selectOption('A3');
   await page.locator('#pSize').selectOption('۱۶');
