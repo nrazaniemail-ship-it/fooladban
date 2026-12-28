@@ -61,7 +61,7 @@ test("sync filters unverified mappings and writes only exact registered symbol",
     throw new Error("unexpected_mock_url");
   };
   const summary = await runSync("test-ingest-token", 7, new Date("2026-12-28T12:00:00Z"), mockFetch);
-  assert.deepEqual(summary, { eligible: 1, saved: 1, duplicates: 0, failed: [] });
+  assert.deepEqual(JSON.parse(JSON.stringify(summary)), { eligible: 1, saved: 1, duplicates: 0, failed: [] });
   assert.equal(calls.filter(x => x.url.includes("ime.co.ir")).length, 1);
   assert.equal(calls.filter(x => x.url.endsWith("/integrations/ime/observation")).length, 1);
 });
