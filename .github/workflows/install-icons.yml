@@ -1,0 +1,56 @@
+name: Install supplied Fooladban app icons
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/install-icons.yml'
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and install the supplied icon set
+        run: |
+          set -euo pipefail
+          test -s app-icons.zip
+          rm -rf /tmp/fooladban-app-icons
+          mkdir -p /tmp/fooladban-app-icons assets/app-icons icons app/src/main/res ios
+          unzip -q app-icons.zip -d /tmp/fooladban-app-icons
+          test -s /tmp/fooladban-app-icons/web/favicon.ico
+          test -s /tmp/fooladban-app-icons/web/icon-192.png
+          test -s /tmp/fooladban-app-icons/web/icon-512.png
+          test -s /tmp/fooladban-app-icons/android/play-store-512.png
+          test -d /tmp/fooladban-app-icons/android/res
+          test -d /tmp/fooladban-app-icons/ios
+          cp -R /tmp/fooladban-app-icons/. assets/app-icons/
+          cp /tmp/fooladban-app-icons/web/favicon.ico icons/favicon-32.png
+          cp /tmp/fooladban-app-icons/web/icon-192.png icons/icon-192.png
+          cp /tmp/fooladban-app-icons/web/icon-512.png icons/icon-512.png
+          cp /tmp/fooladban-app-icons/web/icon-192.png icons/apple-touch-icon.png
+          cp -R /tmp/fooladban-app-icons/android/res/. app/src/main/res/
+          cp -R /tmp/fooladban-app-icons/ios/. ios/
+          echo "Installed $(find /tmp/fooladban-app-icons -type f | wc -l) icon files."
+      - name: Validate installed image assets
+        run: |
+          set -euo pipefail
+          test -s icons/favicon-32.png
+          test -s icons/icon-192.png
+          test -s icons/icon-512.png
+          test -s icons/apple-touch-icon.png
+          test -s app/src/main/res/mipmap-mdpi/ic_launcher.png
+          test -s app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          test -s ios/AppStore-1024.png
+          test -s assets/app-icons/android/play-store-512.png
+      - name: Commit installed icon files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/app-icons icons app/src/main/res ios
+          if git diff --cached --quiet; then
+            echo "No icon changes to commit."
+            exit 0
+          fi
+          git commit -m "Install supplied Fooladban app icon set"
+          git push
