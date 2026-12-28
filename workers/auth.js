@@ -46,7 +46,7 @@ function inviteToken(){return b64u(crypto.getRandomValues(new Uint8Array(32)));}
 async function inviteTokenHash(token){return b64u(await crypto.subtle.digest('SHA-256',enc.encode(String(token))));}
 async function sendInvitationEmail(env,user,token){
  if(!env.RESEND_API_KEY||!env.MAIL_FROM)throw Error('email_not_configured');
- const base=String(env.APP_BASE_URL||'https://nrazaniemail-ship-it.github.io/fooladban/').replace(/\/+$/,'');
+ const base=String(env.APP_BASE_URL||'https://nrazaniemail-ship-it.github.io/fooladban/').replace(/\/+$/,'')+'/';
  const url=base+'?activate='+encodeURIComponent(token);
  const name=String(user.display_name||user.username).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.MAIL_FROM,to:[user.email],subject:'دعوت به سامانه فولادبان',html:`<div dir="rtl" style="font-family:Tahoma,Arial;line-height:2"><h2>دعوت به فولادبان</h2><p>${name} عزیز،</p><p>حساب کاربری شما در سامانه فولادبان ایجاد شده است. برای فعال‌سازی حساب و تعیین رمز شخصی، پیوند زیر را باز کنید:</p><p><a href="${url}">فعال‌سازی حساب و تعیین رمز</a></p><p>این پیوند فقط یک‌بار و تا ۲۴ ساعت معتبر است. اگر انتظار این دعوت را نداشتید، این پیام را نادیده بگیرید.</p></div>`,text:`${user.display_name||user.username} عزیز،\nبرای فعال‌سازی حساب فولادبان و تعیین رمز شخصی، این پیوند را باز کنید:\n${url}\nاین پیوند یک‌بارمصرف و تا ۲۴ ساعت معتبر است.`})});
