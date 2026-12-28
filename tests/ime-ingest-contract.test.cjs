@@ -31,4 +31,6 @@ test('IME observations preserve the trade date and are stored as IRT per kg',()=
   assert.match(api,/source\.currency!=='IRT'\|\|source\.measure_unit!=='kg'/);
   assert.match(api,/source_kind!='ime'/);
   assert.match(index,/quote\.d1_saved!==true/);
+  assert.match(index,/externalSymbol:src\\.external_symbol/);
+  assert.match(api,/AS external_symbol/);
 });
