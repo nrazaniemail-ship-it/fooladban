@@ -1,5 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
 test('source-specific steel price adapters',async t=>{
  const {identifyAdapter,extractStructuredPrice,extractPivanTablePrice,tradingEconomicsUrl}=await import('../workers/source-adapters.js');
  await t.test('recognizes supported sources',()=>{
@@ -61,4 +63,14 @@ test('source-specific steel price adapters',async t=>{
  await t.test('does not guess when no structured price exists',()=>{
   assert.equal(extractStructuredPrice('<html><body>Steel market is stable</body></html>','custom'),null);
  });
+});
+
+test('Pivan reference auto-selects the relevant product category URL',()=>{
+ const source=fs.readFileSync('core/market-config.js','utf8');
+ assert.match(source,/function pivanPageForProduct\(key\)/);
+ assert.match(source,/'rebar':'https:\/\/pivan\.co\/product-category\/rebar\/'/);
+ assert.match(source,/'long-sections':'https:\/\/pivan\.co\/product-category\/beam-h\/'/);
+ assert.match(source,/'galvanized':'https:\/\/pivan\.co\/product-category\/sheet\/galvanize-sheet\/'/);
+ assert.match(source,/'hot-rolled-black-flat':'https:\/\/pivan\.co\/product-category\/sheet\/st37-sheet\/'/);
+ assert.match(source,/if\(x\.id==='pivan'\)target=pivanPageForProduct\(key\)/);
 });
