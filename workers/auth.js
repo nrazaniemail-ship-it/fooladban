@@ -223,7 +223,7 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
   const b = await body(); if (!b) return err(cors, json, 'invalid_json', 400);
   const username = String(b.username || '').trim().toLowerCase(), email=String(b.email||'').trim().toLowerCase(), invite=b.invite===true;
   if (!USERNAME_RE.test(username)) return err(cors, json, 'invalid_username', 400);
-  if (!isRole(b.role)) return err(cors, json, 'invalid_role', 400);
+  if (b.role !== 'expert') return err(cors, json, 'invalid_role', 400);
   if(invite&&!/^\\S+@\\S+\\.\\S+$/.test(email))return err(cors,json,'valid_email_required',400);
   const issue = invite?null:passwordIssue(b.password); if (issue) return err(cors, json, issue, 400);
   if (await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) return err(cors, json, 'username_taken', 409);
@@ -271,7 +271,7 @@ const m = /^\/users\/([^/]+)(\/password)?$/.exec(path);
    if (b.display_name !== undefined) { sets.push('display_name=?'); args.push(String(b.display_name).slice(0, 80)); changed.display_name = true; }
    if (b.email !== undefined) { sets.push('email=?'); args.push(String(b.email).slice(0, 120)); changed.email = true; }
    if (b.role !== undefined) {
-    if (!isRole(b.role)) return err(cors, json, 'invalid_role', 400);
+    if (!isRole(b.role) || (b.role !== user.role && b.role !== 'expert')) return err(cors, json, 'invalid_role', 400);
     if (user.role === 'admin' && b.role !== 'admin' && await adminsLeft(id) === 0) return err(cors, json, 'last_admin', 409);
     if (b.role !== user.role) { sets.push('role=?', 'token_version=token_version+1'); args.push(b.role); changed.role = b.role; }
    }
