@@ -47,6 +47,30 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 d1 execute fooladban --remote --file=workers/schema.sql --config workers/wrangler.toml
+      - name: Preflight registered Pivan sheet source identity
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          API_TOKEN: ${{ secrets.FOOLADB_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const base=process.env.API_URL, headers={authorization:"Bearer "+process.env.API_TOKEN,accept:"application/json"};
+          const response=await fetch(base+"/sources",{headers,signal:AbortSignal.timeout(30000)});
+          if(!response.ok)throw new Error("admin_sources_http_"+response.status);
+          const rows=await response.json();
+          const keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
+          const normalize=s=>String(s||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[×*]/g,"x").toLowerCase();
+          const checks=keys.map(key=>{
+            const matches=rows.filter(s=>s.product_key===key&&/pivan\.co$/i.test(new URL(s.url).hostname));
+            if(matches.length!==1)throw new Error(key+"_must_have_exactly_one_pivan_source_found_"+matches.length);
+            const s=matches[0], spec=normalize(s.specification);
+            if(!(s.enabled===1||s.enabled===true))throw new Error(key+"_pivan_source_disabled");
+            if(!/\bst\s*37\b/.test(spec)||!spec.includes("فولاد مبارکه")||!spec.includes("2")||!spec.includes("1000"))throw new Error(key+"_pivan_product_grade_factory_or_dimensions_incomplete");
+            if(key==="hot-rolled-black-flat"&&!spec.includes("2000"))throw new Error(key+"_pivan_flat_length_missing");
+            if(!s.delivery||!["inc_vat","ex_vat"].includes(s.tax_basis)||s.measure_unit!=="kg")throw new Error(key+"_pivan_delivery_tax_or_unit_invalid");
+            return {id:s.id,product_key:key,specification:s.specification,delivery:s.delivery,tax_basis:s.tax_basis,measure_unit:s.measure_unit};
+          });
+          console.log("PIVAN_PREFLIGHT="+JSON.stringify(checks));
+          JS
       - name: Deploy API Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -102,6 +126,37 @@ jobs:
           test "$status" = "400" || (cat /tmp/refresh-response.json && echo "Manual refresh endpoint returned unexpected HTTP $status" && exit 1)
           grep -q 'sources_must_contain_1_to_10_items' /tmp/refresh-response.json
           echo "Unauthenticated manual refresh endpoint is reachable and validates requests."
+      - name: Verify live Pivan refresh is recorded in D1
+        env:
+          API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
+          APP_ORIGIN: https://nrazaniemail-ship-it.github.io
+        run: |
+          node --input-type=module <<'JS'
+          const base=process.env.API_URL, origin=process.env.APP_ORIGIN, headers={origin,accept:"application/json"};
+          const sourcesResponse=await fetch(base+"/public/sources",{headers,signal:AbortSignal.timeout(30000)});
+          if(!sourcesResponse.ok)throw new Error("public_sources_http_"+sourcesResponse.status);
+          const all=await sourcesResponse.json(), keys=["hot-rolled-black-flat","hot-rolled-black-coil"];
+          const sources=keys.map(key=>{
+            const found=all.filter(s=>s.product_key===key&&/pivan\.co$/i.test(new URL(s.url).hostname));
+            if(found.length!==1)throw new Error(key+"_pivan_source_count_"+found.length);
+            if(!(found[0].enabled===1||found[0].enabled===true))throw new Error(key+"_pivan_source_disabled");
+            return found[0];
+          });
+          const before=Date.now();
+          const refresh=await fetch(base+"/public/refresh",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({sources:sources.map(s=>({id:s.id}))}),signal:AbortSignal.timeout(90000)});
+          const payload=await refresh.json().catch(()=>({}));
+          if(!refresh.ok||!Array.isArray(payload.results))throw new Error("public_refresh_http_"+refresh.status+"_"+JSON.stringify(payload));
+          for(const source of sources){
+            const result=payload.results.find(x=>x.id===source.id);
+            if(!result?.ok||!(Number(result.price)>0))throw new Error(source.product_key+"_live_refresh_failed_"+JSON.stringify(result));
+            const historyResponse=await fetch(base+"/public/observations?product_key="+encodeURIComponent(source.product_key),{headers,signal:AbortSignal.timeout(30000)});
+            if(!historyResponse.ok)throw new Error(source.product_key+"_history_http_"+historyResponse.status);
+            const history=await historyResponse.json();
+            const saved=history.find(x=>x.source_id===source.id&&Number(x.observed_at)===Number(result.observed_at)&&Number(x.raw_price)===Number(result.price));
+            if(!saved)throw new Error(source.product_key+"_D1_observation_not_verified");
+            console.log("PIVAN_D1_PASS="+JSON.stringify({id:source.id,product_key:source.product_key,price:result.price,currency:result.currency,unit:result.measure_unit,observed_at:result.observed_at,d1_saved:true,latency_ms:Date.now()-before}));
+          }
+          JS
       - name: Verify live Pages CORS origin
         env:
           API_URL: https://fooladban-steel-api.n-razaniemail.workers.dev
