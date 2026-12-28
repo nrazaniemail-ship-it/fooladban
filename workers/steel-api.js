@@ -166,7 +166,8 @@ export default {
       window_started_at=CASE WHEN public_refresh_limits.window_started_at<=excluded.window_started_at-60000 THEN excluded.window_started_at ELSE public_refresh_limits.window_started_at END,
       request_count=CASE WHEN public_refresh_limits.window_started_at<=excluded.window_started_at-60000 THEN 1 ELSE public_refresh_limits.request_count+1 END
      RETURNING request_count`).bind(ipKey,started).first();
-    if(Number(throttle?.request_count||0)>30)return json({error:'refresh_rate_limited',retry_after_seconds:60},429,cors);
+    if(Number(throttle?.request_count||0)>6)return json({error:'refresh_rate_limited',retry_after_seconds:60},429,cors);
+    const contentLength=Number(request.headers.get('content-length')||0);if(contentLength>32768)return json({error:'request_too_large'},413,cors);
     let payload;
     try{payload=await request.json()}catch{return json({error:'invalid_json'},400,cors)}
     if(!Array.isArray(payload?.sources)||payload.sources.length<1||payload.sources.length>10)return json({error:'sources_must_contain_1_to_10_items'},400,cors);
@@ -191,10 +192,14 @@ export default {
       if(!['auto','json','regex','selector'].includes(source.parser_mode))throw Error('invalid_parser_mode');
       if(source.regex.length>300||source.json_path.length>200||source.selector.length>120||source.specification.length>500)throw Error('parser_config_too_long');
       validPublicUrl(source.url,(env.ALLOWED_HOSTS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean));
-      await env.DB.prepare(`INSERT INTO sources(id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,created_at)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)
-       ON CONFLICT(id) DO UPDATE SET product_key=excluded.product_key,product_name=excluded.product_name,specification=excluded.specification,source_kind=excluded.source_kind,market=excluded.market,url=excluded.url,parser_mode=excluded.parser_mode,selector=excluded.selector,regex=excluded.regex,json_path=excluded.json_path,currency=excluded.currency,measure_unit=excluded.measure_unit,delivery=excluded.delivery,tax_basis=excluded.tax_basis,interval_minutes=excluded.interval_minutes,enabled=1`)
+      if(source.url.length>2048||source.market.length>80||source.delivery.length>160||source.tax_basis.length>80)throw Error('source_field_too_long');
+      await env.DB.prepare(`INSERT OR IGNORE INTO sources(id,product_key,product_name,specification,source_kind,market,url,parser_mode,selector,regex,json_path,currency,measure_unit,delivery,tax_basis,interval_minutes,enabled,created_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)`)
        .bind(source.id,source.product_key,source.product_name,source.specification,source.source_kind,source.market,source.url,source.parser_mode,source.selector||null,source.regex||null,source.json_path,source.currency,source.measure_unit,source.delivery,source.tax_basis,source.interval_minutes,started).run();
+      const stored=await env.DB.prepare('SELECT * FROM sources WHERE id=?').bind(source.id).first();
+      if(!stored||stored.url!==source.url||stored.product_key!==source.product_key||stored.currency!==source.currency||stored.measure_unit!==source.measure_unit||stored.source_kind!==source.source_kind||stored.parser_mode!==source.parser_mode||String(stored.selector||'')!==source.selector||String(stored.regex||'')!==source.regex||String(stored.json_path||'price')!==source.json_path)throw Error('source_configuration_conflict');
+      if(!stored.enabled)throw Error('source_disabled');
+      Object.assign(source,stored);
       const body=await fetchSafe(source,env),price=parse(body,source),{normalized}=await recordObservation(env,source,price,now());
       results.push({id:source.id,ok:true,price,currency:source.currency,measure_unit:source.measure_unit,irr_per_kg:normalized,observed_at:started});
      }catch(error){
