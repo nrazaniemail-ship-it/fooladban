@@ -5,7 +5,7 @@ const doc=root.document,UI=root.FooladbanUI,A=root.FooladbanAccess,P=root.Foolad
 const host=root.FooladbanLayers?.node('admin');if(!host||host.querySelector('#fbUsersPage'))return;
 const can=(r,a)=>P.accessControlProvider.can({resource:r,action:a}).can;
 const ROLE_COLOR={admin:'red',analyst:'blue',trader:'gold',viewer:''};
-const ACTION_LABEL={login:'ورود',login_failed:'ورود ناموفق',login_locked:'ورود به حساب قفل‌شده',logout:'خروج',bootstrap:'ساخت مدیر اول',user_create:'ساخت کاربر',user_update:'ویرایش کاربر',user_delete:'حذف کاربر',password_reset:'بازنشانی گذرواژه',password_change:'تغییر گذرواژه',source_save:'ثبت مرجع قیمت',source_disable:'غیرفعال‌سازی مرجع'};
+const ACTION_LABEL={login:'ورود',login_failed:'ورود ناموفق',login_locked:'ورود به حساب قفل‌شده',logout:'خروج',bootstrap:'ساخت مدیر اول',user_create:'ساخت کاربر',user_update:'ویرایش کاربر',user_delete:'حذف کاربر',user_invite:'ارسال دعوت‌نامه',user_invite_failed:'خطای ارسال دعوت‌نامه',account_activated:'فعال‌سازی حساب',password_reset:'بازنشانی گذرواژه',password_change:'تغییر گذرواژه',source_save:'ثبت مرجع قیمت',source_disable:'غیرفعال‌سازی مرجع'};
 const RES_LABEL={dashboard:'داشبورد',products:'محصولات',sources:'مراجع قیمت',market:'داده‌های بازار',analysis:'تحلیل بازار',assistant:'دستیار معامله',settings:'تنظیمات',users:'کاربران',audit:'گزارش فعالیت',export:'خروجی'};
 const ACT_LABEL={list:'فهرست',view:'مشاهده',create:'ایجاد',edit:'ویرایش',delete:'حذف',check:'بررسی قیمت',run:'اجرا',reset_password:'بازنشانی رمز'};
 const root_=h('div',{id:'fbUsersPage'});host.append(root_);
@@ -32,15 +32,15 @@ function userFields(editing){
   {group:'حساب',name:'username',label:'نام کاربری',required:!editing,ltr:true,disabledOnEdit:true,pattern:/^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$/,patternMsg:'۳ تا ۳۲ نویسهٔ انگلیسی، رقم، نقطه، خط تیره یا زیرخط.'},
   {group:'حساب',name:'display_name',label:'نام نمایشی'},
   {group:'حساب',name:'email',label:'ایمیل',type:'email'},
-  ...(editing?[]:[{group:'حساب',name:'password',label:'گذرواژهٔ اولیه',type:'password',required:true,min:10,meter:true,help:'دست‌کم ۱۰ نویسه، شامل حرف و رقم.'},{group:'حساب',name:'must_change',label:'کاربر در ورود بعدی گذرواژه را عوض کند',type:'switch',default:false}]),
-  {group:'نقش و وضعیت',name:'role',label:'نقش',type:'select',options:Object.entries(A.ROLES).map(([k,v])=>[k,v.label+' — '+v.desc])},
+  ...(editing?[]:[{group:'حساب',name:'invite',label:'ارسال پیوند فعال‌سازی به ایمیل کاربر',type:'switch',default:true}]),
+  {group:'نقش و وضعیت',name:'role',label:'نقش',type:'select',options:(editing?Object.entries(A.ROLES):[['expert',A.ROLES.expert]]).map(([k,v])=>[k,v.label+' — '+v.desc]),default:'expert'},
   {group:'نقش و وضعیت',name:'active',label:'حساب فعال است',type:'switch'}
  ];
 }
 async function openUserForm(row){
  const editing=!!row;
  const ok=await UI.proForm.open({title:editing?'ویرایش «'+row.username+'»':'کاربر جدید',submitText:editing?'ذخیره تغییرات':'ساخت کاربر',fields:userFields(editing),initial:row,
-  onSubmit:async v=>{if(editing){await P.dataProvider.update({resource:'users',id:row.id,variables:{display_name:v.display_name,email:v.email,role:v.role,active:v.active}})}else{await P.dataProvider.create({resource:'users',variables:{...v,username:v.username.toLowerCase()}})}}});
+  onSubmit:async v=>{if(editing){await P.dataProvider.update({resource:'users',id:row.id,variables:{display_name:v.display_name,email:v.email,role:v.role,active:v.active}})}else{const created=await P.dataProvider.create({resource:'users',variables:{...v,username:v.username.toLowerCase(),invite:!!v.invite}});if(v.invite&&created?.id){try{await P.dataProvider.custom({url:'/users/'+encodeURIComponent(created.id)+'/invite',payload:{}})}catch(e){toast('حساب ساخته شد، اما دعوت‌نامه ارسال نشد: '+e.message,'error')}}}}});
  if(ok){toast(editing?'کاربر ویرایش شد':'کاربر ساخته شد');usersTable?.reload()}
 }
 function resetPassword(row){
@@ -71,7 +71,7 @@ function usersView(){
    {key:'active',title:'وضعیت',render:r=>h('button',{type:'button',class:'fbk-btn',role:'switch','aria-checked':String(r.active),'aria-label':'فعال بودن '+r.username,disabled:!can('users','edit')||r.id===me,text:r.active?'● فعال':'○ غیرفعال',onclick:()=>setActive([r],!r.active)}),exportValue:r=>r.active?'فعال':'غیرفعال'},
    {key:'last_login_at',title:'آخرین ورود',sortable:true,render:r=>UI.fmtDate(r.last_login_at),exportValue:r=>r.last_login_at?new Date(r.last_login_at).toISOString():''},
    {key:'created_at',title:'ساخته‌شده',sortable:true,hidden:true,render:r=>UI.fmtDate(r.created_at)},
-   {key:'actions',title:'اقدام',render:r=>h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},can('users','edit')?h('button',{type:'button',class:'fbk-btn',text:'ویرایش',onclick:()=>openUserForm(r)}):null,can('users','reset_password')?h('button',{type:'button',class:'fbk-btn',text:'رمز',title:'بازنشانی گذرواژه',onclick:()=>resetPassword(r)}):null,can('users','delete')&&r.id!==me?h('button',{type:'button',class:'fbk-btn danger',text:'حذف',onclick:()=>removeUsers([r])}):null),exportValue:()=>''}
+   {key:'actions',title:'اقدام',render:r=>h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},can('users','edit')?h('button',{type:'button',class:'fbk-btn',text:'ویرایش',onclick:()=>openUserForm(r)}):null,can('users','reset_password')?h('button',{type:'button',class:'fbk-btn',text:'رمز',title:'بازنشانی گذرواژه',onclick:()=>resetPassword(r)}):null,can('users','create')&&!r.active&&r.email?h('button',{type:'button',class:'fbk-btn',text:'ارسال دعوت‌نامه',onclick:async()=>{try{await P.dataProvider.custom({url:'/users/'+encodeURIComponent(r.id)+'/invite',payload:{}});toast('پیوند فعال‌سازی به '+r.email+' ارسال شد')}catch(e){toast(e.message,'error')}}}):null,can('users','delete')&&r.id!==me?h('button',{type:'button',class:'fbk-btn danger',text:'حذف',onclick:()=>removeUsers([r])}):null),exportValue:()=>''}
   ],
   bulkActions:[can('users','edit')?{label:'فعال‌سازی',onClick:rows=>setActive(rows,true)}:null,can('users','edit')?{label:'غیرفعال‌سازی',onClick:rows=>setActive(rows,false)}:null,can('users','delete')?{label:'حذف',danger:true,onClick:removeUsers}:null].filter(Boolean)
  });
