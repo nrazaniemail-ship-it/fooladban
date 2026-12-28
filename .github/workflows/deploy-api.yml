@@ -62,7 +62,7 @@ jobs:
             if(!response.ok)throw new Error(path+"_http_"+response.status+"_"+JSON.stringify(data));
             return data;
           };
-          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www\\./,"")==="pivan.co"}catch{return false}};
+          const isPivan=s=>{try{return new URL(s.url).hostname.toLowerCase().replace(/^www[.]/,"")==="pivan.co"}catch{return false}};
           const old=await call("/sources");
           const flatId=old.some(s=>s.id==="pivan-hot-rolled-sheet-2mm-mobarakeh-1250x2500-tehran")
             ?"pivan-hot-rolled-sheet-2mm-mobarakeh-1250x2500-tehran"
