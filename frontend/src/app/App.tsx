@@ -31,7 +31,7 @@ function AppShell(){
  const module=modules.find(item=>path.startsWith("/modules/"+item.key));
  const pageTitle=path.includes("/evidence")?"بررسی شواهد":path.includes("/intelligence")?"هوشمندی بازار":module?.title??"نمای کلی";
  const selectedKey=path.includes("/evidence")?"/modules/intelligence/evidence":path.includes("/intelligence")?"/modules/intelligence/search":module?"/modules/"+module.key:"/modules";
- const embedded=new URLSearchParams(window.location.search).get("embedded")==="1";
+ const embedded=!!document.getElementById("smartModulesReactRoot");
  const signedIn=(()=>{try{const s=JSON.parse(sessionStorage.getItem("fooladban.session.v1")||"null");return !!s?.user}catch{return false}})();
  if(embedded)return <div className="fk-embedded-content"><Outlet/></div>;
  const goMain=(query="")=>{if(query.includes("openLogin"))sessionStorage.setItem("fooladban.returnTo",window.location.href);window.location.href=new URL("../"+query,window.location.href).toString()};
