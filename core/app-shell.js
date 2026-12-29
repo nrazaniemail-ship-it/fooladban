@@ -72,10 +72,13 @@ const top=document.querySelector('header.top');if(top)top.after(nav);root.insert
 // Remove every legacy bottom navigation instance; the shared layer menu is the only navigation surface.
 document.querySelectorAll('.bottomnav').forEach(el=>el.remove());
 function dedupeSmartModuleMenuItems(){
- const canonical=nav.querySelectorAll('button[data-layer-target="smart-modules"]');
- canonical.forEach((item,index)=>{if(index>0)item.remove()});
- document.querySelectorAll('.bottomnav button,.bottom-nav button,[data-mobile-nav] button').forEach(item=>{
-  if(item.dataset.layerTarget==='smart-modules'||item.textContent.trim()==='ماژول‌های هوشمند')item.remove();
+ const canonical=[...nav.querySelectorAll('button[data-layer-target="smart-modules"]')];
+ canonical.slice(1).forEach(item=>item.remove());
+ // Keep exactly one smart-modules destination: the canonical item in the shared primary menu.
+ document.querySelectorAll('button,a,[role="button"],[role="menuitem"]').forEach(item=>{
+  if(item===canonical[0]||nav.contains(item))return;
+  const label=(item.textContent||'').replace(/\\s+/g,' ').trim();
+  if(item.dataset.layerTarget==='smart-modules'||label==='ماژول‌های هوشمند')item.remove();
  });
 }
 dedupeSmartModuleMenuItems();
