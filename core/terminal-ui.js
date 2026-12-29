@@ -6,7 +6,7 @@ function init(){
  if(!api||!nav||!dashboard||!products||document.body.classList.contains('fb-terminal'))return false;
  document.body.classList.add('fb-terminal');
  const dashboardNavLabel=nav.querySelector('[data-layer-target="dashboard"] span:last-child');if(dashboardNavLabel)dashboardNavLabel.textContent='میز معامله‌گری';
- const moduleHub=document.createElement('button');moduleHub.type='button';moduleHub.className='fb-module-hub-link';moduleHub.setAttribute('aria-label','دسترسی به ماژول‌های هوشمند');moduleHub.innerHTML='<span class="fb-nav-icon" aria-hidden="true">▦</span><span>ماژول‌های هوشمند</span>';moduleHub.addEventListener('click',()=>{window.location.href='./react/#/modules'});nav.append(moduleHub);
+ const moduleHub=document.createElement('button');moduleHub.type='button';moduleHub.className='fb-module-hub-link';moduleHub.setAttribute('aria-label','دسترسی به ماژول‌های هوشمند');moduleHub.innerHTML='<span class="fb-nav-icon" aria-hidden="true">▦</span><span>ماژول‌های هوشمند</span>';moduleHub.addEventListener('click',()=>api.navigate('smart-modules'));nav.append(moduleHub);
  const style=document.createElement('style');
  style.id='fb-terminal-design-v1';
  style.textContent=`
@@ -127,9 +127,9 @@ lightGuard.textContent += "\n/* Deep light theme for remaining runtime-generated
  copy.append(eyebrow,title,subtitle);
  const actions=document.createElement('div');actions.className='fb-terminal-actions';
  const refresh=$('fbDashboardRefresh');if(refresh)actions.append(refresh);
- const modulesButton=document.createElement('button');modulesButton.type='button';modulesButton.className='btn';modulesButton.textContent='ورود به ماژول‌های هوشمند';modulesButton.addEventListener('click',()=>{window.location.href='./react/#/modules'});actions.append(modulesButton);
- const productsButton=document.createElement('button');productsButton.type='button';productsButton.className='btn';productsButton.textContent='مدیریت محصولات';productsButton.addEventListener('click',()=>api.activate('products'));actions.append(productsButton);
- const analysisButton=document.createElement('button');analysisButton.type='button';analysisButton.className='btn';analysisButton.textContent='تحلیل بازار';analysisButton.addEventListener('click',()=>api.activate('analysis'));actions.append(analysisButton);
+ const modulesButton=document.createElement('button');modulesButton.type='button';modulesButton.className='btn';modulesButton.textContent='ورود به ماژول‌های هوشمند';modulesButton.addEventListener('click',()=>api.navigate('smart-modules'));actions.append(modulesButton);
+ const productsButton=document.createElement('button');productsButton.type='button';productsButton.className='btn';productsButton.textContent='مدیریت محصولات';productsButton.addEventListener('click',()=>api.navigate('products'));actions.append(productsButton);
+ const analysisButton=document.createElement('button');analysisButton.type='button';analysisButton.className='btn';analysisButton.textContent='تحلیل بازار';analysisButton.addEventListener('click',()=>api.navigate('analysis'));actions.append(analysisButton);
  hero.append(copy,actions);dashboard.prepend(hero);
  const metrics=document.createElement('section');metrics.id='fbTerminalMetrics';metrics.setAttribute('aria-label','خلاصه وضعیت داده‌ها');
  function metric(label,value,note){const box=document.createElement('div');box.className='fb-terminal-metric';const small=document.createElement('small'),strong=document.createElement('strong'),em=document.createElement('em');small.textContent=label;strong.textContent=String(value);em.textContent=note;box.append(small,strong,em);return box}
