@@ -1,14 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ConfigProvider } from "antd";
 import faIR from "antd/locale/fa_IR";
 import { Refine } from "@refinedev/core";
-import { HashRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router";
+import { HashRouter, Navigate, Outlet, Route, Routes } from "react-router";
 import { IntelligenceSearchPage } from "../pages/IntelligenceSearchPage";
 import { EvidenceReviewPage } from "../pages/EvidenceReviewPage";
 import { ModuleOverviewPage } from "../pages/ModuleOverviewPage";
 import { ModuleStatusPage } from "../pages/ModuleStatusPage";
-import { modules } from "./moduleRegistry";
 import { theme } from "../theme/theme";
-import { BrandMark } from "../components/BrandIdentity";
 import { type ReactNode } from "react";
 
 const sharedRoutes = window.FooladkarRouteTable ?? [];
