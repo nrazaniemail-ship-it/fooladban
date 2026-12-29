@@ -42,7 +42,7 @@ const assert = require('node:assert/strict');
   assert.equal(mobileNav.search,'none','Mobile navigation search must not consume the fixed menu width');
   assert.equal(mobileNav.buttonCount,8,'All eight primary menu destinations must remain available on mobile');
   assert.equal(await page.locator('#fbLayerNav button[data-layer-target="smart-modules"]').count(),1,'The primary menu must contain exactly one smart-modules destination');
-  const duplicateSmartItems = await page.locator('button,a,[role="button"],[role="menuitem"]').evaluateAll(nodes => nodes.filter(node => !node.closest('#fbLayerNav') && (node.innerText || node.textContent || '').normalize('NFKC').replace(/[\\s\\u200c\\u200f\\u202a-\\u202e]/g,'').includes('ماژولهایهوشمند')).length);
+  const duplicateSmartItems = await page.locator('button,a,[role="button"],[role="menuitem"]').evaluateAll(nodes => nodes.filter(node => !node.closest('#fbLayerNav') && (node.innerText || node.textContent || '').normalize('NFKC').replace(/[\s\u200c\u200f\u202a-\u202e]/g,'').includes('ماژولهایهوشمند')).length);
   assert.equal(duplicateSmartItems,0,'No duplicate smart-modules destination may remain outside the primary menu');
   const strayFbBadges = await page.locator('button,a,[role="button"],[aria-label],[title],div,span').evaluateAll(nodes => nodes.filter(node => !node.closest('#fooladbanTop') && ((node.innerText || node.textContent || '').trim().toUpperCase()==='FB' || (node.getAttribute('aria-label') || '').trim().toUpperCase()==='FB' || (node.getAttribute('title') || '').trim().toUpperCase()==='FB')).length);
   assert.equal(strayFbBadges,0,'No standalone FB badge may remain outside the header');
