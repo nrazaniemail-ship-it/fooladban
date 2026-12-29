@@ -24,13 +24,28 @@ const assistant=layer('assistant','دستیار معامله','برآورد رق
 const adminLayer=layer('admin','کاربران','مدیریت حساب‌ها، نقش‌ها و گزارش فعالیت');
 const settingsLayer=layer('settings','تنظیمات','شخصی‌سازی محیط، مدیریت پایش و راهنمای استفاده');
 const smartModules=layer('smart-modules','ماژول‌های هوشمند','ابزارهای هوشمند بازار در همان فضای کاری فولادکار');
-const smartFrame=document.createElement('iframe');
-smartFrame.title='ماژول‌های هوشمند فولادکار';
-smartFrame.loading='lazy';
-smartFrame.src='./react/?embedded=1#/modules/intelligence/search';
-smartFrame.style.cssText='display:block;width:100%;height:720px;border:0;background:transparent;overflow:hidden';
-window.addEventListener('message',event=>{if(event.source!==smartFrame.contentWindow||event.origin!==location.origin||event.data?.type!=='fooladkar-embedded-height')return;const height=Number(event.data.height);if(Number.isFinite(height)&&height>0)smartFrame.style.height=Math.ceil(height+24)+'px';});
-smartModules.append(smartFrame);
+const smartRoot=document.createElement('div');
+smartRoot.id='smartModulesReactRoot';
+smartRoot.className='fk-embedded-content';
+smartModules.append(smartRoot);
+let smartBundleLoading=false;
+async function mountSmartModules(){
+ if(smartBundleLoading||smartRoot.dataset.mounted==='1')return;
+ smartBundleLoading=true;
+ try{
+  const response=await fetch('./react/index.html',{cache:'no-cache'});
+  if(!response.ok)throw new Error('smart_modules_bundle_unavailable');
+  const html=await response.text();
+  const css=[...html.matchAll(/<link[^>]+href="([^"]+\\.css)"[^>]*>/g)].map(x=>x[1]);
+  const js=html.match(/<script[^>]+type="module"[^>]+src="([^"]+)"[^>]*><\\/script>/);
+  css.forEach(href=>{const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(href,response.url).href;document.head.append(link)});
+  if(!js)throw new Error('smart_modules_entry_missing');
+  const script=document.createElement('script');script.type='module';script.src=new URL(js[1],response.url).href;script.dataset.fooladkarSmartModules='1';
+  await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.head.append(script)});
+  smartRoot.dataset.mounted='1';
+ }catch(error){smartRoot.textContent='بارگذاری ماژول‌های هوشمند ناموفق بود. اتصال شبکه را بررسی و صفحه را دوباره بارگذاری کنید.';smartRoot.dataset.error='1';}
+ finally{smartBundleLoading=false}
+}
 function move(parent,...nodes){nodes.filter(Boolean).forEach(n=>parent.append(n))}
 hero?.remove();stats?.remove();move(dashboard,picks,add);
 if(market){market.hidden=true;market.setAttribute('aria-hidden','true');market.style.display='none';document.body.append(market)}
@@ -135,7 +150,7 @@ const proBox=document.createElement('div');proBox.className='fb-about';proBox.in
 
 settingsLayer.append(card('پروفایل‌های محلی',profileBox,false),card('زبان برنامه',language),card('تراکم و چیدمان',template),card('قلم برنامه',fontBox),card('چیدمان نمایش فهرست لایه‌ها',displayBox),card('Navigation bar',navBar),card('ترتیب لایه‌ها',orderTools),card('اعلان‌ها',announcementBox),card('کتابخانه و فضای ذخیره‌سازی',libraryBox),card('داده‌های بازار و محاسبات',marketDataBox),card('امنیت، پشتیبان‌گیری و بازیابی',securityBox),card('اشتراک فولادکار حرفه‌ای',proBox),card('دفترچه راهنما',guide),card('راهنمای ویدئویی',videoGuide),card('تماس با پشتیبانی',support),card('سیاست حفظ حریم خصوصی',privacyPolicy),card('به‌روزرسانی برنامه',updateBox),card('درباره فولادکار',about),card('تنظیمات پایش و اتصال داده',monitor),card('داده‌ها و خروجی‌ها',data));
 function toastSetting(message){const t=$('toast');if(t){t.textContent=message;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2600)}}
-function activate(id){if(!layers[id])return;Object.entries(layers).forEach(([k,n])=>n.classList.toggle('active',k===id));nav.querySelectorAll('button').forEach(b=>{const yes=b.dataset.layerTarget===id;b.classList.toggle('active',yes);b.setAttribute('aria-current',yes?'page':'false')});try{sessionStorage.setItem('fooladban.activeLayer',id)}catch{}window.scrollTo({top:0,behavior:'smooth'});if(id==='analysis'&&window.dispatchEvent)window.dispatchEvent(new Event('resize'));try{window.dispatchEvent(new CustomEvent('fooladban:layer',{detail:{id}}))}catch{}}
+function activate(id){if(!layers[id])return;Object.entries(layers).forEach(([k,n])=>n.classList.toggle('active',k===id));if(id==='smart-modules'){if(location.hash!=='#/modules/intelligence/search')location.hash='#/modules/intelligence/search';void mountSmartModules();}nav.querySelectorAll('button').forEach(b=>{const yes=b.dataset.layerTarget===id;b.classList.toggle('active',yes);b.setAttribute('aria-current',yes?'page':'false')});try{sessionStorage.setItem('fooladban.activeLayer',id)}catch{}window.scrollTo({top:0,behavior:'smooth'});if(id==='analysis'&&window.dispatchEvent)window.dispatchEvent(new Event('resize'));try{window.dispatchEvent(new CustomEvent('fooladban:layer',{detail:{id}}))}catch{}}
 nav.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const bs=[...nav.querySelectorAll('button')],i=bs.indexOf(document.activeElement);if(i>=0){bs[(i+(e.key==='ArrowLeft'?1:-1)+bs.length)%bs.length].focus();e.preventDefault()}}});
 const previous=(()=>{try{return sessionStorage.getItem('fooladban.activeLayer')}catch{return null}})();activate(layers[previous]?previous:'dashboard');
 window.FooladbanLayers={activate,node:id=>layers[id]||null,get ids(){return Object.keys(layers)},get active(){return nav.querySelector('button.active')?.dataset.layerTarget||'dashboard'}};
