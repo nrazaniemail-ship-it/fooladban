@@ -11,6 +11,7 @@ const routes=[
  {id:'smart-modules-evidence',path:'/modules/intelligence/evidence',layer:'smart-modules',title:'بررسی شواهد',view:'evidence-review'},
  {id:'settings',path:'/settings',layer:'settings',title:'تنظیمات',primary:true,view:'legacy'},
  {id:'module-overview',path:'/modules',layer:'smart-modules',title:'نمای کلی ماژول‌ها',view:'module-overview'},
+ {id:'intelligence-root',path:'/modules/intelligence',layer:'smart-modules',title:'هوشمندی بازار',view:'redirect-intelligence'},
  {id:'module-status',path:'/modules/:moduleKey',layer:'smart-modules',title:'وضعیت ماژول',view:'module-status'},
  {id:'intelligence-search-alias',path:'/intelligence/search',layer:'smart-modules',title:'جست‌وجو و تحلیل بازار',view:'redirect-intelligence'},
  {id:'evidence-review-alias',path:'/evidence/review',layer:'smart-modules',title:'بررسی شواهد',view:'redirect-evidence'}
