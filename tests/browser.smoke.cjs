@@ -47,6 +47,8 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('fb-booting')),false,'Boot overlay must be removed after terminal UI mounts');
   assert.equal(await page.locator('#fbTerminalHero h1').innerText(),'میز معامله‌گری فولاد');
   assert.equal(await page.locator('#fbTerminalMetrics .fb-terminal-metric').count(),3);
+  assert.equal(await page.locator('#fbLayerNav button[data-layer-target="smart-modules"]').count(),1,'The primary menu must contain exactly one smart modules entry');
+  assert.equal(await page.locator('.bottomnav,.bottom-nav,[data-mobile-nav]').count(),0,'Legacy bottom navigation must not duplicate primary menu entries');
   const pwaState=await page.evaluate(async()=>{
    const manifest=await fetch('./manifest.webmanifest').then(r=>r.json());
    const registration=await navigator.serviceWorker.ready;
