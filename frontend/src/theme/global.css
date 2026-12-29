@@ -15,3 +15,39 @@
 .fb-react-nav .ant-menu-item:hover{color:#164d70!important;background:#f0f6fa!important;border-radius:9px}
 .fb-react-nav .ant-menu-item-selected{font-weight:700;box-shadow:inset 0 -2px 0 #c99a52}
 .fb-react-footer{background:linear-gradient(90deg,#f8fbfd,#fff,#f8fbfd)}
+
+/* GitHub-inspired interface: neutral surfaces, crisp borders, no decorative panels or gradients. */
+:root{font-family:Vazirmatn,Tahoma,sans-serif;color:#1f2328;background:#f6f8fa}
+body,.fb-app{background:#f6f8fa!important;color:#1f2328}
+.fb-react-topbar,.fb-react-nav,.fb-react-footer{background:#fff!important;box-shadow:none!important;border-color:#d1d9e0!important}
+.fb-react-topbar{min-height:64px;padding:10px clamp(14px,3vw,32px)}
+.fb-react-brand{gap:10px;color:#1f2328}
+.fb-react-brand .ant-typography-strong{color:#1f2328!important;font-size:16px}
+.fb-brand-caption{color:#656d76!important}
+.fb-brand-symbol{width:38px;height:38px;object-fit:contain;filter:none!important;border:0;border-radius:0;background:transparent}
+.fb-react-nav{position:sticky;top:0}
+.fb-react-nav .ant-menu-item{border-radius:6px!important;color:#656d76!important}
+.fb-react-nav .ant-menu-item:hover{background:#f6f8fa!important;color:#0969da!important}
+.fb-react-nav .ant-menu-item-selected{background:#ddf4ff!important;color:#0969da!important;box-shadow:inset 0 -2px #0969da!important;font-weight:600}
+.fb-react-content{max-width:1280px;padding:24px clamp(14px,3vw,28px);background:transparent}
+.fb-shell{max-width:1280px;padding:20px clamp(14px,3vw,28px)}
+.fb-search-panel,.fb-module-card,.fb-module-status .ant-card,.fb-capability,.fb-integration-note{background:#fff!important;border:1px solid #d1d9e0!important;border-radius:6px!important;box-shadow:none!important}
+.fb-search-panel{padding:20px}
+.fb-capabilities{gap:12px}
+.fb-capability{padding:14px}
+.fb-capability strong,.fb-module-index{color:#0969da!important}
+.fb-module-card .ant-card-body{padding:16px}
+.fb-module-card h4{color:#1f2328}
+.fb-module-sections,.fb-muted,.fb-roadmap ul{color:#656d76}
+.fb-status{background:transparent!important;color:#1a7f37!important;border:1px solid #d1d9e0;border-radius:6px}
+.fb-react-footer{color:#656d76!important}
+.ant-card,.ant-table-wrapper,.ant-alert,.ant-input,.ant-select-selector,.ant-btn{box-shadow:none!important}
+.ant-card{border-color:#d1d9e0!important;border-radius:6px!important}
+.ant-btn{border-radius:6px!important}
+.ant-btn-primary{background:#1f883d!important;border-color:#1f883d!important;color:#fff!important}
+.ant-btn-default{border-color:#d1d9e0!important;color:#1f2328!important;background:#f6f8fa!important}
+.ant-input,.ant-select-selector,.ant-picker{border-color:#d1d9e0!important;border-radius:6px!important}
+.ant-table-wrapper .ant-table{border:1px solid #d1d9e0;border-radius:6px;overflow:hidden}
+.ant-table-thead>tr>th{background:#f6f8fa!important;color:#1f2328!important}
+.ant-tag{border-radius:6px!important}
+@media(max-width:640px){.fb-react-topbar{min-height:58px}.fb-brand-symbol{width:34px;height:34px}.fb-react-content{padding:14px 10px}.fb-search-panel{padding:14px}}
