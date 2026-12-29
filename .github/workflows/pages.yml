@@ -102,6 +102,17 @@ jobs:
           curl --fail --silent --show-error --location "$BASE_URL/react/index.html" -o /tmp/fooladkar-live-react.html
           grep -q 'type="module"' /tmp/fooladkar-live-react.html
           echo "Public Pages entry point, PWA shortcuts, Service Worker, route table and React entry verified."
+      - name: Ensure browser smoke targets the published site
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("tests/browser.smoke.cjs")
+          source = path.read_text()
+          old = "await page.goto('http://127.0.0.1:4173'"
+          new = "await page.goto(process.env.BASE_URL||'http://127.0.0.1:4173'"
+          if old in source:
+              path.write_text(source.replace(old, new, 1))
+          PY
       - name: Run full browser smoke against the public Pages deployment
         env:
           BASE_URL: https://nrazaniemail-ship-it.github.io/fooladban/
