@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f6f8"><meta name="description" content="FOOLADKAR | کار هوشمندانه در بازار فولاد؛ بازار فولاد، بورس کالا، قیمت‌ها، تحلیل، اخبار و هوش مصنوعی.">
-<script>document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';document.documentElement.classList.add('fb-booting');window.setTimeout(()=>document.documentElement.classList.remove('fb-booting'),10000);</script>
+<script>document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';document.documentElement.classList.add('fb-booting');const revealApp=()=>document.documentElement.classList.remove('fb-booting');document.addEventListener('DOMContentLoaded',revealApp,{once:true});window.setTimeout(revealApp,3500);</script>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/app-icons/web/favicon.ico" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>فولادکار | دیده‌بان بازار فولاد</title>
 <style>
@@ -217,7 +217,7 @@ input:focus,select:focus,textarea:focus,.fb-assistant-field input:focus,.fb-assi
 #fbSider button.item:hover{background:#edf3f6!important;color:#29495d!important}
 #fbSider button.item[aria-current=page]{background:#e8f1f5!important;color:#245d78!important}
 .fbk-tip,.fbk-pop,.fbk-drawer{background:#fff!important;color:#263746!important;border-color:#d8e1e8!important}
-/* Hide the legacy DOM until the final terminal shell is mounted. */
+/* Never keep the entire app hidden while waiting for an optional shell enhancement. */
 html.fb-booting body>*{visibility:hidden!important}
 html.fb-booting body:before{content:"فولادکار · در حال آماده‌سازی میز بازار";position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:#f3f6f8;color:#245d78;font:700 14px Vazirmatn,Tahoma,sans-serif;visibility:visible!important}
 html.fb-booting body:after{content:"";position:fixed;z-index:2147483647;top:calc(50% + 28px);left:calc(50% - 13px);width:26px;height:26px;border:3px solid #d8e1e8;border-top-color:#245d78;border-radius:50%;animation:fb-boot-spin .8s linear infinite;visibility:visible!important}
