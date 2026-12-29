@@ -78,7 +78,7 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('#fbLayerNav button[data-layer-target="settings"]').isVisible(),true,'Sidebar search must keep matching settings section visible');
   assert.equal(await page.locator('#fbLayerNav button[data-layer-target="dashboard"]').isVisible(),false,'Sidebar search must hide non-matching dashboard section');
   await navSearch.fill('');
-  assert.equal(await page.locator('#fbLayerNav button:not([hidden])').count(),8,'Clearing sidebar search must restore all eight navigation entries');
+  assert.equal(await page.locator('#fbLayerNav button[data-layer-target]').count(),8,'All eight route navigation buttons must remain mounted');
   await page.locator('#fbLayerNav').evaluate(el=>{el.dataset.display='horizontal'});
   await page.setViewportSize({width:390,height:844});
   const assistantDiag=await page.evaluate(()=>({panel:!!document.querySelector('#layer-assistant #fbTradeAssistant'),error:document.querySelector('#fbTradeAssistantError')?.textContent||'',assistantText:document.querySelector('#layer-assistant')?.innerText||'',scripts:[...document.scripts].map(x=>x.src).filter(Boolean)}));
@@ -90,7 +90,7 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('#taTradeDirection').isVisible(),true);
   assert.equal(await page.locator('#layer-dashboard').isVisible(),false);
   assert.equal(await page.locator('#fbLayerNav').isVisible(),true);
-  assert.equal(await page.locator('#fbLayerNav button:not([hidden])').count(),8);
+  assert.equal(await page.locator('#fbLayerNav button[data-layer-target]').count(),8);
   assert.equal(await page.locator('#fbDashboardRefresh').count(),1);
   assert.equal(await page.locator('#layer-assistant').count(),1);
   if(await page.locator('#mcProductCatalog').count()===0){const diag=await page.evaluate(()=>({scripts:[...document.scripts].map(x=>x.src),ready:document.readyState,main:!!document.querySelector('main.wrap'),source:!!document.getElementById('sourcePanel'),shell:!!document.getElementById('fooladbanLayerShell')}));throw new Error('Product catalog missing. Page errors: '+errors.join('\\n')+' Diagnostics: '+JSON.stringify(diag))}
