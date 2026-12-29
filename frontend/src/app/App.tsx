@@ -8,7 +8,7 @@ import { IntelligenceSearchPage } from "../pages/IntelligenceSearchPage";
 import { EvidenceReviewPage } from "../pages/EvidenceReviewPage";
 import { ModuleOverviewPage } from "../pages/ModuleOverviewPage";
 import { ModuleStatusPage } from "../pages/ModuleStatusPage";
-import { canonicalRoute, modules } from "./moduleRegistry";
+import { modules } from "./moduleRegistry";
 import { theme } from "../theme/theme";
 import { BrandMark } from "../components/BrandIdentity";
 import { useState, type ReactNode } from "react";
