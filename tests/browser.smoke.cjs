@@ -79,6 +79,16 @@ const assert = require('node:assert/strict');
   await page.setViewportSize({width:1280,height:900});
   const desktopNav=await page.locator('#fbLayerNav').evaluate(el=>({position:getComputedStyle(el).position,right:getComputedStyle(el).right,width:getComputedStyle(el).width}));
   assert.deepEqual(desktopNav,{position:'fixed',right:'0px',width:'252px'});
+  await page.locator('#fbSider [data-menu-target="products"]').click();
+  await page.waitForFunction(()=>location.hash==='#/products'&&document.querySelector('#layer-products')?.classList.contains('active'));
+  await page.locator('#fbSider [data-menu-target="analysis"]').click();
+  await page.waitForFunction(()=>location.hash==='#/analysis'&&document.querySelector('#layer-analysis')?.classList.contains('active'));
+  await page.locator('#fbSider [data-menu-target="dashboard"]').click();
+  await page.waitForFunction(()=>location.hash==='#/dashboard'&&document.querySelector('#layer-dashboard')?.classList.contains('active'));
+  await page.locator('#fbTerminalHero').getByRole('button',{name:'مدیریت محصولات'}).click();
+  await page.waitForFunction(()=>location.hash==='#/products'&&document.querySelector('#layer-products')?.classList.contains('active'));
+  await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
+  await page.waitForFunction(()=>location.hash==='#/dashboard');
   const verticalAlignment=await page.locator('#fbLayerNav').evaluate(el=>{
    el.dataset.display='vertical';
    const labels=[...el.querySelectorAll('button:not([hidden])>span:last-child')];
