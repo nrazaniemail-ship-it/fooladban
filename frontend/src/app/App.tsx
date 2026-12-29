@@ -11,7 +11,9 @@ import { ModuleStatusPage } from "../pages/ModuleStatusPage";
 import { canonicalRoute, modules } from "./moduleRegistry";
 import { theme } from "../theme/theme";
 import { BrandMark } from "../components/BrandIdentity";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+
+const sharedRoutes = window.FooladkarRouteTable ?? [];
 
 const queryClient = new QueryClient({defaultOptions:{queries:{staleTime:30_000,gcTime:300_000,retry:1,refetchOnWindowFocus:false},mutations:{retry:0}}});
 const dataProvider = {
@@ -29,7 +31,8 @@ function AppShell(){
  const [collapsed,setCollapsed]=useState(false);
  const path=location.pathname;
  const module=modules.find(item=>path.startsWith("/modules/"+item.key));
- const pageTitle=path.includes("/evidence")?"بررسی شواهد":path.includes("/intelligence")?"هوشمندی بازار":module?.title??"نمای کلی";
+ const matchedRoute=sharedRoutes.find(route=>route.path===path) ?? (path.startsWith("/modules/")?sharedRoutes.find(route=>route.path==="/modules/:moduleKey"):undefined);
+ const pageTitle=matchedRoute?.title ?? module?.title ?? "نمای کلی";
  const selectedKey=path.includes("/evidence")?"/modules/intelligence/evidence":path.includes("/intelligence")?"/modules/intelligence/search":module?"/modules/"+module.key:"/modules";
  const embedded=!!document.getElementById("smartModulesReactRoot");
  const signedIn=(()=>{try{const s=JSON.parse(sessionStorage.getItem("fooladban.session.v1")||"null");return !!s?.user}catch{return false}})();
@@ -68,4 +71,18 @@ function AppShell(){
   </Layout>
  </Layout>;
 }
-export function App(){return <QueryClientProvider client={queryClient}><ConfigProvider direction="rtl" locale={faIR} theme={theme}><HashRouter><Refine dataProvider={dataProvider} resources={[{name:"products",list:"/products"},{name:"sources",list:"/sources"},{name:"observations",list:"/observations"},{name:"evidence",list:"/evidence"},{name:"forecasts",list:"/forecasts"}]}><Routes><Route element={<AppShell/>}><Route path="/" element={<Navigate to="/modules" replace/>}/><Route path="/modules" element={<ModuleOverviewPage/>}/><Route path="/modules/intelligence" element={<Navigate to="/modules/intelligence/search" replace/>}/><Route path="/modules/intelligence/search" element={<IntelligenceSearchPage/>}/><Route path="/modules/intelligence/evidence" element={<EvidenceReviewPage/>}/><Route path="/modules/:moduleKey" element={<ModuleStatusPage/>}/><Route path="/intelligence/search" element={<Navigate to={canonicalRoute("/intelligence/search")} replace/>}/><Route path="/evidence/review" element={<Navigate to={canonicalRoute("/evidence/review")} replace/>}/><Route path="*" element={<Navigate to="/modules" replace/>}/></Route></Routes></Refine></HashRouter></ConfigProvider></QueryClientProvider>;}
+export function App(){
+ const routeElements=sharedRoutes.map(route=>{
+  let element:ReactNode=null;
+  switch(route.view){
+   case "module-overview": element=<ModuleOverviewPage/>; break;
+   case "intelligence-search": element=<IntelligenceSearchPage/>; break;
+   case "evidence-review": element=<EvidenceReviewPage/>; break;
+   case "module-status": element=<ModuleStatusPage/>; break;
+   case "redirect-intelligence": element=<Navigate to="/modules/intelligence/search" replace/>; break;
+   case "redirect-evidence": element=<Navigate to="/modules/intelligence/evidence" replace/>; break;
+  }
+  return <Route key={route.path} path={route.path} element={element}/>;
+ });
+ return <QueryClientProvider client={queryClient}><ConfigProvider direction="rtl" locale={faIR} theme={theme}><HashRouter><Refine dataProvider={dataProvider} resources={[{name:"products",list:"/products"},{name:"sources",list:"/sources"},{name:"observations",list:"/observations"},{name:"evidence",list:"/evidence"},{name:"forecasts",list:"/forecasts"}]}><Routes><Route element={<AppShell/>}><Route path="/" element={<Navigate to="/dashboard" replace/>}/>{routeElements}<Route path="*" element={<Navigate to="/dashboard" replace/>}/></Route></Routes></Refine></HashRouter></ConfigProvider></QueryClientProvider>;
+}
