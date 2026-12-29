@@ -69,7 +69,17 @@ const navItems=[
 for(const [id,ico,label] of navItems){const b=document.createElement('button');b.type='button';if(id==='admin')b.hidden=true;b.dataset.layerTarget=id;b.innerHTML='<span class="fb-nav-icon" aria-hidden="true">'+ico+'</span><span>'+label+'</span>';b.addEventListener('click',()=>navigateToLayer(id));nav.append(b)}
 navSearch.addEventListener('input',()=>{const q=navSearch.value.trim().toLocaleLowerCase();nav.querySelectorAll('button[data-layer-target]').forEach(b=>{b.hidden=b.textContent.toLocaleLowerCase().includes(q)?false:true})});
 const top=document.querySelector('header.top');if(top)top.after(nav);root.insertBefore(shell,layout);if(layout)layout.remove();
-const oldNav=document.querySelector('.bottomnav');if(oldNav)oldNav.remove();
+// Remove every legacy bottom navigation instance; the shared layer menu is the only navigation surface.
+document.querySelectorAll('.bottomnav').forEach(el=>el.remove());
+function dedupeSmartModuleMenuItems(){
+ const canonical=nav.querySelectorAll('button[data-layer-target="smart-modules"]');
+ canonical.forEach((item,index)=>{if(index>0)item.remove()});
+ document.querySelectorAll('.bottomnav button,.bottom-nav button,[data-mobile-nav] button').forEach(item=>{
+  if(item.dataset.layerTarget==='smart-modules'||item.textContent.trim()==='ماژول‌های هوشمند')item.remove();
+ });
+}
+dedupeSmartModuleMenuItems();
+new MutationObserver(dedupeSmartModuleMenuItems).observe(document.body,{childList:true,subtree:true});
 function card(title,content,open=false){const d=document.createElement('details');d.className='fb-settings-card';if(open)d.open=true;const s=document.createElement('summary');s.textContent=title;const body=document.createElement('div');body.className='fb-settings-body';body.append(content);d.append(s,body);return d}
 function row(label,control,help){const w=document.createElement('div');w.className='fb-setting-row';const left=document.createElement('div');left.className='fb-setting-copy';const b=document.createElement('b');b.textContent=label;left.append(b);if(help){const p=document.createElement('small');p.textContent=help;left.append(p)}w.append(left,control);return w}
 function button(text,fn,cls=''){const b=document.createElement('button');b.type='button';b.className='btn '+cls;b.textContent=text;b.addEventListener('click',fn);return b}
