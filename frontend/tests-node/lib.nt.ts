@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { normalizeText, relativeTime, faPct } from '../src/lib/format.ts';
 import { parseQuery, applyQuery, toggleToken } from '../src/lib/query.ts';
 import { rank } from '../src/lib/palette.ts';
-import { loadLocal, saveLocal, series, pctChange, productStatus, activityHeatmap, groupShare, STORE_KEY } from '../src/lib/store.ts';
+import { lastChange, loadLocal, saveLocal, series, pctChange, productStatus, activityHeatmap, groupShare, STORE_KEY } from '../src/lib/store.ts';
 import type { Product } from '../src/lib/store.ts';
 import { checkProduct } from '../src/lib/pricing.ts';
 import { PRODUCT_OPTIONS, DEFAULT_SOURCES } from '../src/lib/catalog.ts';
@@ -162,4 +162,14 @@ test('catalog stays in sync with core/market-config.js', () => {
   for (const o of PRODUCT_OPTIONS) assert.ok(src.includes(`['${o.id}','${o.label}']`), 'missing in core: ' + o.id);
   for (const s of DEFAULT_SOURCES) assert.ok(src.includes(`id:'${s.id}'`), 'missing source: ' + s.id);
   assert.ok(PRODUCT_OPTIONS.length >= 20);
+});
+
+test('lastChange compares the last two observations and keeps favorites on load', () => {
+  assert.equal(lastChange([{ t: 1, v: 100 }]), null);
+  const c = lastChange([{ t: 1, v: 100 }, { t: 2, v: 110 }])!;
+  assert.equal(c.abs, 10);
+  assert.equal(c.pct, 10);
+  const s = mem();
+  s.setItem(STORE_KEY, JSON.stringify({ products: [{ id: '1', name: 'x', favorite: true, history: [] }] }));
+  assert.equal(loadLocal(s).products[0].favorite, true);
 });

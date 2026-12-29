@@ -58,3 +58,8 @@ html[data-theme=dark] body{background:var(--gh-bg)}
 .gh-app :focus-visible{outline:2px solid var(--gh-accent);outline-offset:2px}
 @media(max-width:900px){.gh-cols{grid-template-columns:1fr}.gh-settings{grid-template-columns:1fr}.gh-sidenav{display:flex;overflow:auto}.gh-main{padding:16px 12px}.gh-search{min-width:0}.gh-search span{display:none}.gh-repohead{padding:12px 12px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.gh-fav-head,.gh-fav-row{display:grid;grid-template-columns:minmax(0,2fr) 1fr 1.6fr .8fr 32px;gap:12px;align-items:center}.gh-fav-head{padding:6px 16px;border-bottom:1px solid var(--gh-border)}
+.gh-star{background:none;border:0;cursor:pointer;font-size:18px;color:var(--gh-muted);padding:0 2px}.gh-star.on{color:#bf8700}.gh-star:hover{color:#bf8700}
+.gh-logo-img{width:30px;height:30px;border-radius:6px;object-fit:contain;background:#fff}
+@media(max-width:700px){.gh-fav-head{display:none}.gh-fav-row{grid-template-columns:1fr 1fr}}

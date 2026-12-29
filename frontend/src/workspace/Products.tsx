@@ -118,6 +118,7 @@ export function ProductList() {
         {shown.length === 0 && <div className="gh-empty-sm">{rows.length ? "هیچ محصولی با این فیلتر نمی‌خواند." : "محصولی ثبت نشده است."}</div>}
         {shown.map((r) => (
           <div key={r.p.id} className="gh-row gh-product-row">
+            <button className={"gh-star" + (r.p.favorite ? " on" : "")} aria-pressed={!!r.p.favorite} aria-label={r.p.favorite ? "حذف از سبد منتخب" : "افزودن به سبد منتخب"} onClick={() => ws.upsertProduct({ ...r.p, favorite: !r.p.favorite })}>{r.p.favorite ? "★" : "☆"}</button>
             <Checkbox checked={sel.includes(r.p.id)} onChange={() => toggleSel(r.p.id)} aria-label={"انتخاب " + r.p.name} />
             <button className="gh-row-title gh-linkbtn" onClick={() => nav("/products/" + encodeURIComponent(r.p.id))}>
               {r.p.name}
@@ -175,6 +176,7 @@ export function ProductDetail() {
           <h4>جزئیات</h4>
           <dl className="gh-dl"><dt>منبع</dt><dd>{p.sourceName || "—"}</dd><dt>آخرین بررسی</dt><dd>{relativeTime(p.checkedAt)}</dd><dt>آستانهٔ هشدار</dt><dd>{faNum(p.threshold ?? 2, 1)}٪</dd><dt>آخرین قیمت</dt><dd>{pts.length ? faNum(Math.round(pts[pts.length - 1].v)) : "—"}</dd></dl>
           <Button block onClick={() => void ws.refresh([p.id]).then((r) => (r.failed ? message.error("بررسی ناموفق بود") : message.success("به‌روز شد")))} loading={ws.busy}>بررسی اکنون</Button>
+          <Button block onClick={() => ws.upsertProduct({ ...p, favorite: !p.favorite })}>{p.favorite ? "★ حذف از سبد منتخب" : "☆ افزودن به سبد منتخب"}</Button>
           <Button block onClick={() => setEdit(true)}>ویرایش</Button>
           <Button block onClick={() => ws.upsertProduct({ ...p, disabled: !p.disabled })}>{p.disabled ? "فعال‌سازی" : "غیرفعال‌سازی"}</Button>
           <Popconfirm title="این محصول حذف شود؟" okText="حذف" cancelText="انصراف" onConfirm={() => { ws.removeProduct(p.id); nav("/products"); }}><Button block danger>حذف</Button></Popconfirm>

@@ -113,7 +113,7 @@ export function Shell() {
     <div className="gh-app">
       <a className="gh-skip" href="#gh-main">پرش به محتوا</a>
       <header className="gh-header">
-        <Link to="/" className="gh-logo" aria-label="فولادکار"><span className="gh-logo-mark">◆</span><strong>فولادکار</strong></Link>
+        <Link to="/" className="gh-logo" aria-label="فولادکار"><img className="gh-logo-img" src={`${import.meta.env.BASE_URL}../icons/icon-192.png`} width={30} height={30} alt="" /><strong>فولادکار</strong></Link>
         {crumb && <span className="gh-crumb">/ {crumb}</span>}
         <button className="gh-search" onClick={() => ws.setPaletteOpen(true)} aria-label="جستجوی سراسری">
           <span>جستجو…</span><kbd>/</kbd>

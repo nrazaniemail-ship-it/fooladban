@@ -34,6 +34,7 @@ export interface Product {
   lastAttemptAt?: number;
   error?: string;
   disabled?: boolean;
+  favorite?: boolean;
 }
 export interface PriceEvent {
   id: string;
@@ -153,4 +154,13 @@ export function groupShare(products: Product[]): { name: string; count: number; 
   for (const p of products) m.set(p.group || 'سایر', (m.get(p.group || 'سایر') ?? 0) + 1);
   const total = products.length || 1;
   return [...m.entries()].map(([name, count]) => ({ name, count, pct: (count / total) * 100 })).sort((a, b) => b.count - a.count);
+}
+
+/** تغییر آخرین بروزرسانی نسبت به مشاهدهٔ قبلی (برای «سبد منتخب»). */
+export function lastChange(pts: Pt[]): { abs: number; pct: number; prev: number; last: number } | null {
+  if (pts.length < 2) return null;
+  const last = pts[pts.length - 1].v;
+  const prev = pts[pts.length - 2].v;
+  if (!(prev > 0)) return null;
+  return { abs: last - prev, pct: ((last - prev) / prev) * 100, prev, last };
 }
