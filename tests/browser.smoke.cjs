@@ -85,7 +85,7 @@ const assert = require('node:assert/strict');
    const styles=labels.map(label=>({align:getComputedStyle(label).textAlign,width:Math.round(label.getBoundingClientRect().width),display:getComputedStyle(label).display}));
    return {count:styles.length,allRight:styles.every(x=>x.align==='right'),sameWidth:new Set(styles.map(x=>x.width)).size===1,allBlock:styles.every(x=>x.display==='block')};
   });
-  assert.deepEqual(verticalAlignment,{count:8,allRight:true,sameWidth:true,allBlock:true},'Vertical Persian navigation labels must share one aligned text column');
+  assert.deepEqual(verticalAlignment,{count:7,allRight:true,sameWidth:true,allBlock:true},'Vertical Persian navigation labels must share one aligned text column');
   const navSearch=page.locator('#fbLayerNav .fb-sidebar-search');
   assert.equal(await navSearch.isVisible(),true,'Desktop workspace must show section search');
   await navSearch.fill('تنظیمات');

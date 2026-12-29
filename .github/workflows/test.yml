@@ -32,6 +32,7 @@ jobs:
           npm install --no-package-lock --prefix frontend
           npm run --prefix frontend typecheck
           npm run --prefix frontend test
+          npm run --prefix frontend test:lib
           npm run --prefix frontend build
       - run: python3 tests/schema_test.py
       - run: python3 tests/check_ui.py

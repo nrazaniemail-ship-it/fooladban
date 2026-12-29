@@ -6,7 +6,7 @@ function init(){
  if(!api||!nav||!dashboard||!products||document.body.classList.contains('fb-terminal'))return false;
  document.body.classList.add('fb-terminal');
  const dashboardNavLabel=nav.querySelector('[data-layer-target="dashboard"] span:last-child');if(dashboardNavLabel)dashboardNavLabel.textContent='میز معامله‌گری';
- const moduleHub=document.createElement('button');moduleHub.type='button';moduleHub.className='fb-module-hub-link';moduleHub.setAttribute('aria-label','دسترسی به ماژول‌های هوشمند');moduleHub.innerHTML='<span class="fb-nav-icon" aria-hidden="true">▦</span><span>ماژول‌های هوشمند</span>';moduleHub.addEventListener('click',()=>{window.location.href='./react/#/modules'});nav.append(moduleHub);
+ // دکمهٔ تکراری «ماژول‌های هوشمند» حذف شد؛ همین مورد از قبل در منوی اصلی (لایهٔ smart-modules) وجود دارد.
  const style=document.createElement('style');
  style.id='fb-terminal-design-v1';
  style.textContent=`

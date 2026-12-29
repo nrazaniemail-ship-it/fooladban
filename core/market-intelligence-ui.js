@@ -16,7 +16,7 @@ function toInstrument(product,now,domain,fxRates){
 }
 function build(instruments,profile,now){return instruments.map(x=>({instrumentId:x.instrument?.id||null,name:x.instrument?.name||'کالای بدون نام',productKey:x.instrument?.productKey||'',result:globalThis.FooladbanMarketIntelligence.evaluateInstrument({...x,profile,now})})).sort((a,b)=>{const rank=x=>x.result.action==='insufficient'?-1:Math.abs(x.result.score||0)*x.result.confidence;return rank(b)-rank(a)})}
 function init(){
- const engine=root.FooladbanMarketIntelligence,layers=root.FooladbanLayers;
+ const root=globalThis,engine=root.FooladbanMarketIntelligence,layers=root.FooladbanLayers;
  if(!engine||!layers?.node)return false;
  const host=layers.node('dashboard');if(!host||host.querySelector('#fbOpportunityRadar'))return false;
  const style=document.createElement('style');style.textContent=`
