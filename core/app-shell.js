@@ -74,11 +74,13 @@ document.querySelectorAll('.bottomnav').forEach(el=>el.remove());
 function dedupeSmartModuleMenuItems(){
  const canonical=[...nav.querySelectorAll('button[data-layer-target="smart-modules"]')];
  canonical.slice(1).forEach(item=>item.remove());
- // Keep exactly one smart-modules destination: the canonical item in the shared primary menu.
+ const compact=value=>String(value||'').normalize('NFKC').replace(/[\\s\\u200c\\u200f\\u202a-\\u202e]/g,'');
+ const smartKey='ماژولهایهوشمند';
  document.querySelectorAll('button,a,[role="button"],[role="menuitem"]').forEach(item=>{
-  if(item===canonical[0]||nav.contains(item))return;
-  const label=(item.textContent||'').replace(/\\s+/g,' ').trim();
-  if(item.dataset.layerTarget==='smart-modules'||label==='ماژول‌های هوشمند')item.remove();
+  if(nav.contains(item))return;
+  const label=compact(item.innerText||item.textContent||'');
+  const target=compact(item.getAttribute('aria-label')||item.getAttribute('title')||'');
+  if(item.dataset.layerTarget==='smart-modules'||label.includes(smartKey)||target.includes(smartKey))item.remove();
  });
 }
 dedupeSmartModuleMenuItems();
