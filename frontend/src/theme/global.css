@@ -90,3 +90,13 @@ body,.fb-app{background:#f6f8fa!important;color:#1f2328}
  .fk-topbar .ant-btn{padding-inline:8px;font-size:11px}
  .fk-content{padding:14px 10px;min-height:calc(100vh - 106px)}
 }
+
+/* Embedded smart modules inherit the single main application's workspace. */
+.fk-embedded-content{min-height:100%;width:100%;padding:0;background:transparent}
+.fk-module-page{width:100%;min-width:0;padding:4px 2px 20px;background:transparent;color:inherit}
+.fk-module-page .fb-hero{margin:0 0 18px;padding:8px 0 14px;border-bottom:1px solid #d8dee4}
+.fk-module-page .fb-hero h2{font-size:clamp(20px,2.4vw,27px);margin:0 0 6px}
+.fk-module-page .fb-search-panel,.fk-module-page .fb-capability{box-shadow:none;border-radius:6px;background:#fff;border-color:#d8dee4}
+.fk-module-page .fb-search-panel{padding:18px}
+.fk-module-page .fb-capability{padding:14px}
+@media(max-width:767px){.fk-module-page{padding:0 0 16px}.fk-module-page .fb-search-panel{padding:12px}.fk-module-page .fb-hero{padding-top:2px}}
