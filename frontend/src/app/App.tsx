@@ -32,11 +32,12 @@ function AppShell(){
  const pageTitle=path.includes("/evidence")?"بررسی شواهد":path.includes("/intelligence")?"هوشمندی بازار":module?.title??"نمای کلی";
  const selectedKey=path.includes("/evidence")?"/modules/intelligence/evidence":path.includes("/intelligence")?"/modules/intelligence/search":module?"/modules/"+module.key:"/modules";
  const signedIn=(()=>{try{const s=JSON.parse(sessionStorage.getItem("fooladban.session.v1")||"null");return !!s?.user}catch{return false}})();
+ if(new URLSearchParams(window.location.search).get("embedded")==="1")return <div className="fk-embedded-content"><Outlet/></div>;
  const goMain=(query="")=>{if(query.includes("openLogin"))sessionStorage.setItem("fooladban.returnTo",window.location.href);window.location.href=new URL("../"+query,window.location.href).toString()};
  const menuItems=[
   {key:"/modules",icon:<HomeOutlined/>,label:"نمای کلی"},
-  {type:"group" as const,label:"بازار و تحلیل",children:[
-   {key:"/modules/intelligence/search",icon:<BarChartOutlined/>,label:"هوشمندی بازار"},
+  {key:"smart-modules",icon:<AppstoreOutlined/>,label:"ماژول‌های هوشمند",children:[
+   {key:"/modules/intelligence/search",icon:<BarChartOutlined/>,label:"جست‌وجو و تحلیل بازار"},
    {key:"/modules/intelligence/evidence",icon:<FileSearchOutlined/>,label:"بررسی شواهد"}
   ]},
   {type:"group" as const,label:"عملیات تجاری",children:[
