@@ -23,6 +23,13 @@ const analysis=layer('analysis','تحلیل بازار','رتبه‌بندی س�
 const assistant=layer('assistant','دستیار معامله','برآورد رقم معامله، شرایط خرید و فروش و هزینه‌های حمل');
 const adminLayer=layer('admin','کاربران','مدیریت حساب‌ها، نقش‌ها و گزارش فعالیت');
 const settingsLayer=layer('settings','تنظیمات','شخصی‌سازی محیط، مدیریت پایش و راهنمای استفاده');
+const smartModules=layer('smart-modules','ماژول‌های هوشمند','ابزارهای هوشمند بازار در همان فضای کاری فولادکار');
+const smartFrame=document.createElement('iframe');
+smartFrame.title='ماژول‌های هوشمند فولادکار';
+smartFrame.loading='lazy';
+smartFrame.src='./react/?embedded=1#/modules/intelligence/search';
+smartFrame.style.cssText='display:block;width:100%;height:calc(100vh - 190px);min-height:680px;border:0;background:transparent';
+smartModules.append(smartFrame);
 function move(parent,...nodes){nodes.filter(Boolean).forEach(n=>parent.append(n))}
 hero?.remove();stats?.remove();move(dashboard,picks,add);
 if(market){market.hidden=true;market.setAttribute('aria-hidden','true');market.style.display='none';document.body.append(market)}
@@ -39,6 +46,7 @@ const navItems=[
  ['analysis',glyph('<path d="M4 18.5 9 13l3.5 3 7-8"/><path d="M15.5 8H20v4.5"/>'),'تحلیل'],
  ['assistant',glyph('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3"/>'),'دستیار'],
  ['admin',glyph('<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3 2.4-4.5 5.5-4.5s5 1.5 5.5 4.5"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17 15c2.2.3 3.4 1.6 3.7 4"/>'),'کاربران'],
+ ['smart-modules',glyph('<path d="M12 3 14 8l5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"/><path d="m19 15 1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1L19 15Z"/>'),'ماژول‌های هوشمند'],
  ['settings',glyph('<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-1.7 2.9-2.1-.5a7.8 7.8 0 0 1-1.7 1l-.5 2h-3.3l-.5-2a7.8 7.8 0 0 1-1.7-1l-2.1.5-1.7-2.9 1.1-1.8a7.2 7.2 0 0 1 0-2l-1.1-1.8 1.7-2.9 2.1.5a7.8 7.8 0 0 1 1.7-1l.5-2h3.3l.5 2a7.8 7.8 0 0 1 1.7 1l2.1-.5 1.7 2.9-1.1 1.8a7.2 7.2 0 0 1 0 2Z"/>'),'تنظیمات']
 ];
 for(const [id,ico,label] of navItems){const b=document.createElement('button');b.type='button';if(id==='admin')b.hidden=true;b.dataset.layerTarget=id;b.innerHTML='<span class="fb-nav-icon" aria-hidden="true">'+ico+'</span><span>'+label+'</span>';b.addEventListener('click',()=>activate(id));nav.append(b)}
@@ -63,8 +71,8 @@ function updateTehranClock(){
 }
 syncTopControls();updateTehranClock();setInterval(updateTehranClock,1000);applyUI();
 const monitor=document.createElement('div');if(settings){settings.classList.remove('panel');settings.querySelector('.panel-head')?.remove()}monitor.append(settings);
-const navOrder=['dashboard','products','sources','analysis','assistant','admin','settings'];
-const navNames={dashboard:'داشبورد',products:'محصولات',sources:'مراجع قیمت',analysis:'تحلیل بازار',assistant:'دستیار معامله',admin:'کاربران و دسترسی',settings:'تنظیمات'};
+const navOrder=['dashboard','products','sources','analysis','assistant','smart-modules','admin','settings'];
+const navNames={dashboard:'داشبورد',products:'محصولات',sources:'مراجع قیمت',analysis:'تحلیل بازار',assistant:'دستیار معامله','smart-modules':'ماژول‌های هوشمند',admin:'کاربران و دسترسی',settings:'تنظیمات'};
 ui.navOrder=Array.isArray(ui.navOrder)&&ui.navOrder.length===navOrder.length&&navOrder.every(x=>ui.navOrder.includes(x))?ui.navOrder:navOrder.slice();
 ui.navOrder.forEach(k=>{const b=nav.querySelector('[data-layer-target="'+k+'"]');if(b)nav.append(b)});
 function renderLayerOrder(host){host.replaceChildren();ui.navOrder.forEach((id,i)=>{const item=document.createElement('div');item.className='fb-setting-row fb-layer-order';const title=document.createElement('b');title.textContent=(i+1).toLocaleString('fa-IR')+' · '+navNames[id];const actions=document.createElement('div');actions.className='fb-order-actions';const up=button('↑',()=>shift(id,-1));const down=button('↓',()=>shift(id,1));up.disabled=i===0;down.disabled=i===ui.navOrder.length-1;actions.append(up,down);item.append(title,actions);host.append(item)})}
