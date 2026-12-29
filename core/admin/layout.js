@@ -26,7 +26,7 @@ const bc=h('div',{id:'fbBreadcrumb'});
 const shell=doc.getElementById('fooladbanLayerShell');if(shell)shell.before(bc);
 let collapsed=LS('fbk.sider')==='1',mode=LS('fbk.chrome')||'sider';
 function active(){return root.FooladbanLayers?.active||'dashboard'}
-function go(layer){root.FooladbanLayers?.activate(layer)}
+function go(layer){root.FooladbanLayers?.navigate(layer)}
 function renderMenu(){
  menu.replaceChildren();const cur=active();
  for(const g of A.MENU){const items=g.items.filter(i=>can(i.resource,i.action));if(!items.length)continue;menu.append(h('div',{class:'grp',text:g.group}));
