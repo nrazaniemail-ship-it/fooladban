@@ -467,4 +467,5 @@ html body #fbLayerNav button,html body #fbLayerNav button.active,html body #fbLa
 <script id="fb-force-transparent-layer-nav-script">
 (()=>{const set=(el,name,value)=>{if(el.style.getPropertyValue(name)!==value||el.style.getPropertyPriority(name)!=='important')el.style.setProperty(name,value,'important')};const clean=()=>document.querySelectorAll('#fbLayerNav button').forEach(el=>{set(el,'background','transparent');set(el,'background-color','transparent');set(el,'background-image','none');set(el,'box-shadow','none');set(el,'border-color','transparent')});clean();new MutationObserver(clean).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});})();
 </script>
+<style id="fb-mobile-nav-search-fix">@media(max-width:800px){#fbLayerNav .fb-sidebar-search{display:none!important;visibility:hidden!important;pointer-events:none!important}}</style>
 </body></html>
