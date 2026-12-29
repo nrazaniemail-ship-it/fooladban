@@ -225,6 +225,52 @@ html.fb-booting body:after{content:"";position:fixed;z-index:2147483647;top:calc
 /* Fooladban visual identity refresh */
 .fb-top-brand{gap:12px}.fb-top-logo{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(18,55,80,.18))}.fb-top-brand-copy strong{font-weight:800;letter-spacing:-.25px;color:#153e59}.fb-top-brand-copy small{color:#7890a0;font-weight:800;letter-spacing:.08em}.fb-top-brand-copy span{color:#7890a0}
 .fb-nav-icon{display:grid;place-items:center}.fb-nav-icon svg{display:block;width:24px;height:24px;stroke:currentColor}.fb-layer-nav button.active .fb-nav-icon{color:#1d628b}
+
+/* GitHub-inspired shell for the main application: flat, quiet and content-first. */
+:root{--bg:#f6f8fa!important;--panel:#fff!important;--panel2:#f6f8fa!important;--line:#d1d9e0!important;--text:#1f2328!important;--muted:#656d76!important;--gold:#0969da!important;--brand:#0969da!important;--green:#1a7f37!important;--red:#cf222e!important;--blue:#54aeff!important}
+html,body{background:#f6f8fa!important;color:#1f2328!important}
+body{background:#f6f8fa!important}
+.top,#fooladbanTop,.fb-layer-nav{background:#fff!important;backdrop-filter:none!important;box-shadow:none!important;border-color:#d1d9e0!important}
+.fb-top-main{min-height:60px!important;padding:8px 18px!important}
+.fb-top-logo{width:40px!important;height:40px!important;flex-basis:40px!important;border:0!important;border-radius:6px!important;padding:0!important;background:transparent!important;box-shadow:none!important;object-fit:contain!important}
+.fb-top-brand-copy strong{color:#1f2328!important;font-size:1rem!important}
+.fb-top-brand-copy small,.fb-top-brand-copy span{color:#656d76!important}
+.fb-top-lang,.fb-top-theme{background:#f6f8fa!important;border:1px solid #d1d9e0!important;box-shadow:none!important;border-radius:6px!important;color:#1f2328!important}
+.fb-top-time{border-color:#d1d9e0!important}
+.fb-clock-line strong{color:#1f2328!important}
+.fb-layer-nav{padding:0 16px!important;gap:2px!important}
+.fb-layer-nav button{min-width:0!important;min-height:44px!important;flex-direction:row!important;gap:7px!important;padding:9px 12px!important;border-radius:6px!important;color:#656d76!important}
+.fb-nav-icon,.fb-layer-nav button.active .fb-nav-icon{width:20px!important;height:20px!important;flex:0 0 20px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;font-size:1rem!important}
+.fb-layer-nav button.active{background:#ddf4ff!important;border-color:transparent!important;color:#0969da!important;box-shadow:inset 0 -2px #0969da!important}
+.fb-layer-nav button>span:last-child,.fb-layer-nav button.active>span:last-child{padding:0!important;border-radius:0!important;background:transparent!important;color:inherit!important}
+.fb-layer-intro{margin:16px 0 10px!important;padding:0 0 10px!important;border:0!important;border-bottom:1px solid #d1d9e0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.fb-layer-intro:before{display:none!important}
+.stat,.panel,.product,.fb-settings-card,.fb-assistant,.fb-assistant-result,.health-row,.metric,.fb-guide-item,.product-monitor-item,.fbk-card{background:#fff!important;border:1px solid #d1d9e0!important;border-radius:6px!important;box-shadow:none!important}
+.stat{padding:12px!important}
+.panel{padding:14px!important}
+.product{padding:12px!important}
+.fb-settings-card{margin-bottom:8px!important}
+.fb-settings-card>summary,.fb-settings-card[open]>summary{background:#fff!important;border-radius:6px!important}
+.fb-settings-body{background:#fff!important}
+.fb-guide-item,.metric,.health-row,.product-monitor-item{background:#f6f8fa!important}
+.btn,.fbk-btn,.fb-top-lang{background:#f6f8fa!important;color:#1f2328!important;border:1px solid #d1d9e0!important;border-radius:6px!important;box-shadow:none!important}
+.btn.primary,.fbk-btn.primary{background:#1f883d!important;border-color:#1f883d!important;color:#fff!important}
+input,select,textarea{background:#fff!important;border:1px solid #d1d9e0!important;border-radius:6px!important;color:#1f2328!important;box-shadow:none!important}
+input:focus,select:focus,textarea:focus{border-color:#0969da!important;box-shadow:0 0 0 2px #0969da22!important}
+.fb-dashboard-refresh{background:#1f883d!important;border:1px solid #1f883d!important;border-radius:6px!important;color:#fff!important;box-shadow:none!important}
+.fb-dashboard-refresh.is-loading{background:#dafbe1!important;color:#1a7f37!important;border-color:#a2d2a8!important}
+.fb-dashboard-refresh.is-done{background:#1a7f37!important}
+.alert{background:#f6f8fa!important;border-radius:6px!important}
+.empty{border-radius:6px!important}
+.toast{border-radius:6px!important;box-shadow:0 4px 14px #1f23281a!important}
+.fb-assistant{padding:14px!important;border-radius:6px!important}
+@media(max-width:800px){
+ .fb-layer-nav{padding:6px 5px!important;gap:0!important}
+ .fb-layer-nav button{min-height:42px!important;flex-direction:column!important;gap:2px!important;padding:5px 2px!important;font-size:.65rem!important}
+ .fb-nav-icon,.fb-layer-nav button.active .fb-nav-icon{width:18px!important;height:18px!important;flex-basis:18px!important}
+ .fb-top-logo{width:36px!important;height:36px!important;flex-basis:36px!important}
+}
+
 </style><!-- FooladBan Pages release verification -->
 </head><body>
 <header class="top" id="fooladbanTop"><div class="fb-top-main"><button class="fb-top-lang" id="fbTopLanguage" type="button" aria-label="تغییر زبان">FA</button><div class="fb-top-brand"><img class="fb-top-logo" src="./icons/icon-192.png" alt="نشان فولادکار"><div class="fb-top-brand-copy"><strong>فولادکار</strong><small>FOOLADKAR</small><span>کار هوشمندانه در بازار فولاد</span></div></div></div><div class="fb-top-time"><div class="fb-clock-line"><strong id="fbTehranClock" dir="ltr">--:--:--</strong><span class="fb-date-line" dir="rtl"><span id="fbPersianDate">—</span><span class="fb-date-separator">·</span><span id="fbWeekday" class="fb-date-weekday">—</span><span class="fb-date-separator">·</span><span id="fbGregorianDate" dir="ltr">—</span></span></div></div><div class="fb-top-utilities"><button class="btn" id="notifyBtn">🔔 <span class="label">فعال‌سازی هشدار</span></button><button class="btn primary" id="installBtn" hidden>نصب برنامه</button></div></header>
