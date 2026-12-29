@@ -210,7 +210,7 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('#layer-settings .fb-about-brand img').getAttribute('src'),'./icons/icon-192.png');
   await page.locator('#layer-settings summary').filter({hasText:'تراکم و چیدمان'}).click();
   await page.locator('#layer-settings summary').filter({hasText:'ترتیب لایه‌ها'}).click();
-  assert.equal(await page.locator('.fb-layer-order').count(),7);
+  assert.equal(await page.locator('.fb-layer-order').count(),8);
   assert.equal(await page.locator('#fbTopTheme').count(),0);
   assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
   assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme),'light');
