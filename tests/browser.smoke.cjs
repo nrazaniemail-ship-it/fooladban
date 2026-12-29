@@ -108,6 +108,12 @@ const assert = require('node:assert/strict');
   await page.locator('#fbLayerNav [data-layer-target="smart-modules"]').click();
   await page.waitForFunction(()=>location.hash==='#/modules/intelligence/search');
   await page.getByText('مرکز جست‌وجو و تحلیل هوشمند بازار فولاد',{exact:true}).waitFor({timeout:15000});
+  assert.equal(await page.locator('#layer-smart-modules #smartModulesReactRoot').count(),1,'Smart modules must mount inside the existing main application layer');
+  assert.equal(await page.locator('#smartModulesReactRoot .fk-topbar, #smartModulesReactRoot .fk-sidebar').count(),0,'Smart modules must not create a second application shell');
+  const smartModuleText=await page.locator('#layer-smart-modules').innerText();
+  assert.equal(smartModuleText.includes('ورود کارشناس'),false,'Independent expert login button must be removed');
+  assert.equal(smartModuleText.includes('داشبورد'),false,'Independent dashboard button must be removed from smart modules');
+
   await page.locator('#fbLayerNav [data-layer-target="products"]').click();
   await page.waitForFunction(()=>location.hash==='#/products'&&document.querySelector('#layer-products')?.classList.contains('active'));
   await page.locator('#fbLayerNav [data-layer-target="dashboard"]').click();
