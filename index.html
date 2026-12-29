@@ -300,6 +300,38 @@ input:focus,select:focus,textarea:focus{border-color:#0969da!important;box-shado
 }
 @media(max-width:800px){.fb-layer-nav .fb-sidebar-search{display:none!important}}
 </style>
+
+<style id="fb-clean-header-and-surfaces">
+/* Header cleanup: move the official brand mark to the far RTL-right edge. */
+#fooladbanTop .fb-top-main{display:grid!important;grid-template-columns:1fr auto 1fr!important;direction:rtl!important;}
+#fooladbanTop .fb-top-brand{grid-column:3!important;grid-row:1!important;justify-self:end!important;direction:rtl!important;}
+#fooladbanTop .fb-top-lang{grid-column:1!important;grid-row:1!important;justify-self:start!important;}
+/* Main navigation labels stay transparent in every state. */
+#fbLayerNav button,#fbLayerNav button:hover,#fbLayerNav button:focus,#fbLayerNav button.active,
+#fbLayerNav button>span:last-child,#fbLayerNav button.active>span:last-child{
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+}
+#fbLayerNav button.active{color:#0969da!important;font-weight:700!important;}
+#fbLayerNav button:hover{color:#0969da!important;}
+/* Remove dark/decorative inner blocks; retain clear white surfaces and borders. */
+#fooladbanLayerShell .panel,#fooladbanLayerShell .stat,#fooladbanLayerShell .product,
+#fooladbanLayerShell .fb-settings-card,#fooladbanLayerShell .fb-assistant,
+#fooladbanLayerShell .fb-assistant-result,#fooladbanLayerShell .health-row,
+#fooladbanLayerShell .metric,#fooladbanLayerShell .fb-guide-item,
+#fooladbanLayerShell .product-monitor-item,#fooladbanLayerShell .fbk-card,
+#fooladbanLayerShell .fbk-panel,#fooladbanLayerShell .fbk-widget{
+ background:#fff!important;color:var(--text)!important;box-shadow:none!important;
+}
+#fooladbanLayerShell [style*="background:#0"],#fooladbanLayerShell [style*="background: #0"],
+#fooladbanLayerShell [style*="background-color:#0"],#fooladbanLayerShell [style*="background-color: #0"]{
+ background:#fff!important;color:var(--text)!important;
+}
+.fb-top-logo{margin-inline-start:0!important;margin-inline-end:0!important;}
+@media(max-width:600px){#fooladbanTop .fb-top-brand{grid-column:3!important;justify-self:end!important}#fooladbanTop .fb-top-lang{grid-column:1!important;justify-self:start!important}}
+</style>
+<script>
+(()=>{const removeFbBadge=()=>{document.querySelectorAll('button,[role="button"],a').forEach(el=>{if((el.textContent||'').trim()==='FB'&&!el.closest('#fooladbanTop'))el.remove()})};removeFbBadge();new MutationObserver(removeFbBadge).observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
 </head><body>
 <header class="top" id="fooladbanTop"><div class="fb-top-main"><button class="fb-top-lang" id="fbTopLanguage" type="button" aria-label="تغییر زبان">FA</button><div class="fb-top-brand"><img class="fb-top-logo" src="./icons/icon-192.png" alt="نشان فولادکار"><div class="fb-top-brand-copy"><strong>فولادکار</strong><small>FOOLADKAR</small><span>کار هوشمندانه در بازار فولاد</span></div></div></div><div class="fb-top-time"><div class="fb-clock-line"><strong id="fbTehranClock" dir="ltr">--:--:--</strong><span class="fb-date-line" dir="rtl"><span id="fbPersianDate">—</span><span class="fb-date-separator">·</span><span id="fbWeekday" class="fb-date-weekday">—</span><span class="fb-date-separator">·</span><span id="fbGregorianDate" dir="ltr">—</span></span></div></div><div class="fb-top-utilities"><button class="btn" id="notifyBtn">🔔 <span class="label">فعال‌سازی هشدار</span></button><button class="btn primary" id="installBtn" hidden>نصب برنامه</button></div></header>
 <main class="wrap">
