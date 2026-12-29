@@ -12,16 +12,16 @@
   "description": "کار هوشمندانه در بازار فولاد؛ بازار فولاد، بورس کالا، قیمت‌ها، تحلیل، اخبار و هوش مصنوعی.",
   "icons": [
     {
-      "src": "./assets/brand-icons/app-light.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./assets/app-icons/web/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/brand-icons/maskable.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "src": "./assets/app-icons/web/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "id": "./",
