@@ -125,8 +125,8 @@ export function Shell() {
         </Dropdown>
         <Inbox />
         <Dropdown menu={{ items: session
-          ? [{ key: "u", label: session.user.username, disabled: true }, { key: "t", label: ws.theme === "dark" ? "پوستهٔ روشن" : "پوستهٔ تیره", onClick: () => ws.setTheme(ws.theme === "dark" ? "light" : "dark") }, { key: "s", label: "تنظیمات", onClick: () => nav("/settings") }, { key: "o", label: "خروج", onClick: () => void ws.providers.authProvider.logout().then(() => nav("/login")) }]
-          : [{ key: "t", label: ws.theme === "dark" ? "پوستهٔ روشن" : "پوستهٔ تیره", onClick: () => ws.setTheme(ws.theme === "dark" ? "light" : "dark") }, { key: "l", label: "ورود کاربران", onClick: () => nav("/login") }] }}>
+          ? [{ key: "u", label: session.user.username, disabled: true }, { key: "t", label: ws.theme === "dark" ? "پوستهٔ روشن" : "پوستهٔ تیره", onClick: () => ws.setTheme(ws.theme === "dark" ? "light" : "dark") }, { key: "s", label: "تنظیمات", onClick: () => nav("/settings") }, { key: "c", label: "نسخهٔ کلاسیک", onClick: () => { window.location.href = "../?classic=1"; } }, { key: "o", label: "خروج", onClick: () => void ws.providers.authProvider.logout().then(() => nav("/login")) }]
+          : [{ key: "t", label: ws.theme === "dark" ? "پوستهٔ روشن" : "پوستهٔ تیره", onClick: () => ws.setTheme(ws.theme === "dark" ? "light" : "dark") }, { key: "l", label: "ورود کاربران", onClick: () => nav("/login") }, { key: "c", label: "نسخهٔ کلاسیک", onClick: () => { window.location.href = "../?classic=1"; } }] }}>
           <Avatar size={28} className="gh-avatar">{session ? session.user.username.slice(0, 1).toUpperCase() : "؟"}</Avatar>
         </Dropdown>
       </header>
