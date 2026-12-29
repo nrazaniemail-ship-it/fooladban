@@ -96,7 +96,7 @@ jobs:
           curl --fail --silent --show-error --location "$BASE_URL/manifest.webmanifest" -o /tmp/fooladkar-live-manifest.json
           node -e "const m=require('/tmp/fooladkar-live-manifest.json');if(m.shortcuts.map(x=>new URL(x.url,'https://nrazaniemail-ship-it.github.io/fooladban/').hash).join('|')!=='#/dashboard|#/assistant')process.exit(1)"
           curl --fail --silent --show-error --location "$BASE_URL/sw.js" -o /tmp/fooladkar-live-sw.js
-          grep -q "fooladban-shell-v4.27" /tmp/fooladkar-live-sw.js
+          grep -q "fooladban-shell-v4.29" /tmp/fooladkar-live-sw.js
           curl --fail --silent --show-error --location "$BASE_URL/core/route-table.js" -o /tmp/fooladkar-live-routes.js
           grep -q "smart-modules" /tmp/fooladkar-live-routes.js
           curl --fail --silent --show-error --location "$BASE_URL/react/index.html" -o /tmp/fooladkar-live-react.html
