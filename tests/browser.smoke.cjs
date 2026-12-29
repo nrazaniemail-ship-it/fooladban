@@ -214,6 +214,7 @@ const assert = require('node:assert/strict');
   await page.locator('#fbToolkit select').first().selectOption('rebar');
   assert.equal(await page.locator('#fbToolkit .tk-out').first().innerText().then(t=>t.includes('۱۸٫۹')),true);
   await page.locator('#fbLayerNav [data-layer-target="settings"]').click();
+  await page.locator('#layer-settings').waitFor({state:'visible'});
   assert.equal(await page.locator('#layer-settings').isVisible(),true);
   assert.ok(await page.locator('#layer-settings .fb-settings-card').count()>=20);
   assert.equal(await page.locator('#layer-settings').textContent().then(t=>t.includes('رنگ آیکون‌ها')),false);
