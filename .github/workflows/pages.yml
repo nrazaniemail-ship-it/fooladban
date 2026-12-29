@@ -13,6 +13,7 @@ on:
       - 'app/src/main/res/**'
       - 'ios/**'
       - 'sw.js'
+      - '.github/workflows/pages.yml'
       - 'core/**'
       - 'frontend/**'
   schedule:
@@ -63,7 +64,8 @@ jobs:
           mkdir -p dist/core dist/icons dist/react
           cp index.html manifest.webmanifest icon.svg sw.js dist/
           cp core/*.js dist/core/
-          cp icons/*.png icons/*.svg dist/icons/
+          cp icons/*.png dist/icons/
+          if compgen -G 'icons/*.svg' > /dev/null; then cp icons/*.svg dist/icons/; fi
           cp -R frontend/dist/. dist/react/
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
