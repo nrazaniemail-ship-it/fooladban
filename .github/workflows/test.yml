@@ -2,7 +2,7 @@ name: Fooladkar tests # Revalidate installed icon manifest
 on:
   push:
     branches: [main]
-    paths: ['core/**','workers/**','tests/**','frontend/**','package.json','index.html','sw.js','icons/**','README.md','docs/**','.github/workflows/android.yml','.github/workflows/test.yml']
+    paths: ['core/**','workers/**','tests/**','frontend/**','package.json','index.html','sw.js','icons/**','README.md','docs/**','.github/workflows/android.yml','.github/workflows/test.yml','.github/workflows/pages.yml']
   schedule:
     - cron: '10 0 * * *'
   pull_request:
