@@ -36,8 +36,8 @@ async function mountSmartModules(){
   const response=await fetch('./react/index.html',{cache:'no-cache'});
   if(!response.ok)throw new Error('smart_modules_bundle_unavailable');
   const html=await response.text();
-  const css=[...html.matchAll(/<link[^>]+href="([^"]+\\.css)"[^>]*>/g)].map(x=>x[1]);
-  const js=html.match(/<script[^>]+type="module"[^>]+src="([^"]+)"[^>]*><\\/script>/);
+  const css=[...html.matchAll(/<link[^>]+href="([^"]+\.css)"[^>]*>/g)].map(x=>x[1]);
+  const js=html.match(/<script[^>]+type="module"[^>]+src="([^"]+)"[^>]*><\/script>/);
   css.forEach(href=>{const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(href,response.url).href;document.head.append(link)});
   if(!js)throw new Error('smart_modules_entry_missing');
   const script=document.createElement('script');script.type='module';script.src=new URL(js[1],response.url).href;script.dataset.fooladkarSmartModules='1';
