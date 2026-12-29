@@ -54,6 +54,7 @@ move(sources,source,registry,addSourcePanel);
 move(analysis,insights,compare,chart,eventPanel);
 
 const nav=document.createElement('nav');nav.className='fb-layer-nav';nav.id='fbLayerNav';nav.setAttribute('aria-label','ناوبری لایه‌های برنامه');
+const navSearch=document.createElement('input');navSearch.type='search';navSearch.className='fb-sidebar-search';navSearch.placeholder='جست‌وجو در بخش‌ها';navSearch.setAttribute('aria-label','جست‌وجو در بخش‌های برنامه');nav.append(navSearch);
 const glyph=(paths)=>'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
 const navItems=[
  ['dashboard',glyph('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'),'داشبورد'],
@@ -66,6 +67,7 @@ const navItems=[
  ['settings',glyph('<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-1.7 2.9-2.1-.5a7.8 7.8 0 0 1-1.7 1l-.5 2h-3.3l-.5-2a7.8 7.8 0 0 1-1.7-1l-2.1.5-1.7-2.9 1.1-1.8a7.2 7.2 0 0 1 0-2l-1.1-1.8 1.7-2.9 2.1.5a7.8 7.8 0 0 1 1.7-1l.5-2h3.3l.5 2a7.8 7.8 0 0 1 1.7 1l2.1-.5 1.7 2.9-1.1 1.8a7.2 7.2 0 0 1 0 2Z"/>'),'تنظیمات']
 ];
 for(const [id,ico,label] of navItems){const b=document.createElement('button');b.type='button';if(id==='admin')b.hidden=true;b.dataset.layerTarget=id;b.innerHTML='<span class="fb-nav-icon" aria-hidden="true">'+ico+'</span><span>'+label+'</span>';b.addEventListener('click',()=>navigateToLayer(id));nav.append(b)}
+navSearch.addEventListener('input',()=>{const q=navSearch.value.trim().toLocaleLowerCase();nav.querySelectorAll('button[data-layer-target]').forEach(b=>{b.hidden=b.textContent.toLocaleLowerCase().includes(q)?false:true})});
 const top=document.querySelector('header.top');if(top)top.after(nav);root.insertBefore(shell,layout);if(layout)layout.remove();
 const oldNav=document.querySelector('.bottomnav');if(oldNav)oldNav.remove();
 function card(title,content,open=false){const d=document.createElement('details');d.className='fb-settings-card';if(open)d.open=true;const s=document.createElement('summary');s.textContent=title;const body=document.createElement('div');body.className='fb-settings-body';body.append(content);d.append(s,body);return d}
