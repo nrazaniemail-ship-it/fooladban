@@ -1,24 +1,10 @@
 name: Deploy Fooladkar to GitHub Pages
 # Pages activation confirmed; publish the latest catalog, terminology and source-safety fixes.
 on:
-  push:
+  workflow_run:
+    workflows: ["Fooladkar tests"]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'index.html'
-      - 'manifest.webmanifest'
-      - 'icon.svg'
-      - 'icons/**'
-      - 'app-icons.zip'
-      - 'assets/app-icons/**'
-      - 'app/src/main/res/**'
-      - 'ios/**'
-      - 'sw.js'
-      - '.github/workflows/pages.yml'
-      - 'core/**'
-      - 'frontend/**'
-  schedule:
-    - cron: '20 0 * * *'
-  workflow_dispatch:
 permissions:
   contents: read
   pages: write
@@ -28,9 +14,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -72,6 +61,7 @@ jobs:
         with:
           path: dist
   deploy:
+    if: github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: https://nrazaniemail-ship-it.github.io/fooladban/
