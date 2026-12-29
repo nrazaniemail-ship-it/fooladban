@@ -20,11 +20,13 @@ test('invalid JSON body on admin endpoint is a client error, not 500',async()=>{
  const c=await w.default.fetch(new Request('https://api/public/sources',{headers:{origin:'https://x.io'}}),env);
  assert.equal(c.headers.get('access-control-allow-origin'),'https://x.io');
 });
-test('PWA manifest icons exist and include maskable PNGs',()=>{
+test('PWA manifest uses supplied vector brand icons with maskable artwork',()=>{
  const m=JSON.parse(fs.readFileSync(path.join(__dirname,'../manifest.webmanifest'),'utf8'));
  for(const i of m.icons)assert.ok(fs.existsSync(path.join(__dirname,'..',i.src)),i.src);
- assert.ok(m.icons.some(i=>i.purpose==='maskable'&&i.sizes==='512x512'));
- assert.ok(m.icons.some(i=>i.sizes==='192x192'&&i.type==='image/png'));
+ assert.ok(m.icons.some(i=>i.purpose==='maskable'&&i.type==='image/svg+xml'));
+ assert.ok(m.icons.some(i=>i.type==='image/svg+xml'&&i.sizes==='any'));
+ assert.ok(fs.existsSync(path.join(__dirname,'../assets/brand-icons/logo.svg')));
+ assert.ok(fs.existsSync(path.join(__dirname,'../assets/brand-icons/favicon.svg')));
 });
 test('Android launcher resources exist for every density',()=>{
  for(const d of['mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi'])for(const n of['ic_launcher','ic_launcher_round','ic_launcher_foreground','ic_launcher_monochrome'])
