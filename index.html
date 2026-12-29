@@ -469,6 +469,6 @@ render();if(state.settings.apiUrl){refreshFromServer(true);serverPollTimer=setIn
 html body #fbLayerNav button,html body #fbLayerNav button.active,html body #fbLayerNav button:hover{background:transparent!important;background-color:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;}
 </style>
 <script id="fb-force-transparent-layer-nav-script">
-(()=>{const clean=()=>document.querySelectorAll('#fbLayerNav button').forEach(el=>{el.style.setProperty('background','transparent','important');el.style.setProperty('background-color','transparent','important');el.style.setProperty('background-image','none','important');el.style.setProperty('box-shadow','none','important');el.style.setProperty('border-color','transparent','important')});clean();new MutationObserver(clean).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});})();
+(()=>{const set=(el,name,value)=>{if(el.style.getPropertyValue(name)!==value||el.style.getPropertyPriority(name)!=='important')el.style.setProperty(name,value,'important')};const clean=()=>document.querySelectorAll('#fbLayerNav button').forEach(el=>{set(el,'background','transparent');set(el,'background-color','transparent');set(el,'background-image','none');set(el,'box-shadow','none');set(el,'border-color','transparent')});clean();new MutationObserver(clean).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});})();
 </script>
 </body></html>
