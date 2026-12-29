@@ -28,7 +28,8 @@ const smartFrame=document.createElement('iframe');
 smartFrame.title='ماژول‌های هوشمند فولادکار';
 smartFrame.loading='lazy';
 smartFrame.src='./react/?embedded=1#/modules/intelligence/search';
-smartFrame.style.cssText='display:block;width:100%;height:calc(100vh - 190px);min-height:680px;border:0;background:transparent';
+smartFrame.style.cssText='display:block;width:100%;height:720px;border:0;background:transparent;overflow:hidden';
+window.addEventListener('message',event=>{if(event.source!==smartFrame.contentWindow||event.origin!==location.origin||event.data?.type!=='fooladkar-embedded-height')return;const height=Number(event.data.height);if(Number.isFinite(height)&&height>0)smartFrame.style.height=Math.ceil(height+24)+'px';});
 smartModules.append(smartFrame);
 function move(parent,...nodes){nodes.filter(Boolean).forEach(n=>parent.append(n))}
 hero?.remove();stats?.remove();move(dashboard,picks,add);
