@@ -51,3 +51,42 @@ body,.fb-app{background:#f6f8fa!important;color:#1f2328}
 .ant-table-thead>tr>th{background:#f6f8fa!important;color:#1f2328!important}
 .ant-tag{border-radius:6px!important}
 @media(max-width:640px){.fb-react-topbar{min-height:58px}.fb-brand-symbol{width:34px;height:34px}.fb-react-content{padding:14px 10px}.fb-search-panel{padding:14px}}
+
+/* Unified Cloudflare-inspired workspace shell (RTL). */
+.fk-shell{min-height:100vh;background:#f6f8fa!important;color:#1f2328}
+.fk-sidebar{position:sticky!important;top:0;height:100vh;min-height:100vh;background:#fff!important;border-left:1px solid #d1d9e0;overflow:auto;flex:0 0 auto}
+.fk-sidebar .ant-layout-sider-children{display:flex;flex-direction:column;min-height:100%}
+.fk-sidebar-brand{height:64px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid #d8dee4;color:#1f2328}
+.fk-sidebar-brand>div{display:grid;gap:0;line-height:1.2}
+.fk-sidebar-brand .ant-typography-strong{font-size:15px;color:#1f2328}
+.fk-brand-sub{font-size:10px;letter-spacing:1.2px;color:#656d76}
+.fk-sidebar-search{padding:14px 12px 8px}
+.fk-sidebar-search .ant-input-affix-wrapper{border-color:#d1d9e0;border-radius:6px;background:#fff}
+.fk-sidebar-menu{border-inline-end:0!important;padding:4px 8px;flex:1;background:#fff!important}
+.fk-sidebar-menu .ant-menu-item,.fk-sidebar-menu .ant-menu-submenu-title{height:38px;line-height:38px;margin:2px 0;width:100%;border-radius:6px;color:#59636e;font-size:13px}
+.fk-sidebar-menu .ant-menu-item-selected{background:#ddf4ff!important;color:#0969da!important;font-weight:600}
+.fk-sidebar-menu .ant-menu-item-selected:after{display:none}
+.fk-sidebar-menu .ant-menu-item:hover,.fk-sidebar-menu .ant-menu-submenu-title:hover{background:#f6f8fa!important;color:#0969da!important}
+.fk-sidebar-menu .ant-menu-item-group-title{padding:18px 12px 5px;color:#656d76;font-size:11px;font-weight:700}
+.fk-sidebar-bottom{padding:10px;border-top:1px solid #d8dee4}
+.fk-sidebar-bottom .ant-btn{height:36px;text-align:right;color:#656d76}
+.fk-workspace{min-width:0;background:#f6f8fa!important}
+.fk-topbar{position:sticky;top:0;z-index:20;height:64px;line-height:normal;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff!important;border-bottom:1px solid #d8dee4}
+.fk-topbar-context{display:flex;align-items:center;gap:10px;min-width:0;font-size:13px}
+.fk-topbar-context>span{color:#8c959f}
+.fk-content{min-height:calc(100vh - 112px);width:100%;max-width:1440px;margin:0 auto;padding:24px clamp(14px,2.4vw,32px);background:#f6f8fa}
+.fk-footer{padding:13px 20px;text-align:center;background:#fff!important;border-top:1px solid #d8dee4;color:#656d76;font-size:11px}
+.fk-shell .ant-card,.fk-shell .ant-alert{border:1px solid #d8dee4!important;border-radius:6px!important;box-shadow:none!important}
+.fk-shell .ant-card-head{border-bottom-color:#d8dee4}
+.fk-shell .ant-btn{border-radius:6px;box-shadow:none}
+.fk-shell .ant-btn-primary{background:#1f883d;border-color:#1f883d}
+.fk-shell .ant-input,.fk-shell .ant-select-selector,.fk-shell .ant-picker{border-radius:6px!important;border-color:#d1d9e0!important}
+@media(max-width:767px){
+ .fk-sidebar{position:fixed!important;z-index:40;right:0;top:0;height:100dvh;min-height:100dvh}
+ .fk-sidebar.ant-layout-sider-collapsed{right:0}
+ .fk-topbar{height:auto;min-height:58px;padding:8px 12px;gap:8px}
+ .fk-topbar-context{font-size:12px}
+ .fk-topbar .ant-space{gap:5px!important}
+ .fk-topbar .ant-btn{padding-inline:8px;font-size:11px}
+ .fk-content{padding:14px 10px;min-height:calc(100vh - 106px)}
+}
