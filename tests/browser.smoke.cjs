@@ -55,7 +55,7 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('#taTradeDirection').isVisible(),true);
   assert.equal(await page.locator('#layer-dashboard').isVisible(),false);
   assert.equal(await page.locator('#fbLayerNav').isVisible(),true);
-  assert.equal(await page.locator('#fbLayerNav button:not([hidden])').count(),7);
+  assert.equal(await page.locator('#fbLayerNav button:not([hidden])').count(),8);
   assert.equal(await page.locator('#fbDashboardRefresh').count(),1);
   assert.equal(await page.locator('#layer-assistant').count(),1);
   if(await page.locator('#mcProductCatalog').count()===0){const diag=await page.evaluate(()=>({scripts:[...document.scripts].map(x=>x.src),ready:document.readyState,main:!!document.querySelector('main.wrap'),source:!!document.getElementById('sourcePanel'),shell:!!document.getElementById('fooladbanLayerShell')}));throw new Error('Product catalog missing. Page errors: '+errors.join('\\n')+' Diagnostics: '+JSON.stringify(diag))}
