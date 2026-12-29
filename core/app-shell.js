@@ -74,7 +74,7 @@ document.querySelectorAll('.bottomnav').forEach(el=>el.remove());
 function dedupeSmartModuleMenuItems(){
  const canonical=[...nav.querySelectorAll('button[data-layer-target="smart-modules"]')];
  canonical.slice(1).forEach(item=>item.remove());
- const compact=value=>String(value||'').normalize('NFKC').replace(/[\\s\\u200c\\u200f\\u202a-\\u202e]/g,'');
+ const compact=value=>String(value||'').normalize('NFKC').replace(/[\s\u200c\u200f\u202a-\u202e]/g,'');
  const smartKey='ماژولهایهوشمند';
  document.querySelectorAll('button,a,[role="button"],[role="menuitem"]').forEach(item=>{
   if(nav.contains(item))return;
