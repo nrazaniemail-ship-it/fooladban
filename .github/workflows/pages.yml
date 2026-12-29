@@ -1,5 +1,5 @@
 name: Deploy Fooladkar to GitHub Pages
-# Pages activation confirmed; publish the latest catalog, terminology and source-safety fixes.
+# Deploy only a tested commit, then exercise the public Pages URL in a real browser.
 on:
   workflow_run:
     workflows: ["Fooladkar tests"]
@@ -42,6 +42,7 @@ jobs:
           mkdir -p app/src/main/res
           cp -R /tmp/fooladban-app-icons/android/res/. app/src/main/res/
           mkdir -p ios
+          cp -R /tmp/fooladban-app-icons/ios/. app/src/main/res/
           cp -R /tmp/fooladban-app-icons/ios/. ios/
           echo "Installed supplied icons: $(find /tmp/fooladban-app-icons -type f | wc -l) files"
       - name: Build React intelligence center
@@ -70,3 +71,36 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  verify-live:
+    if: github.event.workflow_run.conclusion == 'success'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@latest
+          npx playwright install --with-deps chromium
+      - name: Verify public Pages HTML, manifest, route table and Service Worker
+        env:
+          BASE_URL: https://nrazaniemail-ship-it.github.io/fooladban/
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 8 --retry-delay 5 "$BASE_URL" -o /tmp/fooladkar-live-index.html
+          grep -q '<title>فولادکار' /tmp/fooladkar-live-index.html
+          curl --fail --silent --show-error --location "$BASE_URL/manifest.webmanifest" -o /tmp/fooladkar-live-manifest.json
+          node -e "const m=require('/tmp/fooladkar-live-manifest.json');if(m.shortcuts.map(x=>new URL(x.url,'https://nrazaniemail-ship-it.github.io/fooladban/').hash).join('|')!=='#/dashboard|#/assistant')process.exit(1)"
+          curl --fail --silent --show-error --location "$BASE_URL/sw.js" | grep -q "fooladban-shell-v4.27"
+          curl --fail --silent --show-error --location "$BASE_URL/core/route-table.js" | grep -q "smart-modules"
+          curl --fail --silent --show-error --location "$BASE_URL/react/index.html" | grep -q 'type="module"'
+          echo "Public Pages entry point, PWA shortcuts, Service Worker, route table and React entry verified."
+      - name: Run full browser smoke against the public Pages deployment
+        env:
+          BASE_URL: https://nrazaniemail-ship-it.github.io/fooladban/
+        run: node tests/browser.smoke.cjs
