@@ -326,7 +326,7 @@ input:focus,select:focus,textarea:focus{border-color:#0969da!important;box-shado
 @media(max-width:600px){#fooladbanTop .fb-top-brand{grid-column:3!important;justify-self:end!important}#fooladbanTop .fb-top-lang{grid-column:1!important;justify-self:start!important}}
 </style>
 <script>
-(()=>{const removeFbBadge=()=>{document.querySelectorAll('button,[role="button"],a').forEach(el=>{if((el.textContent||'').trim()==='FB'&&!el.closest('#fooladbanTop'))el.remove()})};removeFbBadge();new MutationObserver(removeFbBadge).observe(document.documentElement,{childList:true,subtree:true});})();
+(()=>{const removeFbBadge=()=>{document.querySelectorAll('body *').forEach(el=>{if(el.closest('#fooladbanTop'))return;if((el.textContent||'').replace(/\\s+/g,' ').trim()!=='FB')return;const target=el.closest('button,[role="button"],a')||el;if(target!==document.body)target.remove()})};removeFbBadge();new MutationObserver(removeFbBadge).observe(document.documentElement,{childList:true,subtree:true});})();
 </script>
 
 <style id="fb-final-transparent-nav">
