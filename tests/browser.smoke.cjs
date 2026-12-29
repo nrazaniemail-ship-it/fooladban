@@ -156,6 +156,7 @@ const assert = require('node:assert/strict');
   await page.locator('#fbLayerNav [data-layer-target="sources"]').click();
   assert.equal(await page.locator('#mcSourceRegistry .mc-source-rank').count(),0);
   await page.locator('#fbLayerNav [data-layer-target="analysis"]').click();
+  await page.locator('#layer-analysis').waitFor({state:'visible'});
   assert.equal(await page.locator('#layer-analysis').isVisible(),true);
   assert.equal(await page.locator('#fbTradeComparison').count(),1);
   assert.equal(await page.locator('#fbTradeComparison #taProducts').count(),1);
