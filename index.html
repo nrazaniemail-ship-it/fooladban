@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f6f8"><meta name="description" content="FOOLADKAR | کار هوشمندانه در بازار فولاد؛ بازار فولاد، بورس کالا، قیمت‌ها، تحلیل، اخبار و هوش مصنوعی.">
-<script>document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';document.documentElement.classList.add('fb-booting');const revealApp=()=>document.documentElement.classList.remove('fb-booting');document.addEventListener('DOMContentLoaded',revealApp,{once:true});window.setTimeout(revealApp,3500);</script>
+<script>document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';</script>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/app-icons/web/favicon.ico" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>فولادکار | دیده‌بان بازار فولاد</title>
 <style>
@@ -217,11 +217,7 @@ input:focus,select:focus,textarea:focus,.fb-assistant-field input:focus,.fb-assi
 #fbSider button.item:hover{background:#edf3f6!important;color:#29495d!important}
 #fbSider button.item[aria-current=page]{background:#e8f1f5!important;color:#245d78!important}
 .fbk-tip,.fbk-pop,.fbk-drawer{background:#fff!important;color:#263746!important;border-color:#d8e1e8!important}
-/* Never keep the entire app hidden while waiting for an optional shell enhancement. */
-html.fb-booting body>*{visibility:hidden!important}
-html.fb-booting body:before{content:"فولادکار · در حال آماده‌سازی میز بازار";position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:#f3f6f8;color:#245d78;font:700 14px Vazirmatn,Tahoma,sans-serif;visibility:visible!important}
-html.fb-booting body:after{content:"";position:fixed;z-index:2147483647;top:calc(50% + 28px);left:calc(50% - 13px);width:26px;height:26px;border:3px solid #d8e1e8;border-top-color:#245d78;border-radius:50%;animation:fb-boot-spin .8s linear infinite;visibility:visible!important}
-@keyframes fb-boot-spin{to{transform:rotate(360deg)}}
+/* The application shell is visible during startup; no blocking full-screen boot overlay. */
 /* Fooladban visual identity refresh */
 .fb-top-brand{gap:12px}.fb-top-logo{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(18,55,80,.18))}.fb-top-brand-copy strong{font-weight:800;letter-spacing:-.25px;color:#153e59}.fb-top-brand-copy small{color:#7890a0;font-weight:800;letter-spacing:.08em}.fb-top-brand-copy span{color:#7890a0}
 .fb-nav-icon{display:grid;place-items:center}.fb-nav-icon svg{display:block;width:24px;height:24px;stroke:currentColor}.fb-layer-nav button.active .fb-nav-icon{color:#1d628b}
@@ -399,8 +395,6 @@ input:focus,select:focus,textarea:focus{border-color:#0969da!important;box-shado
 <script src="./core/market-identity.js"></script><script src="./core/ime-catalog.js"></script><script src="./core/market-config.js"></script>
 
 <script>
-// Reveal the already-parsed static application before optional initialization.
-document.documentElement.classList.remove('fb-booting');
 (()=>{'use strict';
 const $=id=>document.getElementById(id),fa=n=>Number(n||0).toLocaleString('fa-IR'),num=s=>{if(typeof s==='number')return s;let v=String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,'').replace('٫','.').replace(/[^0-9.+-]/g,'');return Number(v)};
 const KEY='fooladban.v1',defaults={products:[],events:[],settings:{interval:15,auto:true,alerts:true,proxy:'',apiUrl:'https://fooladban-steel-api.n-razaniemail.workers.dev',fxRates:{USD_IRR:0,AED_IRR:0,EUR_IRR:0,CNY_IRR:0,INR_IRR:0,TRY_IRR:0,GBP_IRR:0}}};
