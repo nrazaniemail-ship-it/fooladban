@@ -334,7 +334,8 @@ input:focus,select:focus,textarea:focus{border-color:#0969da!important;box-shado
 #fbLayerNav button>span:last-child,#fbLayerNav button.active>span:last-child{background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;}
 #fbLayerNav button>.fb-nav-icon,#fbLayerNav button.active>.fb-nav-icon{background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;}
 
-/* Preserve the previously approved responsive header and layer navigation layout. */
+/* Keep the mobile menu search out of the fixed navigation row without changing its layout. */
+@media(max-width:600px){#fbLayerNav .fb-sidebar-search{display:none!important}}
 </style>
 </head><body>
 <header class="top" id="fooladbanTop"><div class="fb-top-main"><button class="fb-top-lang" id="fbTopLanguage" type="button" aria-label="تغییر زبان">FA</button><div class="fb-top-brand"><img class="fb-top-logo" src="./assets/app-icons/web/icon-192.png" alt="نشان فولادکار"><div class="fb-top-brand-copy"><strong>فولادکار</strong><small>FOOLADKAR</small><span>کار هوشمندانه در بازار فولاد</span></div></div></div><div class="fb-top-time"><div class="fb-clock-line"><strong id="fbTehranClock" dir="ltr">--:--:--</strong><span class="fb-date-line" dir="rtl"><span id="fbPersianDate">—</span><span class="fb-date-separator">·</span><span id="fbWeekday" class="fb-date-weekday">—</span><span class="fb-date-separator">·</span><span id="fbGregorianDate" dir="ltr">—</span></span></div></div><div class="fb-top-utilities"><button class="btn" id="notifyBtn">🔔 <span class="label">فعال‌سازی هشدار</span></button><button class="btn primary" id="installBtn" hidden>نصب برنامه</button></div></header>
