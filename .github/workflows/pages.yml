@@ -42,7 +42,6 @@ jobs:
           mkdir -p app/src/main/res
           cp -R /tmp/fooladban-app-icons/android/res/. app/src/main/res/
           mkdir -p ios
-          cp -R /tmp/fooladban-app-icons/ios/. app/src/main/res/
           cp -R /tmp/fooladban-app-icons/ios/. ios/
           echo "Installed supplied icons: $(find /tmp/fooladban-app-icons -type f | wc -l) files"
       - name: Build React intelligence center
