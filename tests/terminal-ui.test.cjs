@@ -28,7 +28,7 @@ test('Trader Desk presents evidence-aware live metrics and preserves refresh act
 test('product registration is moved into the Products workspace, not the Trader Desk', () => {
   assert.match(source, /const add=\$\('addPanel'\)/);
   assert.match(source, /if\(add&&!products\.contains\(add\)\)products\.append\(add\)/);
-  assert.match(source, /api\.activate\('products'\)/);
+  assert.match(source, /api\.navigate\('products'\)/);
 });
 
 test('market configuration and selected basket surfaces are forced into the light palette', () => {
