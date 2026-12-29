@@ -279,6 +279,27 @@ input:focus,select:focus,textarea:focus{border-color:#0969da!important;box-shado
 .fb-layer-nav[data-display="vertical"] button>span:last-child{display:block!important;align-self:stretch!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:4px 4px!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.45!important}
 @media(max-width:680px){.fb-layer-nav[data-display="vertical"] button>span:last-child{padding-inline:2px!important;font-size:.62rem!important}}
 </style>
+
+<style id="fooladkar-unified-workspace">
+/* Unified Fooladkar workspace: top header, right sidebar and one consistent content canvas. */
+@media (min-width:801px){
+ body{background:#f6f8fa!important;color:#1f2328!important}
+ .top{position:sticky!important;top:0!important;z-index:30!important;background:#fff!important;backdrop-filter:none!important;border-bottom:1px solid #d8dee4!important}
+ .topin{max-width:none!important;min-height:64px!important;padding:8px 20px!important}
+ .fb-layer-nav{position:fixed!important;top:64px!important;right:0!important;left:auto!important;bottom:0!important;width:clamp(190px,21vw,252px)!important;max-width:none!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important;padding:12px 9px!important;overflow-y:auto!important;overflow-x:hidden!important;white-space:normal!important;background:#fff!important;border:0!important;border-left:1px solid #d8dee4!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
+ .fb-layer-nav .fb-sidebar-search{display:block!important;width:100%!important;height:36px!important;min-height:36px!important;margin:0 0 8px!important;padding:7px 10px!important;border:1px solid #d1d9e0!important;border-radius:6px!important;background:#fff!important;color:#1f2328!important;font-size:12px!important;outline:none!important}
+ .fb-layer-nav button{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;min-height:38px!important;padding:7px 10px!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:#59636e!important;font-size:12px!important;font-weight:500!important;line-height:1.5!important;text-align:right!important;white-space:normal!important;box-shadow:none!important}
+ .fb-layer-nav button[hidden]{display:none!important}
+ .fb-layer-nav button.active{background:#ddf4ff!important;color:#0969da!important;font-weight:700!important;border-color:transparent!important;box-shadow:none!important}
+ .fb-layer-nav button:hover{background:#f6f8fa!important;color:#0969da!important}
+ .fb-layer-nav button>.fb-nav-icon{display:grid!important;place-items:center!important;align-self:center!important;flex:0 0 20px!important;width:20px!important;height:20px!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important}
+ .fb-layer-nav button>span:last-child{display:block!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:inherit!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.55!important}
+ body:has(.fb-layer-nav) main.wrap{width:auto!important;max-width:none!important;margin:0 clamp(190px,21vw,252px) 0 0!important;padding:18px clamp(14px,2.4vw,32px) 70px!important}
+ #fooladbanLayerShell{min-width:0!important}
+ .fb-layer{min-height:calc(100vh - 100px)}
+}
+@media(max-width:800px){.fb-layer-nav .fb-sidebar-search{display:none!important}}
+</style>
 </head><body>
 <header class="top" id="fooladbanTop"><div class="fb-top-main"><button class="fb-top-lang" id="fbTopLanguage" type="button" aria-label="تغییر زبان">FA</button><div class="fb-top-brand"><img class="fb-top-logo" src="./icons/icon-192.png" alt="نشان فولادکار"><div class="fb-top-brand-copy"><strong>فولادکار</strong><small>FOOLADKAR</small><span>کار هوشمندانه در بازار فولاد</span></div></div></div><div class="fb-top-time"><div class="fb-clock-line"><strong id="fbTehranClock" dir="ltr">--:--:--</strong><span class="fb-date-line" dir="rtl"><span id="fbPersianDate">—</span><span class="fb-date-separator">·</span><span id="fbWeekday" class="fb-date-weekday">—</span><span class="fb-date-separator">·</span><span id="fbGregorianDate" dir="ltr">—</span></span></div></div><div class="fb-top-utilities"><button class="btn" id="notifyBtn">🔔 <span class="label">فعال‌سازی هشدار</span></button><button class="btn primary" id="installBtn" hidden>نصب برنامه</button></div></header>
 <main class="wrap">
