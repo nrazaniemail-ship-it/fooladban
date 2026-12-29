@@ -18,7 +18,7 @@
   ],
   "id": "./",
   "shortcuts": [
-    {"name": "داشبورد", "url": "./#dashboard"},
-    {"name": "دستیار معامله", "url": "./#assistant"}
+    {"name": "داشبورد", "url": "./#/dashboard"},
+    {"name": "دستیار معامله", "url": "./#/assistant"}
   ]
 }
