@@ -1,6 +1,6 @@
 import "../theme/github.css";
 import { Navigate, Route, Routes } from "react-router";
-import { Refine } from "@refinedev/core";
+import { Refine, type DataProvider } from "@refinedev/core";
 import { Shell } from "../shell/Shell.tsx";
 import { WorkspaceProvider, useWorkspace } from "./state.tsx";
 import { Overview } from "./Overview.tsx";
@@ -14,7 +14,7 @@ import { ModuleStatusPage } from "../pages/ModuleStatusPage";
 function Routed() {
   const { providers } = useWorkspace();
   return (
-    <Refine dataProvider={providers.dataProvider} authProvider={providers.authProvider} accessControlProvider={providers.accessControlProvider}
+    <Refine dataProvider={providers.dataProvider as unknown as DataProvider} authProvider={providers.authProvider} accessControlProvider={providers.accessControlProvider}
       resources={[{ name: "users", list: "/admin" }, { name: "audit" }, { name: "sources", list: "/sources" }]} options={{ disableTelemetry: true, syncWithLocation: false }}>
       <Routes>
         <Route path="/login" element={<Login />} />
