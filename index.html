@@ -326,7 +326,7 @@ input:focus,select:focus,textarea:focus{border-color:#0969da!important;box-shado
 @media(max-width:600px){#fooladbanTop .fb-top-brand{grid-column:3!important;justify-self:end!important}#fooladbanTop .fb-top-lang{grid-column:1!important;justify-self:start!important}}
 </style>
 <script>
-(()=>{const normalize=value=>String(value||'').normalize('NFKC').replace(/[\\s\\u200c\\u200f\\u202a-\\u202e]/g,'').toUpperCase();const removeFbBadge=()=>{document.querySelectorAll('button,a,[role="button"],[aria-label],[title],div,span').forEach(el=>{if(el.closest('#fooladbanTop'))return;const text=normalize(el.innerText||el.textContent||'');const aria=normalize(el.getAttribute('aria-label'));const title=normalize(el.getAttribute('title'));if(text!=='FB'&&aria!=='FB'&&title!=='FB')return;const target=el.closest('button,a,[role="button"]')||el;if(target!==document.body&&!target.closest('#fooladbanTop'))target.remove()})};removeFbBadge();new MutationObserver(removeFbBadge).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+(()=>{const normalize=value=>String(value||'').normalize('NFKC').replace(/[\s\u200c\u200f\u202a-\u202e]/g,'').toUpperCase();const removeFbBadge=()=>{document.querySelectorAll('button,a,[role="button"],[aria-label],[title],div,span').forEach(el=>{if(el.closest('#fooladbanTop'))return;const text=normalize(el.innerText||el.textContent||'');const aria=normalize(el.getAttribute('aria-label'));const title=normalize(el.getAttribute('title'));if(text!=='FB'&&aria!=='FB'&&title!=='FB')return;const target=el.closest('button,a,[role="button"]')||el;if(target!==document.body&&!target.closest('#fooladbanTop'))target.remove()})};removeFbBadge();new MutationObserver(removeFbBadge).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 
 <style id="fb-final-transparent-nav">
 #fbLayerNav button,#fbLayerNav button:hover,#fbLayerNav button:focus,#fbLayerNav button:focus-visible,#fbLayerNav button.active,#fbLayerNav button.active:hover,#fbLayerNav button.active:focus{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;}
@@ -370,7 +370,7 @@ input:focus,select:focus,textarea:focus{border-color:#0969da!important;box-shado
 
 <div class="field"><label>روش استخراج</label><select id="pMode"><option value="auto">تشخیص خودکار</option><option value="selector">CSS Selector</option><option value="regex">عبارت منظم</option><option value="json">JSON مسیر</option></select></div>
 <div class="field full hidden" id="selectorField"><label>CSS Selector عنصر قیمت</label><input id="pSelector" placeholder=".price-value یا #lastPrice"></div>
-<div class="field full hidden" id="regexField"><label>عبارت منظم (گروه اول باید عدد قیمت باشد)</label><input id="pRegex" placeholder="قیمت[:：\\s]*([\\d,٫.]+)"></div>
+<div class="field full hidden" id="regexField"><label>عبارت منظم (گروه اول باید عدد قیمت باشد)</label><input id="pRegex" placeholder="قیمت[:：\s]*([\\d,٫.]+)"></div>
 <div class="field full hidden" id="jsonField"><label>مسیر JSON (مثلاً data.price)</label><input id="pJsonPath" placeholder="data.price"></div>
 <div class="field"><label>آستانه هشدار تغییر (%)</label><input id="pThreshold" type="number" min="0" step=".1" value="0"></div>
 <div class="field"><label>توضیح اختیاری</label><input id="pNote" placeholder="سایز، کارخانه، محل تحویل…"></div>
