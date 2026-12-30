@@ -8,6 +8,7 @@ import { useSession } from "./useSession.ts";
 import { can, DEFAULT_API } from "../lib/api.ts";
 import { productStatus, series, STATUS_LABEL, type Product } from "../lib/store.ts";
 import { DEFAULT_SOURCES } from "../lib/catalog.ts";
+import { imeHealth } from "../lib/server.ts";
 import { analyze, science, type Point } from "../lib/science.ts";
 import { faDate, faNum, faPct, relativeTime } from "../lib/format.ts";
 import { LineChart } from "../components/Charts.tsx";
@@ -78,6 +79,7 @@ export function Analysis() {
 export function Sources() {
   const ws = useWorkspace();
   const serverSources = useQuery({ queryKey: ["public", "sources"], queryFn: ({ signal }) => apiGet<SourceRow[]>("/public/sources", signal), staleTime: 60_000, retry: 1 });
+  const ime = imeHealth(ws.serverSources);
   const bad = ws.state.products.filter((p) => productStatus(p) === "error" || productStatus(p) === "stale");
   return (
     <div className="gh-cols">
@@ -86,6 +88,15 @@ export function Sources() {
           {bad.length === 0 && <div className="gh-empty-sm">همه چیز سالم است.</div>}
           {bad.map((p: Product) => <Link key={p.id} to={"/products/" + encodeURIComponent(p.id)} className="gh-row"><span className="gh-row-title">{p.name}<small className="gh-muted">{p.error ?? "بیش از ۴۸ ساعت از آخرین مشاهده گذشته"}</small></span><span className="gh-status gh-danger">{STATUS_LABEL[productStatus(p)]}</span></Link>)}
         </section>
+        <section className="gh-box"><header className="gh-box-h"><h3>بورس کالای ایران</h3><Button size="small" loading={ws.busy} onClick={() => void ws.syncServer().then((r) => (r.ok ? message.success("همگام‌سازی با سرور انجام شد") : message.error("اتصال به سرور برقرار نشد: " + (r.error ?? ""))))}>همگام‌سازی اکنون</Button></header>
+          <div className="gh-pad">
+            {ime.count === 0 && <Alert type="warning" showIcon message="هنوز هیچ نماد بورس کالا در سرور ثبت نشده است." description="قیمت بورس کالا باید در سرور جمع‌آوری شود (تابع Sakoo یا پل Docker و توکن ingest). پس از ثبت نماد و اجرای همگام‌سازی، قیمت‌ها خودکار در همین برنامه می‌آیند. راهنما: docs و deploy/sakoo/README.md." />}
+            {ime.count > 0 && <ul style={{ margin: 0 }}>
+              <li>{faNum(ime.count)} نماد بورس فعال در سرور</li>
+              <li>آخرین دادهٔ موفق: <b>{ime.latest ? relativeTime(ime.latest) : "هرگز"}</b> {ime.stale && <span className="gh-down">(قدیمی؛ زمان‌بندی جمع‌آوری را بررسی کنید)</span>}</li>
+              {ime.failing > 0 && <li className="gh-down">{faNum(ime.failing)} نماد با خطا</li>}
+            </ul>}
+          </div></section>
         <section className="gh-box"><header className="gh-box-h"><h3>سلامت منابع سرور</h3>{serverSources.isFetching && <span className="gh-muted gh-small">در حال دریافت…</span>}</header>
           {serverSources.isError && <div className="gh-empty-sm">دریافت وضعیت منابع از سرور ناموفق بود.</div>}
           {(serverSources.data ?? []).slice(0, 30).map((s) => (

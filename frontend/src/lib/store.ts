@@ -35,6 +35,17 @@ export interface Product {
   error?: string;
   disabled?: boolean;
   favorite?: boolean;
+  imeSourceId?: string;
+  externalSymbol?: string;
+  specification?: string;
+  delivery?: string;
+  taxBasis?: string;
+  intervalMinutes?: number;
+  lastSuccessAt?: number;
+  lastError?: string | null;
+  productGrade?: string;
+  productSize?: string;
+  productManufacturer?: string;
 }
 export interface PriceEvent {
   id: string;

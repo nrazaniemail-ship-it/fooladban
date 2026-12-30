@@ -1,9 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 1024 1024" role="img" aria-label="فولادبان">
-<circle cx="513" cy="515" r="487" fill="#fff" stroke="#0047a0" stroke-width="22"/>
-<g fill="#0047a0">
-<rect x="224" y="751" width="70" height="134"/><rect x="335" y="715" width="69" height="170"/>
-<rect x="443" y="667" width="69" height="218"/><rect x="551" y="609" width="69" height="276"/>
-<rect x="659" y="534" width="69" height="351"/><path d="M770 439h69v410l-38 36h-31z"/>
-</g>
-<path fill="#e60012" d="M183 722C420 660 650 520 773 320l-43-26 146-52-22 144-35-32C700 560 450 700 183 722z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" rx="0" fill="#ffffff"/><g transform="translate(36.00000000000001 36.00000000000001) scale(0.82)">
+<path d="M359.7 141.9A170 170 0 1 1 279.8 49.9" fill="none" stroke="#0b4a9f" stroke-width="16" stroke-linecap="round"/>
+<path d="M105 278h36v40h-36zM155 253h36v65h-36zM205 223h36v95h-36zM255 188h36v130h-36z" fill="#0b4a9f"/><path d="M62 230C150 215 240 160 300 84L280 70L356 34L344 116L324 102C260 182 170 230 62 230Z" fill="#f57c00"/>
+</g></svg>
