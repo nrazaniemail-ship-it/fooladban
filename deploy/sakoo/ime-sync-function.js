@@ -234,7 +234,7 @@ async function runSync(token, days = 7, now = new Date(), fetchImpl = fetch) {
 }
 async function handleRequest(request, fetchImpl = fetch) {
   const url = new URL(request.url);
-  if (request.method !== "POST" || !["/sync", "/probe"].includes(url.pathname)) {
+  if (request.method !== "POST" || !["/sync", "/probe", "/catalog"].includes(url.pathname)) {
     return Response.json({ error: "not_found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   const authorization = request.headers.get("Authorization") || "";
@@ -246,6 +246,13 @@ async function handleRequest(request, fetchImpl = fetch) {
     if (url.pathname === "/probe") {
       const rows = await fetchImeTrades(2, new Date(), fetchImpl);
       return Response.json({ ok: true, ime_reachable: true, rows: rows.length }, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (url.pathname === "/catalog") {
+      // فهرست نمادها برای راه‌اندازی خودکار (فقط فیلدهای لازم برای شناسایی کالا)
+      const rows = await fetchImeTrades(14, new Date(), fetchImpl);
+      const keep = ["Symbol", "GoodsName", "PacketName", "ProducerName", "Warehouse", "Quantity", "date", "Date", "TradeDate", "Unit", "Currency", "DeliveryDate", "Talar"];
+      const slim = rows.map(r => Object.fromEntries(keep.filter(k => r && r[k] != null).map(k => [k, r[k]])));
+      return Response.json({ ok: true, rows: slim.slice(0, 20000) }, { headers: { "Cache-Control": "no-store" } });
     }
     const result = await runSync(token, 7, new Date(), fetchImpl);
     const ok = result.failed.length === 0;
@@ -260,7 +267,7 @@ async function handleRequest(request, fetchImpl = fetch) {
   }
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { digits, number, gregorianToJalali, jalaliTimestamp, buildSeries, runSync, handleRequest, constantTimeEqual };
+  module.exports = { fetchImeTrades, digits, number, gregorianToJalali, jalaliTimestamp, buildSeries, runSync, handleRequest, constantTimeEqual };
 }
 if (typeof addEventListener === "function") {
   addEventListener("fetch", event => event.respondWith(handleRequest(event.request)));

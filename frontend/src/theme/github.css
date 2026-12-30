@@ -1,18 +1,18 @@
 /* فولادکار — رابط کاربری به‌سبک GitHub (Primer tokens). فقط روی .gh-app اعمال می‌شود تا حالت جاسازی را تغییر ندهد. */
-:root{--gh-bg:#f6f8fa;--gh-surface:#fff;--gh-border:#d1d9e0;--gh-fg:#1f2328;--gh-muted:#656d76;--gh-accent:#0969da;--gh-up:#1a7f37;--gh-down:#cf222e;--gh-warn:#9a6700;--gh-hdr:#25292e;--gh-hdr-fg:#f0f6fc;--gh-hover:#eaeef2;--gh-select:#ddf4ff}
-:root[data-theme=dark]{--gh-bg:#0d1117;--gh-surface:#151b23;--gh-border:#3d444d;--gh-fg:#e6edf3;--gh-muted:#9198a1;--gh-accent:#4493f8;--gh-up:#3fb950;--gh-down:#f85149;--gh-warn:#d29922;--gh-hdr:#010409;--gh-hdr-fg:#f0f6fc;--gh-hover:#262c36;--gh-select:#1a3350;color-scheme:dark}
+:root{--gh-bg:#f6f8fa;--gh-surface:#fff;--gh-border:#d1d9e0;--gh-fg:#1f2328;--gh-muted:#656d76;--gh-accent:#0969da;--gh-up:#1a7f37;--gh-down:#cf222e;--gh-warn:#9a6700;--gh-hdr:#ffffff;--gh-hdr-fg:#1f2328;--gh-hover:#eaeef2;--gh-select:#ddf4ff}
+:root[data-theme=dark]{--gh-bg:#0d1117;--gh-surface:#151b23;--gh-border:#3d444d;--gh-fg:#e6edf3;--gh-muted:#9198a1;--gh-accent:#4493f8;--gh-up:#3fb950;--gh-down:#f85149;--gh-warn:#d29922;--gh-hdr:#151b23;--gh-hdr-fg:#e6edf3;--gh-hover:#262c36;--gh-select:#1a3350;color-scheme:dark}
 html[data-theme=dark] body{background:var(--gh-bg)}
 .gh-app{min-height:100vh;background:var(--gh-bg);color:var(--gh-fg);font-family:Vazirmatn,Tahoma,sans-serif;font-size:14px;line-height:1.6}
 .gh-app a{color:var(--gh-accent);text-decoration:none}.gh-app a:hover{text-decoration:underline}
 .gh-skip{position:absolute;inset-inline-start:-999px;background:var(--gh-surface);padding:8px}.gh-skip:focus{inset-inline-start:8px;top:8px;z-index:100}
 .gh-muted{color:var(--gh-muted)}.gh-small{font-size:12px}.gh-up{color:var(--gh-up)}.gh-down{color:var(--gh-down)}.gh-spacer{flex:1}
 .gh-app kbd,.gh-footer kbd{font:11px monospace;border:1px solid var(--gh-border);border-radius:4px;padding:0 5px;background:var(--gh-bg);color:var(--gh-muted)}
-.gh-header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--gh-hdr);color:var(--gh-hdr-fg)}
+.gh-header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--gh-hdr);color:var(--gh-hdr-fg);border-bottom:1px solid var(--gh-border)}
 .gh-header a,.gh-header .gh-hdr-btn{color:var(--gh-hdr-fg)!important}.gh-logo{display:flex;align-items:center;gap:8px;font-size:15px}.gh-logo-mark{font-size:20px}
-.gh-crumb{color:#9198a1}
-.gh-search{display:flex;align-items:center;justify-content:space-between;gap:24px;min-width:200px;max-width:340px;flex:1;margin-inline-start:12px;padding:4px 10px;border:1px solid #3d444d;border-radius:6px;background:transparent;color:#9198a1;cursor:pointer;font:inherit}
-.gh-search:hover{border-color:#6e7681}.gh-search kbd{background:transparent;color:#9198a1;border-color:#3d444d}
-.gh-hdr-btn{border:1px solid #3d444d!important;border-radius:6px!important;width:32px;height:32px;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center}
+.gh-crumb{color:var(--gh-muted)}
+.gh-search{display:flex;align-items:center;justify-content:space-between;gap:24px;min-width:200px;max-width:340px;flex:1;margin-inline-start:12px;padding:4px 10px;border:1px solid var(--gh-border);border-radius:6px;background:var(--gh-bg);color:var(--gh-muted);cursor:pointer;font:inherit}
+.gh-search:hover{border-color:var(--gh-muted)}.gh-search kbd{background:var(--gh-surface)}
+.gh-hdr-btn{border:1px solid var(--gh-border)!important;border-radius:6px!important;width:32px;height:32px;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center}
 .gh-avatar{background:#0969da!important;cursor:pointer}
 .gh-repohead{background:var(--gh-bg);border-bottom:1px solid var(--gh-border);padding:16px 24px 0}
 .gh-repotitle{font-size:18px;margin-bottom:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}

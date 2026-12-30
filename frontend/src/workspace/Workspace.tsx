@@ -1,21 +1,31 @@
 import "../theme/github.css";
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { Refine, type DataProviders } from "@refinedev/core";
 import { Shell } from "../shell/Shell.tsx";
 import { WorkspaceProvider, useWorkspace } from "./state.tsx";
 import { Overview } from "./Overview.tsx";
-import { ProductDetail, ProductList } from "./Products.tsx";
-import { Admin, Analysis, Login, Opportunities, SettingsPage, Sources } from "./Pages.tsx";
-import { IntelligenceSearchPage } from "../pages/IntelligenceSearchPage";
-import { EvidenceReviewPage } from "../pages/EvidenceReviewPage";
-import { ModuleOverviewPage } from "../pages/ModuleOverviewPage";
-import { ModuleStatusPage } from "../pages/ModuleStatusPage";
+
+// بارگذاری تنبل هر صفحه: بستهٔ اولیه کوچک می‌ماند و صفحه‌های سنگین (تحلیل، شواهد، ماژول‌ها) فقط هنگام ورود دریافت می‌شوند.
+const ProductList = lazy(() => import("./Products.tsx").then((m) => ({ default: m.ProductList })));
+const ProductDetail = lazy(() => import("./Products.tsx").then((m) => ({ default: m.ProductDetail })));
+const Opportunities = lazy(() => import("./Pages.tsx").then((m) => ({ default: m.Opportunities })));
+const Analysis = lazy(() => import("./Pages.tsx").then((m) => ({ default: m.Analysis })));
+const Sources = lazy(() => import("./Pages.tsx").then((m) => ({ default: m.Sources })));
+const Admin = lazy(() => import("./Pages.tsx").then((m) => ({ default: m.Admin })));
+const Login = lazy(() => import("./Pages.tsx").then((m) => ({ default: m.Login })));
+const SettingsPage = lazy(() => import("./Pages.tsx").then((m) => ({ default: m.SettingsPage })));
+const IntelligenceSearchPage = lazy(() => import("../pages/IntelligenceSearchPage").then((m) => ({ default: m.IntelligenceSearchPage })));
+const EvidenceReviewPage = lazy(() => import("../pages/EvidenceReviewPage").then((m) => ({ default: m.EvidenceReviewPage })));
+const ModuleOverviewPage = lazy(() => import("../pages/ModuleOverviewPage").then((m) => ({ default: m.ModuleOverviewPage })));
+const ModuleStatusPage = lazy(() => import("../pages/ModuleStatusPage").then((m) => ({ default: m.ModuleStatusPage })));
 
 function Routed() {
   const { providers, localProvider } = useWorkspace();
   return (
     <Refine dataProvider={{ default: providers.dataProvider, local: localProvider } as unknown as DataProviders} authProvider={providers.authProvider} accessControlProvider={providers.accessControlProvider}
       resources={[{ name: "products", list: "/products", show: "/products/:id", meta: { dataProviderName: "local" } }, { name: "users", list: "/admin" }, { name: "audit" }, { name: "sources", list: "/sources" }]} options={{ disableTelemetry: true, syncWithLocation: false }}>
+      <Suspense fallback={<div className="gh-empty-sm">در حال بارگذاری…</div>}>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route element={<Shell />}>
@@ -39,6 +49,7 @@ function Routed() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      </Suspense>
     </Refine>
   );
 }

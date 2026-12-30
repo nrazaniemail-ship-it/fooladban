@@ -1,0 +1,38 @@
+name: IME pipeline doctor and bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "فقط گزارش بده و چیزی ثبت نکن"
+        type: boolean
+        default: false
+  schedule:
+    # هفتگی: نمادهای جدید/تغییرکرده را خودکار ثبت می‌کند (فقط وقتی SAKOO_IME_SYNC_ENABLED=true)
+    - cron: "40 3 * * 6"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ime-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    if: github.event_name == 'workflow_dispatch' || vars.SAKOO_IME_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Diagnose, register IME symbols and sync
+        env:
+          FOOLADB_IME_INGEST_TOKEN: ${{ secrets.FOOLADB_IME_INGEST_TOKEN }}
+          SAKOO_IME_SYNC_URL: ${{ secrets.SAKOO_IME_SYNC_URL }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          set +x
+          if [ "$DRY" = "true" ]; then node scripts/ime-bootstrap.mjs --dry-run; else node scripts/ime-bootstrap.mjs; fi
