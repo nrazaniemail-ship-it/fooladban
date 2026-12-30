@@ -100,3 +100,23 @@ body,.fb-app{background:#f6f8fa!important;color:#1f2328}
 .fk-module-page .fb-search-panel{padding:18px}
 .fk-module-page .fb-capability{padding:14px}
 @media(max-width:767px){.fk-module-page{padding:0 0 16px}.fk-module-page .fb-search-panel{padding:12px}.fk-module-page .fb-hero{padding-top:2px}}
+
+/* ---- 2.1.5: dark / auto theme for module pages (global.css hard-codes white surfaces) ---- */
+html[data-theme="dark"]{--fb-soft:#1c232d;--fb-line:#3d444d;--fb-buy:#1f4f7a;--fb-sell:#7a2f2f;color-scheme:dark}
+html[data-theme="dark"] body,html[data-theme="dark"] .fb-app,html[data-theme="dark"] .fk-shell,html[data-theme="dark"] .fk-workspace,html[data-theme="dark"] .fk-content,html[data-theme="dark"] .fk-embedded-content{background:#0d1117!important;color:#e6edf3}
+html[data-theme="dark"] .fb-react-topbar,html[data-theme="dark"] .fb-react-nav,html[data-theme="dark"] .fb-react-footer,html[data-theme="dark"] .fk-sidebar,html[data-theme="dark"] .fk-topbar,html[data-theme="dark"] .fk-footer,html[data-theme="dark"] .fk-sidebar-menu{background:#151b23!important;border-color:#3d444d!important;color:#e6edf3}
+html[data-theme="dark"] .fb-search-panel,html[data-theme="dark"] .fb-module-card,html[data-theme="dark"] .fb-module-status .ant-card,html[data-theme="dark"] .fb-capability,html[data-theme="dark"] .fb-integration-note,html[data-theme="dark"] .fk-module-page .fb-search-panel,html[data-theme="dark"] .fk-module-page .fb-capability,html[data-theme="dark"] .ant-card{background:#151b23!important;border-color:#3d444d!important;color:#e6edf3}
+html[data-theme="dark"] .ant-card-head,html[data-theme="dark"] .fk-module-page .fb-hero{border-color:#3d444d!important}
+html[data-theme="dark"] .fb-react-brand,html[data-theme="dark"] .fb-react-brand .ant-typography-strong,html[data-theme="dark"] .fb-module-card h4,html[data-theme="dark"] .fb-capability strong,html[data-theme="dark"] .ant-typography,html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,html[data-theme="dark"] h4,html[data-theme="dark"] h5,html[data-theme="dark"] .ant-statistic-content,html[data-theme="dark"] .ant-card-head-title{color:#e6edf3!important}
+html[data-theme="dark"] .fb-muted,html[data-theme="dark"] .fb-module-sections,html[data-theme="dark"] .fb-roadmap ul,html[data-theme="dark"] .fb-brand-caption,html[data-theme="dark"] .ant-statistic-title,html[data-theme="dark"] .ant-typography.ant-typography-secondary,html[data-theme="dark"] .fk-brand-sub,html[data-theme="dark"] .fb-react-footer{color:#9198a1!important}
+html[data-theme="dark"] .fb-module-index,html[data-theme="dark"] .fb-capability .ant-statistic-content{color:#4493f8!important}
+html[data-theme="dark"] .ant-btn-default,html[data-theme="dark"] .ant-btn-default:disabled{background:#212830!important;border-color:#3d444d!important;color:#e6edf3!important}
+html[data-theme="dark"] .ant-btn-default:disabled{opacity:.55}
+html[data-theme="dark"] .ant-table-wrapper .ant-table,html[data-theme="dark"] .ant-table-thead>tr>th{border-color:#3d444d!important}
+html[data-theme="dark"] .ant-table-thead>tr>th{background:#1c232d!important;color:#e6edf3!important}
+html[data-theme="dark"] .ant-table-tbody>tr>td{background:#151b23;border-color:#3d444d}
+html[data-theme="dark"] .ant-input,html[data-theme="dark"] .ant-select-selector,html[data-theme="dark"] .ant-picker{border-color:#3d444d!important}
+html[data-theme="dark"] .fb-react-nav .ant-menu-item{color:#9198a1!important}
+html[data-theme="dark"] .fb-react-nav .ant-menu-item-selected,html[data-theme="dark"] .fk-sidebar-menu .ant-menu-item-selected{background:#1a3350!important;color:#4493f8!important;box-shadow:inset 0 -2px #4493f8!important}
+html[data-theme="dark"] .fb-react-nav .ant-menu-item:hover,html[data-theme="dark"] .fk-sidebar-menu .ant-menu-item:hover{background:#262c36!important;color:#4493f8!important}
+html[data-theme="dark"] .fb-status{color:#3fb950!important;border-color:#3d444d}
