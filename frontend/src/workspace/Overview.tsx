@@ -1,10 +1,11 @@
 import { Link } from "react-router";
-import { Button, Select } from "antd";
+import { Button, Rate, Select, Tag } from "antd";
 import { useWorkspace } from "./state.tsx";
 import { useProductActions } from "./actions.ts";
 import { RefreshButton } from "../components/RefreshButton.tsx";
 import { lastChange, pctChange, productStatus, series } from "../lib/store.ts";
 import { faNum, faPct, relativeTime } from "../lib/format.ts";
+import { currentStars, LEVEL_LABEL, levelOf, scoreOf, sourceKeyOf, sourceScores, suggestPrices, withRating } from "../lib/credibility.ts";
 import { GroupBar, Heatmap, Sparkline } from "../components/Charts.tsx";
 
 export function Overview() {
@@ -18,6 +19,7 @@ export function Overview() {
   const stale = rows.filter((r) => r.st === "stale").length;
   const favs = rows.filter((r) => r.p.favorite);
   const addable = rows.filter((r) => !r.p.favorite).map((r) => ({ value: r.p.id, label: r.p.name }));
+  const scores = sourceScores(ws.state.settings.priceRatings);
   const ups = rows.filter((r) => (r.d7 ?? 0) > 0).length, downs = rows.filter((r) => (r.d7 ?? 0) < 0).length;
 
   if (!products.length) {
@@ -48,13 +50,28 @@ export function Overview() {
           {favs.map(({ p, pts, d7 }) => {
             const c = lastChange(pts);
             const cls = !c || c.abs === 0 ? "gh-muted" : c.abs > 0 ? "gh-up" : "gh-down";
+            const key = sourceKeyOf(p), sc = scoreOf(scores, key), lv = levelOf(sc);
+            const sg = suggestPrices(p, products, scores);
+            const last = pts.length ? pts[pts.length - 1].v : null;
             return (
-              <div key={p.id} className="gh-row gh-fav-row">
-                <Link to={"/products/" + encodeURIComponent(p.id)} className="gh-row-title">{p.name}<small className="gh-muted">{relativeTime(p.checkedAt)}</small></Link>
-                <b>{pts.length ? faNum(Math.round(pts[pts.length - 1].v)) : "—"}</b>
-                <span className={cls}>{c ? (c.abs > 0 ? "▲ " : c.abs < 0 ? "▼ " : "") + faNum(Math.abs(Math.round(c.abs))) + " (" + faPct(c.pct) + ")" : "—"}</span>
-                <span className={(d7 ?? 0) >= 0 ? "gh-up" : "gh-down"}>{faPct(d7)}</span>
-                <Button size="small" type="text" aria-label="حذف از سبد" onClick={() => actions.patch(p.id, { favorite: false })}>✕</Button>
+              <div key={p.id} className="gh-fav-item">
+                <div className="gh-row gh-fav-row">
+                  <Link to={"/products/" + encodeURIComponent(p.id)} className="gh-row-title">{p.name}<small className="gh-muted">{relativeTime(p.checkedAt)}</small></Link>
+                  <b>{last !== null ? faNum(Math.round(last)) : "—"}</b>
+                  <span className={cls}>{c ? (c.abs > 0 ? "▲ " : c.abs < 0 ? "▼ " : "") + faNum(Math.abs(Math.round(c.abs))) + " (" + faPct(c.pct) + ")" : "—"}</span>
+                  <span className={(d7 ?? 0) >= 0 ? "gh-up" : "gh-down"}>{faPct(d7)}</span>
+                  <Button size="small" type="text" aria-label="حذف از سبد" onClick={() => actions.patch(p.id, { favorite: false })}>✕</Button>
+                </div>
+                <div className="gh-fav-sub gh-small">
+                  <span className="gh-fav-rate" title="اعتبار این قیمت از دیدگاه شما">
+                    <span className="gh-muted">اعتبار قیمت:</span>
+                    <Rate value={currentStars(ws.state.settings.priceRatings, p.id, key)} disabled={!key || last === null}
+                      onChange={(v) => ws.updateSettings({ priceRatings: withRating(ws.state.settings.priceRatings, { productId: p.id, sourceKey: key, stars: v, price: last ?? 0, time: Date.now() }) })} />
+                  </span>
+                  <span className="gh-muted">منبع: {p.sourceName || "—"} <Tag color={lv === "poor" ? "red" : lv === "unrated" ? "default" : "blue"}>{LEVEL_LABEL[lv]}{sc.count ? " · " + faNum(sc.score, 1) : ""}</Tag></span>
+                  <span>سایت معتبر: <b>{sg.trusted ? faNum(Math.round(sg.trusted.price)) : "—"}</b>{sg.trusted && <small className="gh-muted"> ({sg.trusted.sourceName})</small>}</span>
+                  <span>محاسباتی: <b>{sg.calc ? faNum(Math.round(sg.calc.price)) : "—"}</b>{sg.calc && <small className="gh-muted"> (میانگین موزون {faNum(sg.calc.n)} منبع)</small>}</span>
+                </div>
               </div>
             );
           })}

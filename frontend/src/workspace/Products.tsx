@@ -121,6 +121,12 @@ export function ProductList() {
           <Select size="small" placeholder="وضعیت" allowClear style={{ minWidth: 100 }} value={undefined} options={(["ok", "stale", "error", "new"] as const).map((v) => ({ value: v, label: STATUS_LABEL[v] }))} onChange={(v) => v && setQ(toggleToken(q, "status", v))} />
           <Select size="small" placeholder="مرتب‌سازی" style={{ minWidth: 130 }} value={undefined} options={[{ value: "change7-desc", label: "بیشترین رشد ۷ روز" }, { value: "change7-asc", label: "بیشترین افت ۷ روز" }, { value: "updated-desc", label: "تازه‌ترین" }, { value: "name-asc", label: "نام" }]} onChange={(v) => setQ(q.replace(/\s*sort:\S+/, "") + " sort:" + v)} />
         </header>
+        {shown.length > 0 && (
+          <div className="gh-selectall">
+            <Checkbox checked={shown.every((r) => sel.includes(r.p.id))} indeterminate={sel.length > 0 && !shown.every((r) => sel.includes(r.p.id))}
+              onChange={(e) => setSel(e.target.checked ? [...new Set([...sel, ...shown.map((r) => r.p.id)])] : sel.filter((id) => !shown.some((r) => r.p.id === id)))}>انتخاب همه ({faNum(shown.length)})</Checkbox>
+          </div>
+        )}
         {sel.length > 0 && (
           <div className="gh-bulk">
             <b>{faNum(sel.length)} انتخاب</b>

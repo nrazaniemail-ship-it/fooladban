@@ -13,13 +13,15 @@ type G = { FooladbanExtractor: { extract: PricingDeps["extract"] }; FooladbanDom
 const g = () => globalThis as unknown as G;
 
 export type Theme = "light" | "dark";
+export type ThemePref = Theme | "auto";
 export interface Workspace {
   state: LocalState;
   client: Client;
   providers: ReturnType<typeof createProviders>;
   localProvider: ReturnType<typeof createLocalProvider>;
   theme: Theme;
-  setTheme: (t: Theme) => void;
+  themePref: ThemePref;
+  setTheme: (t: ThemePref) => void;
   upsertProduct: (p: Product) => void;
   removeProduct: (id: string) => void;
   updateSettings: (s: Partial<Settings>) => void;
@@ -51,7 +53,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [serverSources, setServerSources] = useState<ServerSource[]>([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [theme, setThemeState] = useState<Theme>(() => (storage.getItem(THEME_KEY) === "dark" ? "dark" : "light"));
+  const [themePref, setThemeState] = useState<ThemePref>(() => { const v = storage.getItem(THEME_KEY); return v === "dark" || v === "auto" ? v : "light"; });
+  const [systemDark, setSystemDark] = useState<boolean>(() => typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const theme: Theme = themePref === "auto" ? (systemDark ? "dark" : "light") : themePref;
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const on = () => setSystemDark(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -73,7 +84,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, [storage]);
 
-  const setTheme = useCallback((t: Theme) => { storage.setItem(THEME_KEY, t); setThemeState(t); }, [storage]);
+  const setTheme = useCallback((t: ThemePref) => { storage.setItem(THEME_KEY, t); setThemeState(t); }, [storage]);
   const upsertProduct = useCallback((p: Product) => commit((s) => ({ ...s, products: s.products.some((x) => x.id === p.id) ? s.products.map((x) => (x.id === p.id ? p : x)) : [p, ...s.products] })), [commit]);
   const removeProduct = useCallback((id: string) => commit((s) => ({ ...s, products: s.products.filter((x) => x.id !== id), deletedIds: [...new Set([...s.deletedIds, id])] })), [commit]);
   const updateSettings = useCallback((patch: Partial<Settings>) => commit((s) => ({ ...s, settings: { ...s.settings, ...patch } })), [commit]);
@@ -137,6 +148,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [syncServer, state.settings.auto, state.settings.interval]);
 
-  const value = useMemo<Workspace>(() => ({ state, client, providers, localProvider, theme, setTheme, upsertProduct, removeProduct, updateSettings, refresh, syncServer, serverSources, busy, paletteOpen, setPaletteOpen }), [state, client, providers, localProvider, theme, setTheme, upsertProduct, removeProduct, updateSettings, refresh, syncServer, serverSources, busy, paletteOpen]);
+  const value = useMemo<Workspace>(() => ({ state, client, providers, localProvider, theme, themePref, setTheme, upsertProduct, removeProduct, updateSettings, refresh, syncServer, serverSources, busy, paletteOpen, setPaletteOpen }), [state, client, providers, localProvider, theme, themePref, setTheme, upsertProduct, removeProduct, updateSettings, refresh, syncServer, serverSources, busy, paletteOpen]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

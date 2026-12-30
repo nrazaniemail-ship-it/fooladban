@@ -10,12 +10,9 @@ import "../core/ime-catalog.js";
 import { planRegistrations, rowsFromImeResponse } from "./ime-bootstrap-lib.mjs";
 
 // تابع Sakoo یک اسکریپت کلاسیک است (نه ماژول)؛ مثل تست خودش در یک sandbox بارگذاری می‌شود.
-const sandbox = { Response, URL, Intl, Date, Math, Map, Number, String, Object, Array, Set, JSON, RegExp, Error, AbortController, setTimeout, clearTimeout, fetch };
+const sandbox = { module: { exports: {} }, exports: {}, Response, URL, Intl, Date, Math, Map, Number, String, Object, Array, Set, JSON, RegExp, Error, AbortController, setTimeout, clearTimeout, fetch };
 vm.runInNewContext(readFileSync(new URL("../deploy/sakoo/ime-sync-function.js", import.meta.url), "utf8"), sandbox);
-const sakoo = sandbox.FooladbanImeSync;
-if (!sakoo || typeof sakoo.fetchImeTrades !== "function") {
-  throw new Error("sakoo_function_registry_missing");
-}
+const sakoo = sandbox.module.exports;
 const API = (process.env.FOOLADB_API_URL || "https://fooladban-steel-api.n-razaniemail.workers.dev").replace(/\/+$/, "");
 const TOKEN = process.env.FOOLADB_IME_INGEST_TOKEN || "";
 const SAKOO = (process.env.SAKOO_IME_SYNC_URL || "").replace(/\/+$/, "");

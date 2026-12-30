@@ -65,7 +65,9 @@ export interface CustomSource {
   enabled: boolean;
   custom: true;
 }
+export interface PriceRating { productId: string; sourceKey: string; stars: number; price: number; time: number }
 export interface Settings {
+  priceRatings?: PriceRating[];
   customSources?: CustomSource[];
   interval: number;
   auto: boolean;

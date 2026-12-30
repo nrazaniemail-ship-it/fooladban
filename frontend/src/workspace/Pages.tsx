@@ -3,12 +3,13 @@ import { Link, Navigate, Outlet, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Form, Input, InputNumber, Modal, Popconfirm, Segmented, Select, Switch, Table, Tag, Upload, message } from "antd";
 import { useList, useCreate, useUpdate, useDelete } from "@refinedev/core";
-import { useWorkspace } from "./state.tsx";
+import { useWorkspace, type ThemePref } from "./state.tsx";
 import { useSession } from "./useSession.ts";
 import { can, DEFAULT_API } from "../lib/api.ts";
 import { productStatus, series, STATUS_LABEL, type Product } from "../lib/store.ts";
 import { DEFAULT_SOURCES, MARKET_LABELS } from "../lib/catalog.ts";
 import { allSources, buildSource } from "../lib/sources.ts";
+import { LEVEL_LABEL, levelOf, scoreOf, sourceScores } from "../lib/credibility.ts";
 import { imeHealth } from "../lib/server.ts";
 import { analyze, science, type Point } from "../lib/science.ts";
 import { faDate, faNum, faPct, relativeTime } from "../lib/format.ts";
@@ -111,6 +112,7 @@ export function Sources() {
           {allSources(DEFAULT_SOURCES, ws.state.settings.customSources).map((s) => (
             <div key={s.id} className="gh-row"><a href={s.url} target="_blank" rel="noreferrer noopener" className="gh-row-title">{s.name}<small className="gh-muted">{s.type}</small></a>
               <Tag>{MARKET_LABELS[s.market] ?? s.market}</Tag>
+              {(() => { const m = sourceScores(ws.state.settings.priceRatings); const a = scoreOf(m, s.id), b = scoreOf(m, s.name), sc = b.count > a.count ? b : a, lv = levelOf(sc); return <Tag color={lv === "poor" ? "red" : lv === "unrated" ? "default" : "blue"}>اعتبار: {LEVEL_LABEL[lv]}{sc.count ? " · " + faNum(sc.score, 1) + " (" + faNum(sc.count) + " رأی)" : ""}</Tag>; })()}
               {"custom" in s && <Popconfirm title="این منبع حذف شود؟" okText="حذف" cancelText="انصراف" onConfirm={() => ws.updateSettings({ customSources: (ws.state.settings.customSources ?? []).filter((x) => x.id !== s.id) })}><Button size="small" danger type="text">حذف</Button></Popconfirm>}
             </div>
           ))}
@@ -211,7 +213,7 @@ export function SettingsPage() {
           <Form.Item label="بازهٔ بررسی خودکار (دقیقه)"><InputNumber min={5} max={1440} value={s.interval} onChange={(v) => v && ws.updateSettings({ interval: v })} /></Form.Item>
           <Form.Item label="بررسی خودکار"><Switch checked={s.auto} onChange={(v) => ws.updateSettings({ auto: v })} /></Form.Item>
           <Form.Item label="هشدار تغییر قیمت"><Switch checked={s.alerts} onChange={(v) => ws.updateSettings({ alerts: v })} /></Form.Item>
-          <Form.Item label="پوسته"><Segmented value={ws.theme} onChange={(v) => ws.setTheme(v as "light" | "dark")} options={[{ value: "light", label: "روشن" }, { value: "dark", label: "تیره" }]} /></Form.Item></Form>}
+          <Form.Item label="پوسته"><Segmented value={ws.themePref} onChange={(v) => ws.setTheme(v as ThemePref)} options={[{ value: "light", label: "روشن" }, { value: "dark", label: "تیره" }, { value: "auto", label: "خودکار (مطابق دستگاه)" }]} /></Form.Item></Form>}
         {sec === "fx" && <Form layout="vertical"><h3>نرخ ارز به ریال</h3>{Object.keys(s.fxRates).map((k) => <Form.Item key={k} label={k.replace("_", " → ")}><InputNumber style={{ width: 200 }} min={0} value={s.fxRates[k]} onChange={(v) => ws.updateSettings({ fxRates: { ...s.fxRates, [k]: v ?? 0 } })} /></Form.Item>)}</Form>}
         {sec === "api" && <Form layout="vertical"><h3>اتصال سرویس</h3>
           <Form.Item label="نشانی سرویس (HTTPS)" extra="پیش‌فرض: سرویس فولادکار روی Cloudflare"><Input dir="ltr" defaultValue={ws.client.baseUrl()} onBlur={(e) => { try { ws.client.setBaseUrl(e.target.value.trim() || DEFAULT_API); message.success("ذخیره شد"); } catch (er) { message.error((er as Error).message); } }} /></Form.Item>

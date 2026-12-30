@@ -22,6 +22,8 @@ export const DEFAULT_SOURCES: CatalogSource[] = [
  {id:'pivan',name:'پیوان',market:'iran',url:'https://pivan.co/product-category/sheet/st37-sheet/',enabled:true,priority:4,type:'منبع زنده ورق ST37 · تطبیق سخت‌گیرانه گرید، ابعاد، کارخانه، تحویل و مالیات'},
  {id:'iromart',name:'آیرومارت',market:'iran',url:'https://iromart.com/',enabled:true,priority:5,type:'مرجع خصوصی بازار · فروشنده'},
  {id:'ahanprice',name:'آهن پرایس',market:'iran',url:'https://ahanprice.com/',enabled:true,priority:6,type:'مرجع خصوصی بازار · جدول قیمت روز'},
+ {id:'shahrahan',name:'شهر آهن',market:'iran',url:'https://shahrahan.com/',enabled:true,priority:7,type:'مرجع خصوصی بازار · فروشنده'},
+ {id:'irsteel',name:'مرکز خدمات فولاد ایران (ایفنا)',market:'iran',url:'https://www.irsteel.com/',enabled:true,priority:8,type:'مرجع اطلاعات قیمت و اخبار آهن و فولاد'},
  {id:'tradingeconomics',name:'Trading Economics',market:'global',url:'https://fa.tradingeconomics.com/',enabled:true,priority:1,type:'مرجع قیمت جهانی'}
 ];
 

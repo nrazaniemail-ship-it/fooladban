@@ -87,3 +87,9 @@ html[data-theme=dark] body{background:var(--gh-bg)}
   animation: gh-spin .8s linear infinite;
 }
 @keyframes gh-spin { to { transform: rotate(360deg); } }
+
+/* ---- 2.1.4: credibility rating rows + select-all ---- */
+.gh-fav-item{border-top:1px solid var(--gh-border)}.gh-fav-item .gh-fav-row{border-top:0}
+.gh-fav-sub{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:0 16px 10px;color:var(--gh-fg)}
+.gh-fav-rate{display:inline-flex;align-items:center;gap:6px}.gh-fav-rate .ant-rate{font-size:16px}
+.gh-selectall{padding:8px 16px;border-bottom:1px solid var(--gh-border)}
