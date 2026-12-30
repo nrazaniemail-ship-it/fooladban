@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Alert, Button, Checkbox, Drawer, Form, Input, InputNumber, Popconfirm, Select, Tag, message } from "antd";
+import { useList } from "@refinedev/core";
 import { useWorkspace } from "./state.tsx";
+import { useProductActions } from "./actions.ts";
 import { applyQuery, parseQuery, toggleToken } from "../lib/query.ts";
 import { pctChange, productStatus, series, STATUS_LABEL, type Product } from "../lib/store.ts";
 import { MARKET_LABELS, PRODUCT_GROUPS, PRODUCT_OPTIONS, productLabel } from "../lib/catalog.ts";
@@ -26,6 +28,7 @@ const ACCESS = {
 
 export function ProductForm({ open, initial, onClose }: { open: boolean; initial?: Product; onClose: () => void }) {
   const ws = useWorkspace();
+  const actions = useProductActions();
   const [form] = Form.useForm();
   useEffect(() => {
     if (open) form.setFieldsValue(initial ?? { market: "iran", threshold: 2, mode: "auto", sourceKind: "web" });
@@ -39,10 +42,10 @@ export function ProductForm({ open, initial, onClose }: { open: boolean; initial
       group: opt?.group ?? v.group ?? initial?.group,
       productKey: v.catalogId ?? initial?.productKey,
     };
-    ws.upsertProduct(p);
+    if (initial) actions.patch(p.id, p); else actions.create(p);
     message.success("ذخیره شد");
     onClose();
-    if (!initial && p.url) void ws.refresh([p.id]);
+    if (!initial && p.url) setTimeout(() => void ws.refresh([p.id]), 80);
   };
   return (
     <Drawer open={open} onClose={onClose} width={440} title={initial ? "ویرایش محصول" : "محصول جدید"} destroyOnClose>
@@ -83,8 +86,11 @@ export function ProductList() {
   const [q, setQ] = useState("is:active");
   const [sel, setSel] = useState<string[]>([]);
   const [formOpen, setFormOpen] = useState(sp.get("new") === "1");
+  const actions = useProductActions();
+  const listed = useList({ resource: "products", dataProviderName: "local", pagination: { mode: "off" } });
+  const products = (listed.result?.data as unknown as Product[] | undefined) ?? ws.state.products;
   const now = Date.now();
-  const rows = useMemo<Row[]>(() => ws.state.products.map((p) => { const pts = series(p); return { p, pts, d7: pctChange(pts, 7), d30: pctChange(pts, 30), st: productStatus(p, now) }; }), [ws.state.products, now]);
+  const rows = useMemo<Row[]>(() => products.map((p) => { const pts = series(p); return { p, pts, d7: pctChange(pts, 7), d30: pctChange(pts, 30), st: productStatus(p, now) }; }), [products, now]);
   const parsed = useMemo(() => parseQuery(q), [q]);
   const shown = useMemo(() => applyQuery(rows, parsed, ACCESS, (r) => [r.p.name, r.p.group, r.p.sourceName, r.p.market].join(" ")), [rows, parsed]);
   const openCount = rows.filter((r) => r.st !== "off").length, offCount = rows.length - openCount;
@@ -111,14 +117,14 @@ export function ProductList() {
           <div className="gh-bulk">
             <b>{faNum(sel.length)} انتخاب</b>
             <Button size="small" onClick={() => void ws.refresh(sel).then((r) => message.info(`${faNum(r.ok)} موفق، ${faNum(r.failed)} ناموفق`))} loading={ws.busy}>به‌روزرسانی</Button>
-            <Button size="small" onClick={() => { sel.forEach((id) => { const p = ws.state.products.find((x) => x.id === id); if (p) ws.upsertProduct({ ...p, disabled: !p.disabled }); }); setSel([]); }}>تغییر فعال/غیرفعال</Button>
-            <Popconfirm title={`حذف ${faNum(sel.length)} محصول؟`} okText="حذف" cancelText="انصراف" onConfirm={() => { sel.forEach(ws.removeProduct); setSel([]); }}><Button size="small" danger>حذف</Button></Popconfirm>
+            <Button size="small" onClick={() => { sel.forEach((id) => { const p = products.find((x) => x.id === id); if (p) actions.patch(id, { disabled: !p.disabled }); }); setSel([]); }}>تغییر فعال/غیرفعال</Button>
+            <Popconfirm title={`حذف ${faNum(sel.length)} محصول؟`} okText="حذف" cancelText="انصراف" onConfirm={() => { sel.forEach((id) => actions.remove(id)); setSel([]); }}><Button size="small" danger>حذف</Button></Popconfirm>
           </div>
         )}
         {shown.length === 0 && <div className="gh-empty-sm">{rows.length ? "هیچ محصولی با این فیلتر نمی‌خواند." : "محصولی ثبت نشده است."}</div>}
         {shown.map((r) => (
           <div key={r.p.id} className="gh-row gh-product-row">
-            <button className={"gh-star" + (r.p.favorite ? " on" : "")} aria-pressed={!!r.p.favorite} aria-label={r.p.favorite ? "حذف از سبد منتخب" : "افزودن به سبد منتخب"} onClick={() => ws.upsertProduct({ ...r.p, favorite: !r.p.favorite })}>{r.p.favorite ? "★" : "☆"}</button>
+            <button className={"gh-star" + (r.p.favorite ? " on" : "")} aria-pressed={!!r.p.favorite} aria-label={r.p.favorite ? "حذف از سبد منتخب" : "افزودن به سبد منتخب"} onClick={() => actions.patch(r.p.id, { favorite: !r.p.favorite })}>{r.p.favorite ? "★" : "☆"}</button>
             <Checkbox checked={sel.includes(r.p.id)} onChange={() => toggleSel(r.p.id)} aria-label={"انتخاب " + r.p.name} />
             <button className="gh-row-title gh-linkbtn" onClick={() => nav("/products/" + encodeURIComponent(r.p.id))}>
               {r.p.name}
@@ -143,6 +149,7 @@ export function ProductDetail() {
   const { id = "" } = useParams();
   const ws = useWorkspace();
   const nav = useNavigate();
+  const actions = useProductActions();
   const [edit, setEdit] = useState(false);
   const p = ws.state.products.find((x) => x.id === decodeURIComponent(id));
   const pts = useMemo(() => (p ? series(p) : []), [p]);
@@ -176,10 +183,10 @@ export function ProductDetail() {
           <h4>جزئیات</h4>
           <dl className="gh-dl"><dt>منبع</dt><dd>{p.sourceName || "—"}</dd><dt>آخرین بررسی</dt><dd>{relativeTime(p.checkedAt)}</dd><dt>آستانهٔ هشدار</dt><dd>{faNum(p.threshold ?? 2, 1)}٪</dd><dt>آخرین قیمت</dt><dd>{pts.length ? faNum(Math.round(pts[pts.length - 1].v)) : "—"}</dd></dl>
           <Button block onClick={() => void ws.refresh([p.id]).then((r) => (r.failed ? message.error("بررسی ناموفق بود") : message.success("به‌روز شد")))} loading={ws.busy}>بررسی اکنون</Button>
-          <Button block onClick={() => ws.upsertProduct({ ...p, favorite: !p.favorite })}>{p.favorite ? "★ حذف از سبد منتخب" : "☆ افزودن به سبد منتخب"}</Button>
+          <Button block onClick={() => actions.patch(p.id, { favorite: !p.favorite })}>{p.favorite ? "★ حذف از سبد منتخب" : "☆ افزودن به سبد منتخب"}</Button>
           <Button block onClick={() => setEdit(true)}>ویرایش</Button>
-          <Button block onClick={() => ws.upsertProduct({ ...p, disabled: !p.disabled })}>{p.disabled ? "فعال‌سازی" : "غیرفعال‌سازی"}</Button>
-          <Popconfirm title="این محصول حذف شود؟" okText="حذف" cancelText="انصراف" onConfirm={() => { ws.removeProduct(p.id); nav("/products"); }}><Button block danger>حذف</Button></Popconfirm>
+          <Button block onClick={() => actions.patch(p.id, { disabled: !p.disabled })}>{p.disabled ? "فعال‌سازی" : "غیرفعال‌سازی"}</Button>
+          <Popconfirm title="این محصول حذف شود؟" okText="حذف" cancelText="انصراف" onConfirm={() => { actions.remove(p.id); nav("/products"); }}><Button block danger>حذف</Button></Popconfirm>
         </section>
       </aside>
       <ProductForm open={edit} initial={p} onClose={() => setEdit(false)} />

@@ -35,3 +35,13 @@
 
 ## آزمون
 `npm test` (۱۶۵ آزمون کلاسیک) · `npm --prefix frontend run test:lib` (۲۲ آزمون منطق React) · typecheck/build در CI.
+
+## بازبینی معماری (React 19 · Refine · Ant Design · TanStack Query · React Router)
+| لایه | نقش در کد |
+|---|---|
+| React 19 + TS | همهٔ رابط؛ `strict`، بدون متغیر استفاده‌نشده |
+| Refine | `<Refine>` با دو dataProvider: `default` (API کاربران/ممیزی/منابع) و `local` (منبع `products` روی مخزن محلی `fooladban.v1`)؛ عملیات محصول با `useList/useCreate/useUpdate/useDelete` (`workspace/actions.ts`)، کاربران با Refine و `authProvider`/`accessControlProvider` |
+| Ant Design | فرم‌ها، جدول، Drawer، Modal، Select، تم Primer روشن/تیره |
+| TanStack Query | داده‌های سرور (بازار، شواهد، سلامت منابع) و کش Refine؛ تغییر مخزن محلی کش `local` را باطل می‌کند |
+| React Router | `HashRouter`، مسیرهای تو در تو با `Shell`، `NavLink` تب‌ها |
+`tests-node/architecture.nt.ts` استفادهٔ واقعی از هر لایه را در CI نگه می‌دارد.

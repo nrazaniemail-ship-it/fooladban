@@ -12,7 +12,7 @@ import { analyze, science, type Point } from "../lib/science.ts";
 import { faDate, faNum, faPct, relativeTime } from "../lib/format.ts";
 import { LineChart } from "../components/Charts.tsx";
 import { OpportunityBoard } from "../components/OpportunityBoard";
-import { apiGet, type EvidenceRow, type MarketRow } from "../data/market-api";
+import { apiGet, type EvidenceRow, type MarketRow, type SourceRow } from "../data/market-api";
 
 /* ───────── فرصت‌ها (موتور چندعاملی موجود) ───────── */
 export function Opportunities() {
@@ -77,6 +77,7 @@ export function Analysis() {
 /* ───────── منابع و سلامت دریافت ───────── */
 export function Sources() {
   const ws = useWorkspace();
+  const serverSources = useQuery({ queryKey: ["public", "sources"], queryFn: ({ signal }) => apiGet<SourceRow[]>("/public/sources", signal), staleTime: 60_000, retry: 1 });
   const bad = ws.state.products.filter((p) => productStatus(p) === "error" || productStatus(p) === "stale");
   return (
     <div className="gh-cols">
@@ -84,6 +85,13 @@ export function Sources() {
         <section className="gh-box"><header className="gh-box-h"><h3>محصولات نیازمند توجه</h3><span className="gh-muted gh-small">{faNum(bad.length)} مورد</span></header>
           {bad.length === 0 && <div className="gh-empty-sm">همه چیز سالم است.</div>}
           {bad.map((p: Product) => <Link key={p.id} to={"/products/" + encodeURIComponent(p.id)} className="gh-row"><span className="gh-row-title">{p.name}<small className="gh-muted">{p.error ?? "بیش از ۴۸ ساعت از آخرین مشاهده گذشته"}</small></span><span className="gh-status gh-danger">{STATUS_LABEL[productStatus(p)]}</span></Link>)}
+        </section>
+        <section className="gh-box"><header className="gh-box-h"><h3>سلامت منابع سرور</h3>{serverSources.isFetching && <span className="gh-muted gh-small">در حال دریافت…</span>}</header>
+          {serverSources.isError && <div className="gh-empty-sm">دریافت وضعیت منابع از سرور ناموفق بود.</div>}
+          {(serverSources.data ?? []).slice(0, 30).map((s) => (
+            <div key={s.id} className="gh-row"><span className="gh-row-title">{s.product_name}<small className="gh-muted">{s.last_error ?? "آخرین موفقیت: " + relativeTime(s.last_success_at ? Number(new Date(s.last_success_at)) : null)}</small></span>
+              <span className={"gh-status " + (s.last_error ? "gh-danger" : "gh-ok")}>{s.last_error ? "خطا" : "سالم"}</span></div>
+          ))}
         </section>
         <section className="gh-box"><header className="gh-box-h"><h3>منابع پیش‌فرض</h3></header>
           {DEFAULT_SOURCES.map((s) => <a key={s.id} href={s.url} target="_blank" rel="noreferrer noopener" className="gh-row"><span className="gh-row-title">{s.name}<small className="gh-muted">{s.type}</small></span><Tag>{s.market}</Tag></a>)}

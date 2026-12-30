@@ -1,12 +1,14 @@
 import { Link } from "react-router";
 import { Button, Select } from "antd";
 import { useWorkspace } from "./state.tsx";
+import { useProductActions } from "./actions.ts";
 import { lastChange, pctChange, productStatus, series } from "../lib/store.ts";
 import { faNum, faPct, relativeTime } from "../lib/format.ts";
 import { GroupBar, Heatmap, Sparkline } from "../components/Charts.tsx";
 
 export function Overview() {
   const ws = useWorkspace();
+  const actions = useProductActions();
   const { products, events } = ws.state;
   const rows = products.map((p) => ({ p, pts: series(p), d7: pctChange(series(p), 7), st: productStatus(p) }));
   const active = rows.filter((r) => r.st !== "off");
@@ -38,7 +40,7 @@ export function Overview() {
         <section className="gh-box">
           <header className="gh-box-h"><h3>★ سبد منتخب</h3>
             <Select size="small" showSearch optionFilterProp="label" placeholder="افزودن از فهرست محصولات…" style={{ minWidth: 220 }} value={null} options={addable}
-              onChange={(id: string | null) => { const p = products.find((x) => x.id === id); if (p) ws.upsertProduct({ ...p, favorite: true }); }} />
+              onChange={(id: string | null) => { const p = products.find((x) => x.id === id); if (p) actions.patch(p.id, { favorite: true }); }} />
           </header>
           {favs.length === 0 && <div className="gh-empty-sm">محصولی در سبد نیست. از فهرست بالا یا با ستاره در صفحهٔ محصولات اضافه کنید.</div>}
           {favs.length > 0 && <div className="gh-fav-head gh-muted gh-small"><span>محصول</span><span>آخرین قیمت</span><span>تغییر نسبت به بروزرسانی قبل</span><span>۷ روز</span><span /></div>}
@@ -51,7 +53,7 @@ export function Overview() {
                 <b>{pts.length ? faNum(Math.round(pts[pts.length - 1].v)) : "—"}</b>
                 <span className={cls}>{c ? (c.abs > 0 ? "▲ " : c.abs < 0 ? "▼ " : "") + faNum(Math.abs(Math.round(c.abs))) + " (" + faPct(c.pct) + ")" : "—"}</span>
                 <span className={(d7 ?? 0) >= 0 ? "gh-up" : "gh-down"}>{faPct(d7)}</span>
-                <Button size="small" type="text" aria-label="حذف از سبد" onClick={() => ws.upsertProduct({ ...p, favorite: false })}>✕</Button>
+                <Button size="small" type="text" aria-label="حذف از سبد" onClick={() => actions.patch(p.id, { favorite: false })}>✕</Button>
               </div>
             );
           })}

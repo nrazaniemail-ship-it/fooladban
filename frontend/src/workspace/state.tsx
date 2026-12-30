@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "../../../core/extractor.js";
 import "../../../core/price-domain.js";
+import { useQueryClient } from "@tanstack/react-query";
 import { createClient, type Client } from "../lib/api.ts";
+import { createLocalProvider } from "../lib/localProvider.ts";
 import { createProviders } from "../lib/providers.ts";
 import { loadLocal, saveLocal, type LocalState, type Product, type Settings } from "../lib/store.ts";
 import { checkProduct, type PricingDeps } from "../lib/pricing.ts";
@@ -14,6 +16,7 @@ export interface Workspace {
   state: LocalState;
   client: Client;
   providers: ReturnType<typeof createProviders>;
+  localProvider: ReturnType<typeof createLocalProvider>;
   theme: Theme;
   setTheme: (t: Theme) => void;
   upsertProduct: (p: Product) => void;
@@ -40,6 +43,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const storage = useMemo(safeStorage, []);
   const client = useMemo(() => createClient({ storage }), [storage]);
   const providers = useMemo(() => createProviders(client), [client]);
+  const queryClient = useQueryClient();
   const [state, setState] = useState<LocalState>(() => loadLocal(storage));
   const [busy, setBusy] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -52,7 +56,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     stateRef.current = next;
     saveLocal(storage, next);
     setState(next);
-  }, [storage]);
+    // هر تغییر مخزن محلی، کش TanStack Query منبع‌های محلی Refine را تازه می‌کند.
+    void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("local") });
+  }, [storage, queryClient]);
+  const localProvider = useMemo(() => createLocalProvider({ get: () => stateRef.current, commit }), [commit]);
 
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   // همگام با نسخهٔ کلاسیک در تب دیگر
@@ -82,6 +89,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return { ok, failed };
   }, [commit]);
 
-  const value = useMemo<Workspace>(() => ({ state, client, providers, theme, setTheme, upsertProduct, removeProduct, updateSettings, refresh, busy, paletteOpen, setPaletteOpen }), [state, client, providers, theme, setTheme, upsertProduct, removeProduct, updateSettings, refresh, busy, paletteOpen]);
+  const value = useMemo<Workspace>(() => ({ state, client, providers, localProvider, theme, setTheme, upsertProduct, removeProduct, updateSettings, refresh, busy, paletteOpen, setPaletteOpen }), [state, client, providers, localProvider, theme, setTheme, upsertProduct, removeProduct, updateSettings, refresh, busy, paletteOpen]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
