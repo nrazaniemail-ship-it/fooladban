@@ -820,10 +820,13 @@ async function handleRequest(
 }
 
 // --------------------------------------------------
-// ES MODULE exports
+// Runtime-neutral function registry
 // --------------------------------------------------
+// No CommonJS module.exports and no ES-module export syntax.
+// This file is loaded as a classic script by Sakoo and by the
+// GitHub Actions vm bootstrap checker.
 
-export {
+globalThis.FooladbanImeSync = Object.freeze({
   fetchImeTrades,
   digits,
   number,
@@ -833,7 +836,7 @@ export {
   runSync,
   handleRequest,
   constantTimeEqual
-};
+});
 
 // --------------------------------------------------
 // Sakoo HTTP entry point
@@ -841,8 +844,6 @@ export {
 
 if (typeof globalThis.addEventListener === "function") {
   globalThis.addEventListener("fetch", event => {
-    event.respondWith(
-      handleRequest(event.request)
-    );
+    event.respondWith(handleRequest(event.request));
   });
 }
