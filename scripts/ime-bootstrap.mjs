@@ -61,7 +61,12 @@ async function main() {
     const r = await http(SAKOO + "/catalog", { method: "POST", headers: auth }, 60000);
     if (r.ok && Array.isArray(r.body?.rows)) { rows = r.body.rows; via = "sakoo"; }
     else {
-      say(`- فهرست نمادها از تابع Sakoo: ناموفق (${r.status || r.error}${r.body?.error ? " · " + r.body.error : ""})`);
+      const errText = (x) => (x == null ? "" : typeof x === "string" ? x : JSON.stringify(x)).slice(0, 300);
+      say(`- فهرست نمادها از تابع Sakoo: ناموفق (${r.status || r.error}${r.body?.error ? " · " + errText(r.body.error) : r.body ? " · " + errText(r.body) : ""})`);
+      if (r.status !== 404 && r.status !== 401) {
+        const pr = await http(SAKOO + "/probe", { method: "POST", headers: auth }, 60000);
+        say(`- آزمایش /probe تابع Sakoo: ${pr.ok && pr.body?.ime_reachable ? "IME در دسترس است (" + pr.body.rows + " ردیف)" : "ناموفق (" + (pr.status || pr.error) + (pr.body ? " · " + errText(pr.body.error ?? pr.body) : "") + ")"}`);
+      }
       if (r.status === 404) todo.push("کد تابع Sakoo قدیمی است (مسیر /catalog ندارد). محتوای deploy/sakoo/ime-sync-function.js را دوباره در Sakoo جایگزین و Deploy کنید.");
       else if (r.status === 401) todo.push("توکن برای تابع Sakoo رد شد؛ SAKOO_IME_SYNC_URL و توکن را بررسی کنید.");
       else todo.push("تابع Sakoo به IME نرسید (یا خطا داد). مسیر /probe تابع را آزمایش کنید و محدودیت شبکهٔ خروجی Sakoo را بررسی کنید.");
