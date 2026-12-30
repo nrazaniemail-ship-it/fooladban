@@ -4,9 +4,11 @@ import { Alert, Button, Checkbox, Drawer, Form, Input, InputNumber, Popconfirm, 
 import { useList } from "@refinedev/core";
 import { useWorkspace } from "./state.tsx";
 import { useProductActions } from "./actions.ts";
+import { RefreshButton } from "../components/RefreshButton.tsx";
 import { applyQuery, parseQuery, toggleToken } from "../lib/query.ts";
 import { pctChange, productStatus, series, STATUS_LABEL, type Product } from "../lib/store.ts";
-import { MARKET_LABELS, PRODUCT_GROUPS, PRODUCT_OPTIONS, productLabel } from "../lib/catalog.ts";
+import { DEFAULT_SOURCES, MARKET_LABELS, PRODUCT_GROUPS, PRODUCT_OPTIONS, productLabel } from "../lib/catalog.ts";
+import { allSources } from "../lib/sources.ts";
 import { faDate, faNum, faPct, relativeTime } from "../lib/format.ts";
 import { LineChart, Sparkline } from "../components/Charts.tsx";
 import { analyze } from "../lib/science.ts";
@@ -56,6 +58,12 @@ export function ProductForm({ open, initial, onClose }: { open: boolean; initial
         </Form.Item>
         <Form.Item name="name" label="عنوان نمایشی" rules={[{ required: true, message: "عنوان لازم است" }]}><Input /></Form.Item>
         <Form.Item name="market" label="بازار"><Select options={Object.entries(MARKET_LABELS).map(([value, label]) => ({ value, label }))} /></Form.Item>
+        <Form.Item label="منبع قیمت (فهرست منابع)">
+          <Select showSearch allowClear optionFilterProp="label" placeholder="انتخاب از منابع تعریف‌شده…"
+            options={allSources(DEFAULT_SOURCES, ws.state.settings.customSources).map((x) => ({ value: x.id, label: x.name }))}
+            onChange={(id?: string) => { const src = allSources(DEFAULT_SOURCES, ws.state.settings.customSources).find((x) => x.id === id); if (src) form.setFieldsValue({ sourceName: src.name, sourceRef: src.id, market: src.market, ...(form.getFieldValue("url") ? {} : { url: src.url }) }); }} />
+        </Form.Item>
+        <Form.Item name="sourceRef" hidden><Input /></Form.Item>
         <Form.Item name="sourceName" label="نام منبع"><Input placeholder="مثلاً آهن‌آنلاین" /></Form.Item>
         <Form.Item name="url" label="نشانی صفحهٔ قیمت (HTTPS)" rules={[{ pattern: /^https:\/\//i, message: "نشانی باید با https شروع شود" }]}><Input dir="ltr" placeholder="https://…" /></Form.Item>
         <Form.Item name="mode" label="روش استخراج">
@@ -182,7 +190,7 @@ export function ProductDetail() {
         <section className="gh-about">
           <h4>جزئیات</h4>
           <dl className="gh-dl"><dt>منبع</dt><dd>{p.sourceName || "—"}</dd><dt>آخرین بررسی</dt><dd>{relativeTime(p.checkedAt)}</dd><dt>آستانهٔ هشدار</dt><dd>{faNum(p.threshold ?? 2, 1)}٪</dd><dt>آخرین قیمت</dt><dd>{pts.length ? faNum(Math.round(pts[pts.length - 1].v)) : "—"}</dd></dl>
-          <Button block onClick={() => void ws.refresh([p.id]).then((r) => (r.failed ? message.error("بررسی ناموفق بود") : message.success("به‌روز شد")))} loading={ws.busy}>بررسی اکنون</Button>
+          <RefreshButton block ids={[p.id]} label="بررسی اکنون" />
           <Button block onClick={() => actions.patch(p.id, { favorite: !p.favorite })}>{p.favorite ? "★ حذف از سبد منتخب" : "☆ افزودن به سبد منتخب"}</Button>
           <Button block onClick={() => setEdit(true)}>ویرایش</Button>
           <Button block onClick={() => actions.patch(p.id, { disabled: !p.disabled })}>{p.disabled ? "فعال‌سازی" : "غیرفعال‌سازی"}</Button>

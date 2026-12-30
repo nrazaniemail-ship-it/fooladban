@@ -138,7 +138,7 @@ export async function handleAuthRoutes({ request, u, env, cors, json, legacyAuth
   const b = await body(); if (!b) return err(cors, json, 'invalid_json', 400);
   if (!secretOf(env)) return err(cors, json, 'auth_not_configured', 503);
   const username = String(b.username || '').trim().toLowerCase(), password = String(b.password || '');
-  const user = username ? await env.DB.prepare('SELECT * FROM users WHERE lower(username)=lower(?) OR display_name=? LIMIT 1').bind(username,username).first() : null;
+  const user = username ? await env.DB.prepare('SELECT * FROM users WHERE lower(username)=lower(?) OR display_name=? OR lower(email)=lower(?) LIMIT 1').bind(username,username,username).first() : null;
   if (user && user.locked_until > now) { await verifyPassword(password, DUMMY); await audit(env, { name:username }, 'login_locked', 'auth', username, {}, request); return err(cors, json, 'account_locked', 429); }
   const ok = await verifyPassword(password, user ? user.password_hash : DUMMY);
   if (!user || !ok || !user.active) {

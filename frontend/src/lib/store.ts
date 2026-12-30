@@ -56,7 +56,17 @@ export interface PriceEvent {
   change: number;
   time: number;
 }
+export interface CustomSource {
+  id: string;
+  name: string;
+  market: string;
+  url: string;
+  type: string;
+  enabled: boolean;
+  custom: true;
+}
 export interface Settings {
+  customSources?: CustomSource[];
   interval: number;
   auto: boolean;
   alerts: boolean;

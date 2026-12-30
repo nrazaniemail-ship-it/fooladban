@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { Avatar, Badge, Button, Dropdown, Input, Modal, Popover, Tooltip, message, type InputRef } from "antd";
+import { Avatar, Badge, Button, Dropdown, Input, Modal, Popover, type InputRef } from "antd";
 import { rank, type PaletteItem } from "../lib/palette.ts";
 import { can } from "../lib/api.ts";
 import { faNum, relativeTime } from "../lib/format.ts";
 import { productStatus } from "../lib/store.ts";
 import { useWorkspace } from "../workspace/state.tsx";
 import { useSession } from "../workspace/useSession.ts";
+import { RefreshButton } from "../components/RefreshButton.tsx";
 
 export interface TabDef { to: string; label: string; count?: number; show?: boolean }
 
@@ -119,7 +120,7 @@ export function Shell() {
           <span>جستجو…</span><kbd>/</kbd>
         </button>
         <span className="gh-spacer" />
-        <Tooltip title="به‌روزرسانی قیمت‌ها"><Button type="text" className="gh-hdr-btn" loading={ws.busy} onClick={() => void ws.refresh().then((r) => { if (r.failed === 0 && !r.serverError) void message.success(`قیمت‌ها به‌روز شد (${faNum(r.ok)} مورد)`); else void message.warning(`${faNum(r.ok)} موفق، ${faNum(r.failed)} ناموفق${r.serverError ? " · " + r.serverError : ""}`); })} aria-label="به‌روزرسانی">⟳</Button></Tooltip>
+        <RefreshButton />
         <Dropdown menu={{ items: [{ key: "p", label: "محصول جدید", onClick: () => nav("/products?new=1") }, { key: "a", label: "تحلیل جدید", onClick: () => nav("/analysis") }] }}>
           <Button type="text" className="gh-hdr-btn" aria-label="ایجاد">＋</Button>
         </Dropdown>

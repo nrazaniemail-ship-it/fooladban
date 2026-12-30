@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Button, Select } from "antd";
 import { useWorkspace } from "./state.tsx";
 import { useProductActions } from "./actions.ts";
+import { RefreshButton } from "../components/RefreshButton.tsx";
 import { lastChange, pctChange, productStatus, series } from "../lib/store.ts";
 import { faNum, faPct, relativeTime } from "../lib/format.ts";
 import { GroupBar, Heatmap, Sparkline } from "../components/Charts.tsx";
@@ -90,7 +91,7 @@ export function Overview() {
           <h4>دربارهٔ این فضا</h4>
           <p>پایش و ارزیابی بازار زنجیرهٔ فولاد ایران و جهان؛ قیمت، روند، پیش‌بینی و فرصت‌های معامله.</p>
           <div className="gh-muted gh-small">آخرین به‌روزرسانی: {relativeTime(Math.max(0, ...products.map((p) => p.checkedAt ?? 0)) || null)}</div>
-          <Button block onClick={() => void ws.refresh()} loading={ws.busy}>به‌روزرسانی قیمت‌ها</Button>
+          <RefreshButton block />
         </section>
         <section className="gh-about"><h4>گروه‌های محصول</h4><GroupBar products={products} /></section>
       </aside>

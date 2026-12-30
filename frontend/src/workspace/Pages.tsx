@@ -7,7 +7,8 @@ import { useWorkspace } from "./state.tsx";
 import { useSession } from "./useSession.ts";
 import { can, DEFAULT_API } from "../lib/api.ts";
 import { productStatus, series, STATUS_LABEL, type Product } from "../lib/store.ts";
-import { DEFAULT_SOURCES } from "../lib/catalog.ts";
+import { DEFAULT_SOURCES, MARKET_LABELS } from "../lib/catalog.ts";
+import { allSources, buildSource } from "../lib/sources.ts";
 import { imeHealth } from "../lib/server.ts";
 import { analyze, science, type Point } from "../lib/science.ts";
 import { faDate, faNum, faPct, relativeTime } from "../lib/format.ts";
@@ -80,6 +81,8 @@ export function Sources() {
   const ws = useWorkspace();
   const serverSources = useQuery({ queryKey: ["public", "sources"], queryFn: ({ signal }) => apiGet<SourceRow[]>("/public/sources", signal), staleTime: 60_000, retry: 1 });
   const ime = imeHealth(ws.serverSources);
+  const [newOpen, setNewOpen] = useState(false);
+  const [srcForm] = Form.useForm();
   const bad = ws.state.products.filter((p) => productStatus(p) === "error" || productStatus(p) === "stale");
   return (
     <div className="gh-cols">
@@ -104,9 +107,28 @@ export function Sources() {
               <span className={"gh-status " + (s.last_error ? "gh-danger" : "gh-ok")}>{s.last_error ? "خطا" : "سالم"}</span></div>
           ))}
         </section>
-        <section className="gh-box"><header className="gh-box-h"><h3>منابع پیش‌فرض</h3></header>
-          {DEFAULT_SOURCES.map((s) => <a key={s.id} href={s.url} target="_blank" rel="noreferrer noopener" className="gh-row"><span className="gh-row-title">{s.name}<small className="gh-muted">{s.type}</small></span><Tag>{s.market}</Tag></a>)}
+        <section className="gh-box"><header className="gh-box-h"><h3>منابع قیمت</h3><Button size="small" type="primary" onClick={() => setNewOpen(true)}>＋ منبع جدید</Button></header>
+          {allSources(DEFAULT_SOURCES, ws.state.settings.customSources).map((s) => (
+            <div key={s.id} className="gh-row"><a href={s.url} target="_blank" rel="noreferrer noopener" className="gh-row-title">{s.name}<small className="gh-muted">{s.type}</small></a>
+              <Tag>{MARKET_LABELS[s.market] ?? s.market}</Tag>
+              {"custom" in s && <Popconfirm title="این منبع حذف شود؟" okText="حذف" cancelText="انصراف" onConfirm={() => ws.updateSettings({ customSources: (ws.state.settings.customSources ?? []).filter((x) => x.id !== s.id) })}><Button size="small" danger type="text">حذف</Button></Popconfirm>}
+            </div>
+          ))}
         </section>
+        <Modal open={newOpen} title="تعریف منبع قیمت جدید" okText="ذخیره" cancelText="انصراف" onCancel={() => setNewOpen(false)} onOk={() => srcForm.submit()} destroyOnClose>
+          <Form form={srcForm} layout="vertical" requiredMark={false} initialValues={{ market: "iran" }} onFinish={(v: { name: string; url: string; market: string; type?: string }) => {
+            const r = buildSource(v, allSources(DEFAULT_SOURCES, ws.state.settings.customSources).map((x) => x.id));
+            if (!r.ok) { void message.error(r.error); return; }
+            ws.updateSettings({ customSources: [...(ws.state.settings.customSources ?? []), r.source] });
+            setNewOpen(false);
+            void message.success("منبع جدید ذخیره شد؛ هنگام تعریف محصول می‌توانید آن را انتخاب کنید");
+          }}>
+            <Form.Item name="name" label="نام منبع" rules={[{ required: true, message: "نام لازم است" }]}><Input placeholder="مثلاً آهن‌ساز" /></Form.Item>
+            <Form.Item name="url" label="نشانی صفحهٔ قیمت (HTTPS)" rules={[{ required: true, message: "نشانی لازم است" }, { pattern: /^https:\/\//i, message: "با https شروع شود" }]}><Input dir="ltr" placeholder="https://…" /></Form.Item>
+            <Form.Item name="market" label="بازار"><Select options={Object.entries(MARKET_LABELS).map(([value, label]) => ({ value, label }))} /></Form.Item>
+            <Form.Item name="type" label="توضیح / نوع منبع"><Input placeholder="مثلاً مرجع خصوصی بازار · فروشنده" /></Form.Item>
+          </Form>
+        </Modal>
       </div>
       <aside className="gh-col-side"><section className="gh-about"><h4>شواهد بنیادی</h4><p>بررسی و تأیید شواهد عرضه، تقاضا و هزینه در بخش ماژول‌ها است.</p><Link to="/modules/intelligence/evidence"><Button block>بررسی شواهد</Button></Link></section></aside>
     </div>
@@ -135,11 +157,15 @@ export function Admin() {
         { title: "آخرین ورود", dataIndex: "last_login_at", render: (t: number | null | undefined) => relativeTime(t) },
         { title: "", render: (_: unknown, row) => row.id === session.user.id ? null : <Popconfirm title="حذف کاربر؟" okText="حذف" cancelText="انصراف" onConfirm={() => del.mutate({ resource: "users", id: row.id }, { onSuccess: () => void list.query.refetch() })}><Button size="small" danger>حذف</Button></Popconfirm> },
       ]} />
-      <Modal open={open} title="کاربر جدید" onCancel={() => setOpen(false)} onOk={() => form.submit()} okText="ایجاد" cancelText="انصراف" destroyOnClose>
-        <Form form={form} layout="vertical" onFinish={(v) => create.mutate({ resource: "users", values: v }, { onSuccess: () => { setOpen(false); form.resetFields(); void list.query.refetch(); }, onError: (e) => void message.error(e.message) })}>
-          <Form.Item name="username" label="نام کاربری" rules={[{ required: true }]}><Input dir="ltr" /></Form.Item>
-          <Form.Item name="password" label="گذرواژه" rules={[{ required: true, min: 10, message: "حداقل ۱۰ نویسه" }]}><Input.Password dir="ltr" /></Form.Item>
-          <Form.Item name="role" label="نقش" initialValue="viewer"><Select options={["viewer", "analyst", "admin"].map((v) => ({ value: v, label: v }))} /></Form.Item>
+      <Modal open={open} title="کاربر جدید (کارشناس)" onCancel={() => setOpen(false)} onOk={() => form.submit()} okText="ایجاد" cancelText="انصراف" destroyOnClose>
+        <Form form={form} layout="vertical" initialValues={{ role: "expert", invite: false }} onFinish={(v: { username: string; email?: string; display_name?: string; password?: string; invite: boolean }) => create.mutate({ resource: "users", values: { ...v, role: "expert" } }, { onSuccess: () => { setOpen(false); form.resetFields(); void list.query.refetch(); }, onError: (e) => void message.error(e.message) })}>
+          <Form.Item name="username" label="نام کاربری (انگلیسی، ۳ تا ۳۲ نویسه)" rules={[{ required: true, pattern: /^[a-z0-9][a-z0-9._-]{2,31}$/i, message: "حروف انگلیسی، عدد و . _ - (حداقل ۳ نویسه)" }]}><Input dir="ltr" /></Form.Item>
+          <Form.Item name="email" label="ایمیل (ورود با ایمیل هم ممکن است)" rules={[{ type: "email", message: "ایمیل معتبر نیست" }]}><Input dir="ltr" /></Form.Item>
+          <Form.Item name="display_name" label="نام نمایشی"><Input /></Form.Item>
+          <Form.Item name="invite" label="ارسال دعوت‌نامه به ایمیل (کاربر خودش گذرواژه می‌گذارد)" valuePropName="checked"><Switch /></Form.Item>
+          <Form.Item noStyle shouldUpdate={(a, b) => a.invite !== b.invite}>
+            {({ getFieldValue }) => getFieldValue("invite") ? null : <Form.Item name="password" label="گذرواژه (حداقل ۱۰ نویسه، شامل حرف و عدد)" rules={[{ required: true, min: 10, message: "حداقل ۱۰ نویسه" }, { pattern: /^(?=.*[A-Za-z])(?=.*\d).+$/, message: "باید هم حرف و هم عدد داشته باشد" }]}><Input.Password dir="ltr" autoComplete="new-password" /></Form.Item>}
+          </Form.Item>
         </Form>
       </Modal>
     </section>
