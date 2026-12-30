@@ -8,7 +8,9 @@ export const RELIABLE_MIN = 3; // sources below this are excluded from the calcu
 export const MAX_PRICES = 5;
 export const MAX_AGE_MS = 14 * 864e5;
 
-export const sourceKeyOf = (p: Pick<Product, 'sourceRef' | 'sourceName'>): string => (p.sourceRef || p.sourceName || '').trim();
+const hostOf = (url?: string): string => { try { return url ? new URL(url).hostname.replace(/^www\./, '') : ''; } catch { return ''; } };
+/** Stable source identity of a product: registry id, else source name, else the price URL's host. */
+export const sourceKeyOf = (p: Pick<Product, 'sourceRef' | 'sourceName' | 'url'>): string => (p.sourceRef || p.sourceName || hostOf(p.url)).trim();
 
 export interface SourceScore { score: number; count: number }
 export type Level = 'unrated' | 'excellent' | 'good' | 'fair' | 'poor';

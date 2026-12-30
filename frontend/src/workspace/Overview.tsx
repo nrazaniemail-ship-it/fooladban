@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Button, Rate, Select, Tag } from "antd";
 import { useWorkspace } from "./state.tsx";
 import { useProductActions } from "./actions.ts";
+import { PriceListButton } from "../components/PriceListButton.tsx";
 import { RefreshButton } from "../components/RefreshButton.tsx";
 import { lastChange, pctChange, productStatus, series } from "../lib/store.ts";
 import { faNum, faPct, relativeTime } from "../lib/format.ts";
@@ -50,7 +51,7 @@ export function Overview() {
           {favs.map(({ p, pts, d7 }) => {
             const c = lastChange(pts);
             const cls = !c || c.abs === 0 ? "gh-muted" : c.abs > 0 ? "gh-up" : "gh-down";
-            const key = sourceKeyOf(p), sc = scoreOf(scores, key), lv = levelOf(sc);
+            const key = sourceKeyOf(p) || p.id, sc = scoreOf(scores, key), lv = levelOf(sc);
             const sg = suggestPrices(p, products, scores);
             const last = pts.length ? pts[pts.length - 1].v : null;
             return (
@@ -65,10 +66,11 @@ export function Overview() {
                 <div className="gh-fav-sub gh-small">
                   <span className="gh-fav-rate" title="اعتبار این قیمت از دیدگاه شما">
                     <span className="gh-muted">اعتبار قیمت:</span>
-                    <Rate value={currentStars(ws.state.settings.priceRatings, p.id, key)} disabled={!key || last === null}
+                    <Rate value={currentStars(ws.state.settings.priceRatings, p.id, key)} disabled={last === null}
                       onChange={(v) => ws.updateSettings({ priceRatings: withRating(ws.state.settings.priceRatings, { productId: p.id, sourceKey: key, stars: v, price: last ?? 0, time: Date.now() }) })} />
                   </span>
                   <span className="gh-muted">منبع: {p.sourceName || "—"} <Tag color={lv === "poor" ? "red" : lv === "unrated" ? "default" : "blue"}>{LEVEL_LABEL[lv]}{sc.count ? " · " + faNum(sc.score, 1) : ""}</Tag></span>
+                  <PriceListButton product={p} />
                   <span>سایت معتبر: <b>{sg.trusted ? faNum(Math.round(sg.trusted.price)) : "—"}</b>{sg.trusted && <small className="gh-muted"> ({sg.trusted.sourceName})</small>}</span>
                   <span>محاسباتی: <b>{sg.calc ? faNum(Math.round(sg.calc.price)) : "—"}</b>{sg.calc && <small className="gh-muted"> (میانگین موزون {faNum(sg.calc.n)} منبع)</small>}</span>
                 </div>

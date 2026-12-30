@@ -4,6 +4,7 @@ import { Alert, Button, Checkbox, Drawer, Form, Input, InputNumber, Popconfirm, 
 import { useList } from "@refinedev/core";
 import { useWorkspace } from "./state.tsx";
 import { useProductActions } from "./actions.ts";
+import { PriceListButton } from "../components/PriceListButton.tsx";
 import { RefreshButton } from "../components/RefreshButton.tsx";
 import { applyQuery, parseQuery, toggleToken } from "../lib/query.ts";
 import { pctChange, productStatus, series, STATUS_LABEL, type Product } from "../lib/store.ts";
@@ -151,6 +152,7 @@ export function ProductList() {
             <Sparkline pts={r.pts.slice(-30)} />
             <span className={(r.d7 ?? 0) >= 0 ? "gh-up" : "gh-down"}>{faPct(r.d7)}</span>
             <span className="gh-muted gh-small">{relativeTime(r.p.checkedAt)}</span>
+            <PriceListButton product={r.p} />
           </div>
         ))}
       </section>
