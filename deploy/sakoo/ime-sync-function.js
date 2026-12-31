@@ -99,10 +99,12 @@ async function fetchJson(url, options = {}, timeoutMs = 25000, maxBytes = MAX_RE
     catch { throw new Error("upstream_invalid_json"); }
   } catch (error) {
     if (error?.name === "AbortError") throw new Error("upstream_timeout");
+    const cause = error?.cause?.code || error?.cause?.message || "";
+    if (error?.message === "fetch failed" || cause) throw new Error("upstream_network_error" + (cause ? ":" + String(cause).slice(0, 60) : ""));
     throw error;
   } finally { clearTimeout(timer); }
 }
-async function fetchImeTrades(days = 7, now = new Date(), fetchImpl = fetch) {
+async function fetchImeTrades(days = 7, now = new Date(), fetchImpl = fetch, timeoutMs = 35000) {
   const n = Math.max(1, Math.min(MAX_DAYS, Number(days) || 7));
   const today = tehranToday(now);
   const from = new Date(today.getTime() - n * 86400000);
@@ -122,7 +124,7 @@ async function fetchImeTrades(days = 7, now = new Date(), fetchImpl = fetch) {
       "Referer": "https://www.ime.co.ir/"
     },
     body: JSON.stringify(payload)
-  }, 35000, MAX_RESPONSE, fetchImpl);
+  }, timeoutMs, MAX_RESPONSE, fetchImpl);
   let rows = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed.d ?? parsed) : parsed;
   if (typeof rows === "string") {
     try { rows = JSON.parse(rows); } catch { throw new Error("ime_unexpected_response_shape"); }
@@ -244,12 +246,22 @@ async function handleRequest(request, fetchImpl = fetch) {
   }
   try {
     if (url.pathname === "/probe") {
-      const rows = await fetchImeTrades(2, new Date(), fetchImpl);
-      return Response.json({ ok: true, ime_reachable: true, rows: rows.length }, { headers: { "Cache-Control": "no-store" } });
+      const t0 = Date.now();
+      let rows;
+      try { rows = await fetchImeTrades(2, new Date(), fetchImpl, 8000); }
+      catch (error) {
+        return Response.json({ ok: false, ime_reachable: false, stage: "ime", ms: Date.now() - t0, error: String(error?.message || "ime_probe_failed").slice(0, 160) }, { status: 502, headers: { "Cache-Control": "no-store" } });
+      }
+      return Response.json({ ok: true, ime_reachable: true, rows: rows.length, ms: Date.now() - t0 }, { headers: { "Cache-Control": "no-store" } });
     }
     if (url.pathname === "/catalog") {
       // فهرست نمادها برای راه‌اندازی خودکار (فقط فیلدهای لازم برای شناسایی کالا)
-      const rows = await fetchImeTrades(14, new Date(), fetchImpl);
+      const t0 = Date.now();
+      let rows;
+      try { rows = await fetchImeTrades(7, new Date(), fetchImpl, 12000); }
+      catch (error) {
+        return Response.json({ ok: false, ime_reachable: false, stage: "ime", ms: Date.now() - t0, error: String(error?.message || "ime_catalog_failed").slice(0, 160) }, { status: 502, headers: { "Cache-Control": "no-store" } });
+      }
       const keep = ["Symbol", "GoodsName", "PacketName", "ProducerName", "Warehouse", "Quantity", "date", "Date", "TradeDate", "Unit", "Currency", "DeliveryDate", "Talar"];
       const slim = rows.map(r => Object.fromEntries(keep.filter(k => r && r[k] != null).map(k => [k, r[k]])));
       return Response.json({ ok: true, rows: slim.slice(0, 20000) }, { headers: { "Cache-Control": "no-store" } });
