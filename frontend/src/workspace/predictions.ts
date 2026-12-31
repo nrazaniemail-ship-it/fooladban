@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { analyze } from "../lib/science.ts";
 import { series, type Product } from "../lib/store.ts";
 import { discover, loadRelStore, predictByRelation, STORE_KEY_REL, dayIndex, type Relation, type RelPrediction } from "../lib/relations.ts";
+import { healthOf, type Health } from "../lib/engine/health.ts";
 import { HISTORY_KEY, loadImported, mergeImported, parseImport, runEngine, type EngineResult, type Imported, type Block } from "../lib/engine/adapt.ts";
 import { evaluate, loadLedger, record, LEDGER_KEY, type Accuracy, type Ledger } from "../lib/forecastLedger.ts";
 
@@ -34,7 +35,7 @@ export function useEngine(products: Product[], relations: Relation[]): Map<strin
   return useMemo(() => { try { return runEngine(products, imported, relations, Date.now()); } catch { return new Map<string, EngineResult>(); } }, [products, imported, relations]);
 }
 
-export interface EngineView { price: number; p10: number | null; p90: number | null; days: number; block: Block; status: string; mape: number | null; hit: number | null; meets: boolean; n: number; acc?: Accuracy }
+export interface EngineView { price: number; p10: number | null; p90: number | null; days: number; block: Block; status: string; mape: number | null; hit: number | null; meets: boolean; n: number; acc?: Accuracy; health?: Health }
 export interface ProductPrediction {
   eng: EngineView | null;
   rel: (RelPrediction & { fromName: string; acc?: Accuracy }) | null;
@@ -75,7 +76,7 @@ export function usePredictions(products: Product[]): Map<string, ProductPredicti
     for (const [id, v] of preds) {
       if (v.rel) v.rel.acc = acc.get(id + "|rel");
       if (v.beh) v.beh.acc = acc.get(id + "|beh");
-      if (v.eng) v.eng.acc = acc.get(id + "|eng");
+      if (v.eng) { v.eng.acc = acc.get(id + "|eng"); v.eng.health = healthOf(v.eng.acc, v.eng.mape); }
     }
     ledgerRef.current = ledger;
     return { preds, ledger };

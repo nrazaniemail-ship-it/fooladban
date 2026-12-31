@@ -3,7 +3,8 @@ import { Button, Card, Empty, Input, Tag, Typography } from "antd";
 import { loadLocal, STORE_KEY, type Product } from "../lib/store.ts";
 import { ESTABLISH_MAPE, MIN_DAYS, type Relation } from "../lib/relations.ts";
 import { useEngine, useImported, useRelations } from "../workspace/predictions.ts";
-import { BLOCK_FA, macroStatus } from "../lib/engine/adapt.ts";
+import { scenarios, sensitivity } from "../lib/engine/scenario.ts";
+import { BLOCK_FA, buildSeries, macroStatus } from "../lib/engine/adapt.ts";
 import { faDate, faNum } from "../lib/format.ts";
 
 const { Title, Text } = Typography;
@@ -20,6 +21,15 @@ export function RelationsPanel() {
   const { imported, add, clear } = useImported();
   const [csv, setCsv] = useState("");
   const [msg, setMsg] = useState("");
+  const built = useMemo(() => buildSeries(products, imported), [products, imported]);
+  const exportCsv = () => {
+    const q = (x: unknown) => `"${String(x ?? "").replace(/"/g, '""')}"`;
+    const head = ["product","horizon_steps","frequency","status","block","model_version","data_cutoff","last_observation","base_price","point","p10","p90","pessimistic","mape","smape","mase","skill_vs_naive","directional_acc","hit_under_5pct","interval_score","coverage80","dm_p","origins","sources"];
+    const rows = [...engines.entries()].flatMap(([id, e]) => e.reports.map((r) => { const v = r.validation, m = v?.ensemble, f = r.forecast;
+      return [name(id), r.horizon.steps, e.frequency, r.status, e.block, r.model_version, r.provenance.data_cutoff, r.provenance.last_target_date, f?.base_price, f?.point, f?.p10, f?.p90, f?.pessimistic, m?.mape, m?.smape, m?.mase, m?.skill, m?.dir, m?.hit, m?.iscore, v?.coverage80, v?.dm_p, v?.origins, r.provenance.sources.map(name).join("|")].map(q).join(","); }));
+    const blob = new Blob(["\uFEFF" + head.join(",") + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fooladkar-forecasts.csv"; a.click(); URL.revokeObjectURL(a.href);
+  };
   const names = new Set(products.map((p) => p.id).concat(products.map((p) => p.productKey ?? "")));
   const macroIds = Object.keys(imported).filter((id) => !names.has(id));
   const name = (id: string) => products.find((p) => p.id === id)?.name ?? id;
@@ -42,6 +52,7 @@ export function RelationsPanel() {
       <Text type="secondary">
         برای هر محصول چهار ترکیب ورودی آزمون می‌شود: فقط رفتار خود کالا، زنجیره محصولات، عوامل کلان (دلار، نفت، طلا، انرژی)، و ترکیب هر دو. ترکیب برنده با خطای نیمهٔ اول پنجرهٔ آزمون انتخاب و روی ۴۰٪ پایانی (که در انتخاب دیده نشده) گزارش می‌شود؛ عامل کلانی که خطا را کم نکند کنار گذاشته می‌شود. خطای هدف: زیر ۵٪ و بهتر از «قیمت قبلی».
       </Text>
+      {engines.size > 0 && <Button size="small" onClick={exportCsv} style={{ marginTop: 6 }}>خروجی CSV (با منشأ و نسخهٔ مدل)</Button>}
       {engines.size === 0 && <Empty description="هنوز داده کافی نیست (حداقل ۱۲ مشاهده). برای شروع سریع، تاریخچهٔ بورس کالا را وارد کنید." />}
       {[...engines.entries()].map(([id, e]) => {
         const rep = e.reports[0], v = rep?.validation, ho = v?.holdout;
@@ -53,6 +64,8 @@ export function RelationsPanel() {
               {e.frequency === "week" ? "هفتگی" : "روزانه (جلسه‌ای)"} · {v ? <>خطای آزمون {v.ensemble ? faNum(v.ensemble.mape, 1) : "—"}٪ · بهبود نسبت به قیمت قبلی {v.ensemble ? faNum(v.ensemble.skill * 100, 1) : "—"}٪ · سهم زیر ۵٪: {v.ensemble ? faNum(v.ensemble.hit * 100) : "—"}٪ · {faNum(v.origins)} مبدأ آزمون{ho ? <> · خطای بخش دیده‌نشده {faNum(ho.mape, 1)}٪</> : null}</> : "آزمون ناممکن"}
               {rep?.reasons?.length ? <> · {rep.reasons.join("؛ ")}</> : null}
             </div>
+            {v?.ensemble && <div className="gh-muted gh-small">MASE {v.ensemble.mase == null ? "—" : faNum(v.ensemble.mase, 2)} · sMAPE {faNum(v.ensemble.smape, 1)}٪ · دقت جهت {v.ensemble.dir == null ? "—" : faNum(v.ensemble.dir * 100) + "٪"} · پوشش بازهٔ ۸۰٪ {v.coverage80 == null ? "—" : faNum(v.coverage80 * 100) + "٪"} · آزمون Diebold–Mariano (p) {v.dm_p == null ? "—" : faNum(v.dm_p, 3)} · آخرین مشاهدهٔ هدف {faDate(Date.parse(rep.provenance.last_target_date))}</div>}
+            {rep?.forecast && (() => { const sens = built.macro.map((m) => sensitivity(built.series, id, m)).filter((x): x is NonNullable<typeof x> => !!x); const sc = scenarios(rep.forecast, sens, (x) => x); return <div className="gh-muted gh-small">سناریو ({faNum(rep.horizon.steps)} {e.frequency === "week" ? "هفته" : "جلسه"} بعد): {sc.map((x) => `${x.label} ${faNum(Math.round(x.price))}`).join(" | ")}</div>; })()}
             <div className="gh-muted gh-small">ترکیب‌های آزموده: {e.tried.map((t) => `${BLOCK_FA[t.block]} ${t.mae == null ? "—" : faNum(t.mae)}`).join(" | ")}</div>
           </div>
         );

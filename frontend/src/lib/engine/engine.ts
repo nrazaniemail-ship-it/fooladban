@@ -120,14 +120,22 @@ function run(ctx: Ctx, h: number): { rows: Row[]; live: Row | null } {
   return { rows, live };
 }
 
-export interface Score { n: number; mae: number; rmse: number; bias: number; skill: number; mape: number; hit: number }
-function score(rows: Row[], get: (r: Row) => number | null, hitPct = 5): Score | null {
+export interface Score { n: number; mae: number; rmse: number; bias: number; skill: number; mape: number; hit: number; smape: number; dir: number | null; iscore: number | null; mase: number | null }
+function score(rows: Row[], get: (r: Row) => number | null, hitPct = 5, scale: number | null = null): Score | null {
   const u = rows.filter((r) => get(r) != null && r.actual != null);
   if (!u.length) return null;
   const e = u.map((r) => r.actual! - r.base * Math.exp(get(r)!));
   const ape = u.map((r, i) => (100 * Math.abs(e[i])) / r.actual!);
   const mae = mean(e.map(Math.abs)), naive = mean(u.map((r) => Math.abs(r.actual! - r.base)));
-  return { n: u.length, mae, rmse: Math.sqrt(mean(e.map((x) => x * x))), bias: mean(e), skill: naive ? 1 - mae / naive : 0, mape: mean(ape), hit: mean(ape.map((a) => +(a < hitPct))) };
+  const f = u.map((r) => r.base * Math.exp(get(r)!));
+  const smape = mean(u.map((r, i) => (200 * Math.abs(r.actual! - f[i])) / (Math.abs(r.actual!) + Math.abs(f[i]))));
+  const mv = u.filter((r, i) => r.actual !== r.base && f[i] !== r.base);
+  const dir = mv.length ? mean(mv.map((r) => +(Math.sign(r.actual! - r.base) === Math.sign(r.base * Math.exp(get(r)!) - r.base)))) : null;
+  const iv = u.filter((r) => r.p10 != null && r.p90 != null && r.y != null);
+  // 80% interval score in log-return units (x100 = %): width + (2/alpha) * miss
+  const iscore = iv.length ? mean(iv.map((r) => 100 * ((r.p90! - r.p10!) + 10 * (Math.max(0, r.p10! - r.y!) + Math.max(0, r.y! - r.p90!))))) : null;
+  return { n: u.length, mae, rmse: Math.sqrt(mean(e.map((x) => x * x))), bias: mean(e), skill: naive ? 1 - mae / naive : 0, mape: mean(ape), hit: mean(ape.map((a) => +(a < hitPct))),
+    smape, dir, iscore, mase: scale ? mae / scale : null };
 }
 function pBetter(rows: Row[], block: number): number {
   const d = rows.map((r) => Math.abs(r.actual! - r.base) - Math.abs(r.actual! - r.base * Math.exp(r.ens)));
@@ -141,13 +149,24 @@ function pBetter(rows: Row[], block: number): number {
   return wins / 1000;
 }
 
+const Phi = (z: number) => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+/** One-sided Diebold-Mariano (Harvey small-sample corrected) on absolute errors vs naive; small p = model really better. */
+export function dmTest(rows: Row[], h: number): number | null {
+  const d = rows.map((r) => Math.abs(r.actual! - r.base) - Math.abs(r.actual! - r.base * Math.exp(r.ens)));
+  const n = d.length; if (n < 12) return null;
+  const m = mean(d), g = (k: number) => d.reduce((s, x, i) => (i >= k ? s + (x - m) * (d[i - k] - m) : s), 0) / n;
+  let v = g(0); for (let k = 1; k < h; k++) v += 2 * g(k);
+  if (!(v > 0)) return null;
+  const stat = (m / Math.sqrt(v / n)) * Math.sqrt((n + 1 - 2 * h + (h * (h - 1)) / n) / n);
+  return 1 - Phi(stat);
+}
 export interface Forecast { base_price: number; point: number; pessimistic: number | null; severe: number | null; stance: string; p10: number | null; p50: number | null; p90: number | null }
 export interface Report {
   product_key: string; horizon: { steps: number; frequency: Frequency }; model_version: string;
   provenance: { data_cutoff: string; last_target_date: string; sources: string[] }; missing_drivers: string[];
   status: 'validated' | 'experimental' | 'insufficient' | 'stale'; decision: 'USABLE' | 'NO_SIGNAL'; reasons: string[];
   forecast: Forecast | null; ensemble_weights?: Record<string, number>;
-  validation?: { select: Score | null; holdout: Score | null; ensemble: Score | null; coverage80: number | null; breach_rate: number | null; origins: number; p_beats_naive: number; stable: boolean; meets_target: boolean };
+  validation?: { dm_p: number | null; select: Score | null; holdout: Score | null; ensemble: Score | null; coverage80: number | null; breach_rate: number | null; origins: number; p_beats_naive: number; stable: boolean; meets_target: boolean };
   structural?: unknown;
 }
 
@@ -173,7 +192,9 @@ export function forecast(series: SeriesMap, config: Partial<Config> & { target: 
     const test = rows.filter((r) => r.actual != null && r.floor != null && r.t >= cfg.minTrain + 10);
     if (!live) return { ...head, status: stale ? 'stale' : 'insufficient', decision: 'NO_SIGNAL', forecast: null, reasons: ['داده کافی یا تازه نیست'] };
     const price = (x: number | null) => (x == null ? null : live.base * Math.exp(x));
-    const ensemble = score(test, (r) => r.ens, cfg.hitTarget);
+    const trainEnd = cfg.minTrain + 10; let sc = 0, sn = 0;
+    for (let t = 0; t + h < trainEnd && t + h < ctx.truth.length; t++) { const a = ctx.truth[t], b = ctx.truth[t + h]; if (a && b) { sc += Math.abs(b.value - a.value); sn++; } }
+    const ensemble = score(test, (r) => r.ens, cfg.hitTarget, sn ? sc / sn : null);
     const half = test.length >> 1;
     const stable = test.length >= 4 && [test.slice(0, half), test.slice(half)].every((p) => (score(p, (r) => r.ens)?.skill ?? 0) > 0);
     const p = test.length ? pBetter(test, Math.max(h, 4)) : 0;
@@ -196,7 +217,7 @@ export function forecast(series: SeriesMap, config: Partial<Config> & { target: 
     return { ...head, status, reasons, decision: status === 'validated' ? 'USABLE' : 'NO_SIGNAL',
       forecast: { base_price: live.base, point: price(live.ens)!, pessimistic: worst(live.floor), severe: worst(live.severe), stance: cfg.stance, p10: price(live.p10), p50: price(live.p50), p90: price(live.p90) },
       ensemble_weights: live.weights,
-      validation: { select: selectScore, holdout, ensemble, coverage80, breach_rate: breach, origins: test.length, p_beats_naive: p, stable, meets_target: meets },
+      validation: { dm_p: dmTest(test, h), select: selectScore, holdout, ensemble, coverage80, breach_rate: breach, origins: test.length, p_beats_naive: p, stable, meets_target: meets },
       structural: structuralCost(cfg.route, Object.fromEntries(Object.keys(cfg.route?.inputs || {}).map((id) => [id, snaps[id]?.at(-1)?.v[0]]))) };
   });
 }

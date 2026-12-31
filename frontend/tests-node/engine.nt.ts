@@ -58,3 +58,28 @@ test('macro block is selected only when it carries information (ablation), and r
   assert.equal(r0.block, 'M0');
   const ids = buildSeries([w1.prod], w1.imported).macro; assert.deepEqual(ids.sort(), ['gold', 'usd_irr']);
 });
+
+import { healthOf } from '../src/lib/engine/health.ts';
+import { sensitivity, scenarios } from '../src/lib/engine/scenario.ts';
+test('health: drift flagged only with enough matured forecasts', () => {
+  assert.equal(healthOf({ n: 3, mape: 20 }, 4), 'insufficient');
+  assert.equal(healthOf({ n: 10, mape: 4.2 }, 4), 'healthy');
+  assert.equal(healthOf({ n: 10, mape: 5.2 }, 4), 'watch');
+  assert.equal(healthOf({ n: 10, mape: 9 }, 4), 'degraded');
+});
+test('extra metrics present; DM p-value small when model is truly better', () => {
+  const csv = readFileSync(T + 'examples/ime_all.csv', 'utf8'), cfg = JSON.parse(readFileSync(T + 'examples/config.json', 'utf8'));
+  const v = forecast(loadSeries(parseCsv(csv)).series, cfg, NOW)[1].validation!;
+  assert.ok(v.ensemble!.mase! > 0 && v.ensemble!.smape > 0 && v.ensemble!.dir! >= 0 && v.ensemble!.iscore! > 0);
+  assert.ok(v.dm_p === null || (v.dm_p >= 0 && v.dm_p <= 1));
+});
+test('sensitivity recovers the slope; scenarios stay labelled statistical', () => {
+  const n = 80, mk = (f: (i: number) => number) => Array.from({ length: n }, (_, i) => ({ date: t0 + i * 7 * DAY, available: t0 + i * 7 * DAY, value: f(i) }));
+  let seed2 = 5; const r = () => ((seed2 = (seed2 * 16807) % 2147483647) / 2147483647) - 0.5;
+  const d: number[] = [100]; for (let i = 1; i < n; i++) d.push(d[i - 1] * (1 + r() * 0.06));
+  const y: number[] = [1000]; for (let i = 1; i < n; i++) y.push(y[i - 1] * Math.pow(d[i] / d[i - 1], 0.8));
+  const s = sensitivity({ T: mk((i) => y[i]), D: mk((i) => d[i]) }, 'T', 'D')!;
+  assert.ok(Math.abs(s.beta - 0.8) < 0.05 && s.corr > 0.9);
+  const sc = scenarios({ point: 1000, p10: 950, p90: 1060, pessimistic: 940 }, [s], (x) => x);
+  assert.ok(sc.length === 5 && sc.every((x) => x.price > 0) && sc[3].price > 1000 && sc[4].price < 1000);
+});

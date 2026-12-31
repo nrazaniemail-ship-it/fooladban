@@ -1,5 +1,6 @@
 import { Tag, Tooltip } from "antd";
 import { faNum } from "../lib/format.ts";
+import { HEALTH_FA } from "../lib/engine/health.ts";
 import { BLOCK_FA } from "../lib/engine/adapt.ts";
 import type { ProductPrediction } from "../workspace/predictions.ts";
 
@@ -33,6 +34,7 @@ export function PredictionLine({ pred }: { pred?: ProductPrediction }) {
         {eng && eng.p10 != null && eng.p90 != null && <small className="gh-muted"> [{faNum(Math.round(eng.p10))} تا {faNum(Math.round(eng.p90))}]</small>}
         {eng && <small className="gh-muted"> ({faNum(eng.days)} روز بعد{accText(eng.acc)})</small>}
         {eng && <Tag color={eng.status === "validated" ? (eng.meets ? "green" : "blue") : "default"} style={{ marginInlineStart: 4 }}>{eng.status === "validated" ? (eng.meets ? "معتبر · زیر ۵٪" : "معتبر") : "آزمایشی"}</Tag>}
+        {eng && (eng.health === "watch" || eng.health === "degraded") && <Tag color={eng.health === "degraded" ? "red" : "orange"}>{HEALTH_FA[eng.health]}</Tag>}
       </span>
     </>
   );
