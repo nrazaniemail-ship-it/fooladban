@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, Outlet, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BackupPanel } from "../components/BackupPanel.tsx";
 import { Alert, Button, Form, Input, InputNumber, Modal, Popconfirm, Segmented, Select, Switch, Table, Tag, Upload, message } from "antd";
 import { useList, useCreate, useUpdate, useDelete } from "@refinedev/core";
 import { useWorkspace, type ThemePref } from "./state.tsx";
@@ -202,9 +203,9 @@ export function Login() {
 /* ───────── تنظیمات (ناوبری عمودی چپ‌مانند GitHub) ───────── */
 export function SettingsPage() {
   const ws = useWorkspace();
-  const [sec, setSec] = useState<"general" | "fx" | "api" | "data">("general");
+  const [sec, setSec] = useState<"general" | "fx" | "api" | "data" | "backup">("general");
   const s = ws.state.settings;
-  const items = [["general", "عمومی"], ["fx", "نرخ ارز"], ["api", "اتصال سرویس"], ["data", "داده‌ها"]] as const;
+  const items = [["general", "عمومی"], ["fx", "نرخ ارز"], ["api", "اتصال سرویس"], ["data", "داده‌ها"], ["backup", "امنیت و پشتیبان‌گیری"]] as const;
   return (
     <div className="gh-settings">
       <nav className="gh-sidenav" aria-label="تنظیمات">{items.map(([k, l]) => <button key={k} className={sec === k ? "on" : ""} onClick={() => setSec(k)}>{l}</button>)}</nav>
@@ -218,6 +219,7 @@ export function SettingsPage() {
         {sec === "api" && <Form layout="vertical"><h3>اتصال سرویس</h3>
           <Form.Item label="نشانی سرویس (HTTPS)" extra="پیش‌فرض: سرویس فولادکار روی Cloudflare"><Input dir="ltr" defaultValue={ws.client.baseUrl()} onBlur={(e) => { try { ws.client.setBaseUrl(e.target.value.trim() || DEFAULT_API); message.success("ذخیره شد"); } catch (er) { message.error((er as Error).message); } }} /></Form.Item>
           <Form.Item label="پروکسی دریافت قیمت (اختیاری)" extra="برای صفحه‌هایی که CORS را مسدود می‌کنند"><Input dir="ltr" value={s.proxy} onChange={(e) => ws.updateSettings({ proxy: e.target.value })} placeholder="https://…" /></Form.Item></Form>}
+        {sec === "backup" && <div><h3>امنیت و پشتیبان‌گیری</h3><BackupPanel /></div>}
         {sec === "data" && <div><h3>داده‌ها</h3>
           <p className="gh-muted">داده‌ها در همین مرورگر و با همان کلید نسخهٔ کلاسیک ذخیره می‌شوند؛ هر دو نسخه یک داده را می‌بینند.</p>
           <Button onClick={() => { const blob = new Blob([JSON.stringify(ws.state, null, 1)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fooladkar-backup.json"; a.click(); URL.revokeObjectURL(a.href); }}>دریافت پشتیبان JSON</Button></div>}

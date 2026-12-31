@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { Refine, type DataProviders } from "@refinedev/core";
 import { Shell } from "../shell/Shell.tsx";
+import { AutoBackupRunner } from "../components/BackupPanel.tsx";
 import { WorkspaceProvider, useWorkspace } from "./state.tsx";
 import { Overview } from "./Overview.tsx";
 
@@ -53,4 +54,4 @@ function Routed() {
     </Refine>
   );
 }
-export function Workspace() { return <WorkspaceProvider><Routed /></WorkspaceProvider>; }
+export function Workspace() { return <WorkspaceProvider><AutoBackupRunner /><Routed /></WorkspaceProvider>; }

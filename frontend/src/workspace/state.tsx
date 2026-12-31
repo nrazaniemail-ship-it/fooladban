@@ -25,6 +25,7 @@ export interface Workspace {
   upsertProduct: (p: Product) => void;
   removeProduct: (id: string) => void;
   updateSettings: (s: Partial<Settings>) => void;
+  restoreState: (s: LocalState) => void;
   refresh: (ids?: string[]) => Promise<{ ok: number; failed: number; serverError?: string }>;
   syncServer: () => Promise<{ ok: boolean; sources: ServerSource[]; error?: string }>;
   serverSources: ServerSource[];
@@ -89,6 +90,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const removeProduct = useCallback((id: string) => commit((s) => ({ ...s, products: s.products.filter((x) => x.id !== id), deletedIds: [...new Set([...s.deletedIds, id])] })), [commit]);
   const updateSettings = useCallback((patch: Partial<Settings>) => commit((s) => ({ ...s, settings: { ...s.settings, ...patch } })), [commit]);
 
+  const restoreState = useCallback((next: LocalState) => commit(() => next), [commit]);
+
   const syncServer = useCallback(async () => {
     try {
       const pub = <T,>(path: string) => client.request<T>(path, { token: null });
@@ -148,6 +151,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [syncServer, state.settings.auto, state.settings.interval]);
 
-  const value = useMemo<Workspace>(() => ({ state, client, providers, localProvider, theme, themePref, setTheme, upsertProduct, removeProduct, updateSettings, refresh, syncServer, serverSources, busy, paletteOpen, setPaletteOpen }), [state, client, providers, localProvider, theme, themePref, setTheme, upsertProduct, removeProduct, updateSettings, refresh, syncServer, serverSources, busy, paletteOpen]);
+  const value = useMemo<Workspace>(() => ({ state, client, providers, localProvider, theme, themePref, setTheme, upsertProduct, removeProduct, updateSettings, restoreState, refresh, syncServer, serverSources, busy, paletteOpen, setPaletteOpen }), [state, client, providers, localProvider, theme, themePref, setTheme, upsertProduct, removeProduct, updateSettings, restoreState, refresh, syncServer, serverSources, busy, paletteOpen]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
