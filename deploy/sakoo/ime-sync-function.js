@@ -248,7 +248,7 @@ async function handleRequest(request, fetchImpl = fetch) {
     if (url.pathname === "/probe") {
       const t0 = Date.now();
       let rows;
-      try { rows = await fetchImeTrades(2, new Date(), fetchImpl, 8000); }
+      try { rows = await fetchImeTrades(1, new Date(), fetchImpl, 8000); }
       catch (error) {
         return Response.json({ ok: false, ime_reachable: false, stage: "ime", ms: Date.now() - t0, error: String(error?.message || "ime_probe_failed").slice(0, 160) }, { status: 502, headers: { "Cache-Control": "no-store" } });
       }
