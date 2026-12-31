@@ -1,0 +1,18 @@
+{
+  "target": "steel",
+  "frequency": "day",
+  "horizons": [
+    1,
+    3,
+    6
+  ],
+  "maxAgeDays": 70,
+  "edges": [
+    {
+      "from": "scrap",
+      "to": "steel",
+      "type": "process_input",
+      "lag": 0
+    }
+  ]
+}

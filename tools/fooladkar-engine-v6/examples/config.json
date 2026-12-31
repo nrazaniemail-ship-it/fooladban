@@ -1,0 +1,12 @@
+{
+  "target": "rebar",
+  "frequency": "week",
+  "horizons": [1, 2, 4],
+  "edges": [
+    { "from": "billet", "to": "rebar", "type": "process_input", "lag": 0 },
+    { "from": "dri", "to": "billet", "type": "process_input", "lag": 1 },
+    { "from": "pellet", "to": "dri", "type": "process_input", "lag": 1 },
+    { "from": "iron_ore", "to": "pellet", "type": "process_input", "lag": 1 },
+    { "from": "usd", "to": "billet", "type": "statistical_lead_lag", "lag": 0 }
+  ]
+}

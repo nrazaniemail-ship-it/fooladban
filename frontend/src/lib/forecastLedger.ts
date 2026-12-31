@@ -2,7 +2,7 @@
 import { dailyOf, dayIndex, type Daily } from './relations.ts';
 import type { Product } from './store.ts';
 
-export type ForecastKind = 'rel' | 'beh';
+export type ForecastKind = 'rel' | 'beh' | 'eng';
 export interface LedgerEntry { id: string; productId: string; kind: ForecastKind; madeDay: number; targetDay: number; price: number; established?: boolean }
 export type Ledger = LedgerEntry[];
 export const LEDGER_KEY = 'fooladkar.forecasts.v1';
