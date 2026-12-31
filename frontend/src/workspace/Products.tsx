@@ -4,6 +4,8 @@ import { Alert, Button, Checkbox, Drawer, Form, Input, InputNumber, Popconfirm, 
 import { useList } from "@refinedev/core";
 import { useWorkspace } from "./state.tsx";
 import { useProductActions } from "./actions.ts";
+import { PredictionLine } from "../components/PredictionLine.tsx";
+import { usePredictions } from "./predictions.ts";
 import { PriceListButton } from "../components/PriceListButton.tsx";
 import { RefreshButton } from "../components/RefreshButton.tsx";
 import { applyQuery, parseQuery, toggleToken } from "../lib/query.ts";
@@ -99,6 +101,7 @@ export function ProductList() {
   const listed = useList({ resource: "products", dataProviderName: "local", pagination: { mode: "off" } });
   const products = (listed.result?.data as unknown as Product[] | undefined) ?? ws.state.products;
   const now = Date.now();
+  const preds = usePredictions(ws.state.products);
   const rows = useMemo<Row[]>(() => products.map((p) => { const pts = series(p); return { p, pts, d7: pctChange(pts, 7), d30: pctChange(pts, 30), st: productStatus(p, now) }; }), [products, now]);
   const parsed = useMemo(() => parseQuery(q), [q]);
   const shown = useMemo(() => applyQuery(rows, parsed, ACCESS, (r) => [r.p.name, r.p.group, r.p.sourceName, r.p.market].join(" ")), [rows, parsed]);
@@ -153,6 +156,7 @@ export function ProductList() {
             <span className={(r.d7 ?? 0) >= 0 ? "gh-up" : "gh-down"}>{faPct(r.d7)}</span>
             <span className="gh-muted gh-small">{relativeTime(r.p.checkedAt)}</span>
             <PriceListButton product={r.p} />
+            <div className="gh-pred gh-small"><PredictionLine pred={preds.get(r.p.id)} /></div>
           </div>
         ))}
       </section>

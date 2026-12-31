@@ -94,3 +94,4 @@ html[data-theme=dark] body{background:var(--gh-bg)}
 .gh-fav-rate{display:inline-flex;align-items:center;gap:6px}.gh-fav-rate .ant-rate{font-size:16px}
 .gh-selectall{padding:8px 16px;border-bottom:1px solid var(--gh-border)}
 .gh-pricelist-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--gh-border)}.gh-pricelist-row:last-child{border-bottom:0}.gh-pricelist-row>b{min-width:90px}
+.gh-pred{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 18px;padding-top:4px}

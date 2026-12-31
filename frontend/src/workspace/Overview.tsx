@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import { Button, Rate, Select, Tag } from "antd";
 import { useWorkspace } from "./state.tsx";
 import { useProductActions } from "./actions.ts";
+import { PredictionLine } from "../components/PredictionLine.tsx";
+import { usePredictions } from "./predictions.ts";
 import { PriceListButton } from "../components/PriceListButton.tsx";
 import { RefreshButton } from "../components/RefreshButton.tsx";
 import { lastChange, pctChange, productStatus, series } from "../lib/store.ts";
@@ -20,6 +22,7 @@ export function Overview() {
   const stale = rows.filter((r) => r.st === "stale").length;
   const favs = rows.filter((r) => r.p.favorite);
   const addable = rows.filter((r) => !r.p.favorite).map((r) => ({ value: r.p.id, label: r.p.name }));
+  const preds = usePredictions(products);
   const scores = sourceScores(ws.state.settings.priceRatings);
   const ups = rows.filter((r) => (r.d7 ?? 0) > 0).length, downs = rows.filter((r) => (r.d7 ?? 0) < 0).length;
 
@@ -73,6 +76,7 @@ export function Overview() {
                   <PriceListButton product={p} />
                   <span>سایت معتبر: <b>{sg.trusted ? faNum(Math.round(sg.trusted.price)) : "—"}</b>{sg.trusted && <small className="gh-muted"> ({sg.trusted.sourceName})</small>}</span>
                   <span>محاسباتی: <b>{sg.calc ? faNum(Math.round(sg.calc.price)) : "—"}</b>{sg.calc && <small className="gh-muted"> (میانگین موزون {faNum(sg.calc.n)} منبع)</small>}</span>
+                  <PredictionLine pred={preds.get(p.id)} />
                 </div>
               </div>
             );
