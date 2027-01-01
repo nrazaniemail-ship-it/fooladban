@@ -14,7 +14,8 @@ const sandbox = { module: { exports: {} }, exports: {}, Response, URL, Intl, Dat
 vm.runInNewContext(readFileSync(new URL("../deploy/sakoo/ime-sync-function.js", import.meta.url), "utf8"), sandbox);
 const sakoo = sandbox.module.exports;
 const API = (process.env.FOOLADB_API_URL || "https://fooladban-steel-api.n-razaniemail.workers.dev").replace(/\/+$/, "");
-const TOKEN = process.env.FOOLADB_IME_INGEST_TOKEN || "";
+const TOKEN_RAW = process.env.FOOLADB_IME_INGEST_TOKEN || "";
+const TOKEN = /^[\x21-\x7e]{24,}$/.test(TOKEN_RAW) ? TOKEN_RAW : ""; // توکن واقعی ASCII و حداقل ۲۴ نویسه؛ مقدار نمونه/فارسی نادیده گرفته می‌شود
 const SAKOO = (process.env.SAKOO_IME_SYNC_URL || "").replace(/\/+$/, "");
 const DRY = process.argv.includes("--dry-run");
 const lines = [];
@@ -56,7 +57,11 @@ async function main() {
   }
   // ۴) فهرست نمادها
   let rows = [], via = "";
-  try { rows = await sakoo.fetchImeTrades(14); via = "direct"; } catch (e) { say(`- دریافت مستقیم از IME (از GitHub): ناموفق (${String(e.message).slice(0, 60)}) — طبیعی است؛ IME معمولاً فقط از ایران در دسترس است`); }
+  let directErr = null;
+  for (let i = 0; i < 4 && !rows.length; i++) { // اتصال موبایل گاهی timeout می‌دهد؛ چند بار تلاش می‌شود
+    try { rows = await sakoo.fetchImeTrades(14); via = "direct"; directErr = null; } catch (e) { directErr = e; if (i < 3) await new Promise((r) => setTimeout(r, 2000)); }
+  }
+  if (directErr) { const e = directErr; say(`- دریافت مستقیم از IME (از GitHub): ناموفق (${String(e.message).slice(0, 60)}) — طبیعی است؛ IME معمولاً فقط از ایران در دسترس است`); }
   if (!rows.length && SAKOO && TOKEN) {
     const r = await http(SAKOO + "/catalog", { method: "POST", headers: auth }, 60000);
     if (r.ok && Array.isArray(r.body?.rows)) { rows = r.body.rows; via = "sakoo"; }
