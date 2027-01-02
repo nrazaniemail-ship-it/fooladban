@@ -30,27 +30,32 @@ export function latestPerSymbol(rows) {
  * @param catalog  FooladbanIMECatalog (resolve)
  * @param opts  { perProduct: حداکثر نماد برای هر کالا، max: سقف کل }
  */
-export function planRegistrations(rows, catalog, { perProduct = 3, max = 60 } = {}) {
+export function planRegistrations(rows, catalog, { perProduct = 3, max = 60, perProducer = 1 } = {}) {
   const accepted = [];
   const skipped = { unmatched: 0, incomplete: 0 };
-  for (const item of latestPerSymbol(rows)) {
+  for (const item of latestPerSymbol(rows.filter((r) => !("Price" in r || "price" in r) || num(first(r, "Price", "price")) > 0))) {
     const found = catalog.resolve(item.row);
     if (!found?.matched) { skipped.unmatched++; continue; }
     if (!found.fullySpecified) { skipped.incomplete++; continue; }
     accepted.push({ ...item, found });
   }
   const counts = new Map();
+  const seenProducer = new Map();
   const plan = [];
   for (const x of accepted.sort((a, b) => b.vol - a.vol)) {
     const n = counts.get(x.found.key) ?? 0;
     if (n >= perProduct || plan.length >= max) continue;
-    counts.set(x.found.key, n + 1);
     const a = x.found.attributes ?? {};
+    const pk = x.found.key + "\u0000" + (a.producer || x.symbol);
+    const pn = seenProducer.get(pk) ?? 0;
+    if (pn >= perProducer) continue;
+    seenProducer.set(pk, pn + 1);
+    counts.set(x.found.key, n + 1);
     plan.push({
       id: sourceId(x.found.key, x.symbol),
       product_key: x.found.key,
       product_name: [x.found.marketName, a.producer].filter(Boolean).join(" · ").slice(0, 150) || x.found.key,
-      specification: [a.grade, a.dimensions, a.diameter && "قطر " + a.diameter, a.thickness && "ضخامت " + a.thickness, a.width && "عرض " + a.width, a.length && "طول " + a.length].filter(Boolean).join(" · ").slice(0, 480),
+      specification: ([a.grade, a.dimensions, a.diameter && "قطر " + a.diameter, a.thickness && "ضخامت " + a.thickness, a.width && "عرض " + a.width, a.length && "طول " + a.length].filter(Boolean).join(" · ") || [a.commodity, a.packet].filter(Boolean).join(" · ")).slice(0, 480),
       delivery: String(a.delivery ?? "").slice(0, 150),
       symbol: x.symbol,
       tax_basis: TAX_BASIS,

@@ -18,8 +18,30 @@
   const variant=/بلوم/.test(n)?'bloom':/بیلت/.test(n)?'billet':'';
   return {grade:gradeMatch?.[1]?.replace(/\s+/g,'').toUpperCase()||'',producer,dimensions:dims[0]||'',diameter:dia?.[1]||'',thickness:thickness?.[1]||'',width:width?.[1]||'',length:length?.[1]||'',form,subtype,variant,delivery:[warehouse,deliveryDate].filter(Boolean).join(' · '),taxBasis:'ime_trade_price',warehouse,deliveryDate,commodity,packet,symbol};
  }
+
+ // قواعد ویژهٔ ردیف‌های بورس کالا: نماد IME خودش کالای قابل‌معامله را تعریف می‌کند (مثلاً ‎KSC-SSG09XROA-00‎)،
+ // پس مشخصه‌هایی که بورس اصلاً منتشر نمی‌کند (درصد Fe، ابعاد/گرید تختال، ضخامت/عرض ورق گرم) مانع ثبت نمی‌شوند.
+ // مطابقت فقط بر عنوان دقیق کالا در بورس است؛ «آهن اسفنجی بریکت» (HBI) و «اسلب مسی» عمداً خارج‌اند.
+ const IME_RULES=[
+  {key:'sponge-iron',test:n=>n==='آهن اسفنجی'},
+  {key:'slab',test:n=>/^(اسلب|تختال)( |$)/.test(n)&&!/(^| )(مس|مسی)( |$)/.test(n)},
+  {key:'hot-rolled',test:n=>/^ورق گرم( |$)/.test(n)&&!/گالوانیزه|سرد|رنگی/.test(n)}
+ ];
+ function resolveImeSymbol(row,attrs,identityApi){
+  if(!attrs.symbol||!attrs.commodity||!identityApi?.describe)return null;
+  const n=normalize(attrs.commodity),rule=IME_RULES.find(r=>r.test(n));
+  if(!rule)return null;
+  const d=identityApi.describe(rule.key);if(!d)return null;
+  return{matched:true,key:rule.key,marketName:d.marketName,variant:'',fullySpecified:true,missing:[],attributes:attrs,matchedAlias:'ime_symbol',imeRule:true};
+ }
  function resolve(row,identityApi=root.FooladbanMarketIdentity){
-  const attrs=parseAttributes(row);let name=[attrs.commodity,attrs.packet].filter(Boolean).join(' ');if(/ورق گرم|ورق سیاه/.test(normalize(attrs.commodity))&&attrs.form)name=[attrs.commodity,attrs.form==='flat'?'تخت':'کلاف',attrs.packet].filter(Boolean).join(' ');
+  const std=resolveStandard(row,identityApi);
+  if(std.matched&&std.fullySpecified)return std;
+  return resolveImeSymbol(row,std.attributes||parseAttributes(row),identityApi)||std;
+ }
+ function resolveStandard(row,identityApi){
+  const attrs=parseAttributes(row);
+  let name=[attrs.commodity,attrs.packet].filter(Boolean).join(' ');if(/ورق گرم|ورق سیاه/.test(normalize(attrs.commodity))&&attrs.form)name=[attrs.commodity,attrs.form==='flat'?'تخت':'کلاف',attrs.packet].filter(Boolean).join(' ');
   if(!identityApi?.identify)return{matched:false,reason:'identity_registry_unavailable',attributes:attrs};
   const found=identityApi.identify(name,attrs);
   if(!found?.matched)return{matched:false,reason:found?.reason||'unrecognized_market_name',candidates:found?.candidates||[],attributes:attrs};
