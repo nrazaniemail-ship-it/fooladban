@@ -5,6 +5,8 @@
 // ورودی‌ها از محیط: FOOLADB_API_URL، FOOLADB_IME_INGEST_TOKEN، SAKOO_IME_SYNC_URL. توکن هرگز چاپ نمی‌شود.
 import { appendFileSync, readFileSync } from "node:fs";
 import vm from "node:vm";
+import { createRequire } from "node:module";
+const { robustFetch } = createRequire(import.meta.url)("./curl-fetch.cjs");
 import "../core/market-identity.js";
 import "../core/ime-catalog.js";
 import { planRegistrations, rowsFromImeResponse } from "./ime-bootstrap-lib.mjs";
@@ -59,7 +61,7 @@ async function main() {
   let rows = [], via = "";
   let directErr = null;
   for (let i = 0; i < 4 && !rows.length; i++) { // اتصال موبایل گاهی timeout می‌دهد؛ چند بار تلاش می‌شود
-    try { rows = await sakoo.fetchImeTrades(14); via = "direct"; directErr = null; } catch (e) { directErr = e; if (i < 3) await new Promise((r) => setTimeout(r, 2000)); }
+    try { rows = await sakoo.fetchImeTrades(14, new Date(), robustFetch, 45000); via = "direct"; directErr = null; } catch (e) { directErr = e; if (i < 3) await new Promise((r) => setTimeout(r, 2000)); }
   }
   if (directErr) { const e = directErr; say(`- دریافت مستقیم از IME (از GitHub): ناموفق (${String(e.message).slice(0, 60)}) — طبیعی است؛ IME معمولاً فقط از ایران در دسترس است`); }
   if (!rows.length && SAKOO && TOKEN) {
