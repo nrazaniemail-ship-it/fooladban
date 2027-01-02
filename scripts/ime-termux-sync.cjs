@@ -13,6 +13,7 @@ const mod = { exports: {} };
 new Function('module', 'exports', src)(mod, mod.exports);
 const { runSync, fetchImeTrades } = mod.exports;
 const { robustFetch } = require('./curl-fetch.cjs');
+const { partitionFailed } = require('./ime-sync-lib.cjs');
 
 const args = process.argv.slice(2);
 const days = Number(args[args.indexOf('--days') + 1]) || 7;
@@ -26,7 +27,9 @@ const token = process.env.FOOLADB_IME_INGEST_TOKEN || '';
   }
   if (token.length < 24) { console.error('متغیر FOOLADB_IME_INGEST_TOKEN تنظیم نشده یا کوتاه است.'); process.exit(2); }
   const r = await runSync(token, days, new Date(), robustFetch);
-  console.log(JSON.stringify({ eligible: r.eligible, saved: r.saved, duplicates: r.duplicates, failed: r.failed }));
+  const { hard, idle } = partitionFailed(r.failed);
+  console.log(JSON.stringify({ eligible: r.eligible, saved: r.saved, duplicates: r.duplicates, failed: hard, no_recent_trade: idle }));
   if (r.eligible === 0) console.log('هیچ نماد بورس فعال و مطابق شرایط (IRT، kg، ime_trade_price، نماد ثبت‌شده) در سرور نیست.');
-  if (r.failed.length) process.exit(1);
+  if (idle.length) console.log(`توجه: ${idle.length} نماد در ${days} روز اخیر معامله نداشت (خطا نیست؛ با معاملهٔ بعدی قیمت می‌آید).`);
+  if (hard.length) process.exit(1);
 })().catch((e) => { console.error('ناموفق:', String(e && e.message || e).slice(0, 200)); process.exit(1); });

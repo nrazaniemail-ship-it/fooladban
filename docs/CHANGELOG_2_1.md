@@ -144,3 +144,6 @@
 
 ## 2.1.21
 - `scripts/termux/fooladkar-sync.sh`: همگام‌سازی خودکار بورس روی گوشی (termux-job-scheduler یا cron): نصب با `setup`، تعویض توکن، `run`/`status`/`remove`؛ قفل هم‌زمانی، یک تلاش مجدد، گزارش بدون توکن، توکن در `~/.fooladkar` با دسترسی ۶۰۰ خارج از مخزن. مستندات: `docs/TERMUX_AUTOSYNC.md`. تست: `tests/termux-sync.test.cjs`.
+
+## 2.1.22
+- `ime-termux-sync.cjs`: «نماد بدون معامله در بازه» (`ime_trade_not_found_for_symbol`) دیگر خطا نیست و کد خروج ۱ نمی‌دهد؛ در خروجی جداگانه با `no_recent_trade` می‌آید. فقط خطای واقعی اجرای زمان‌بندی را FAIL می‌کند و تلاش مجدد بی‌فایدهٔ ۶۰ ثانیه‌ای دیگر برای این حالت رخ نمی‌دهد.

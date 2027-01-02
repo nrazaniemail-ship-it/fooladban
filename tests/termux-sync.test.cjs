@@ -25,3 +25,9 @@ test('termux sync: short token rejected by set-token and nothing stored',{skip:!
   const r=spawnSync('bash',[SH,'set-token'],{env:{...process.env,FOOLADKAR_HOME:home},input:'short\n',encoding:'utf8'});
   assert.equal(r.status,1);assert.ok(!fs.existsSync(path.join(home,'ingest-token')));
 });
+test('partitionFailed: no-trade symbols are not hard failures',()=>{
+  const {partitionFailed}=require('../scripts/ime-sync-lib.cjs');
+  const r=partitionFailed([{id:'a',error:'ime_trade_not_found_for_symbol'},{id:'b',error:'worker_http_500'}]);
+  assert.deepEqual(r.idle,['a']);assert.deepEqual(r.hard.map(x=>x.id),['b']);
+  assert.deepEqual(partitionFailed(undefined),{hard:[],idle:[]});
+});
