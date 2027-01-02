@@ -11,18 +11,20 @@ export function sourceId(productKey, symbol) {
   return `ime-${productKey}-${h}`.replace(/[^A-Za-z0-9._:-]/g, "-").slice(0, 120);
 }
 
-/** برای هر نماد آخرین ردیف (با بیشترین حجم در آخرین روز) را نگه می‌دارد. */
+/** برای هر نماد آخرین ردیف (برای مشخصات) و «حجم کل بازه» (برای رتبه‌بندی) را نگه می‌دارد. حجم آخرین روز معیار مناسبی نیست: نماد بزرگی مثل مبارکه ممکن است همان روز حجم کمی داشته باشد. */
 export function latestPerSymbol(rows) {
   const by = new Map();
   for (const r of rows) {
     const symbol = first(r, "Symbol", "symbol");
     if (!symbol) continue;
     const date = first(r, "date", "Date", "TradeDate");
-    const vol = num(first(r, "Quantity", "traded_volume", "traded_tons"));
+    const q = num(first(r, "Quantity", "traded_volume", "traded_tons"));
     const old = by.get(symbol);
-    if (!old || date > old.date || (date === old.date && vol > old.vol)) by.set(symbol, { row: r, date, vol });
+    if (!old) { by.set(symbol, { row: r, date, last: q, vol: q }); continue; }
+    old.vol += q;
+    if (date > old.date || (date === old.date && q > old.last)) { old.row = r; old.date = date; old.last = q; }
   }
-  return [...by.entries()].map(([symbol, v]) => ({ symbol, ...v }));
+  return [...by.entries()].map(([symbol, v]) => ({ symbol, row: v.row, date: v.date, vol: v.vol }));
 }
 
 /**

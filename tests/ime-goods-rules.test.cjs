@@ -33,3 +33,12 @@ test('specific hot-rolled forms and rebar rules are not overridden by IME rules'
   const r=C.resolve({Symbol:'X',GoodsName:'میلگرد',PacketName:'میلگرد آجدار A3 سایز 12 به طول 12 متر',ProducerName:'کاوه'});
   assert.equal(r.key,'rebar');assert.ok(!r.imeRule);
 });
+test('ranking uses total window volume, not last-day volume',async()=>{
+  const lib=await import('../scripts/ime-bootstrap-lib.mjs');
+  const C=globalThis.FooladbanIMECatalog;
+  const mk=(S,Pr,Q,date)=>({Symbol:S,GoodsName:'ورق گرم',PacketName:'سایر',ProducerName:Pr,Price:'1000',Quantity:Q,date});
+  const rows=[mk('BIG','مبارکه',200000,'1405/10/01'),mk('BIG','مبارکه',10,'1405/10/09'),
+    mk('A','الف',5000,'1405/10/09'),mk('B','ب',4000,'1405/10/09'),mk('C','ج',3000,'1405/10/09')];
+  const {plan}=lib.planRegistrations(rows,C,{});
+  assert.deepEqual(plan.map(p=>p.symbol),['BIG','A','B']);
+});
