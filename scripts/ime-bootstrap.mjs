@@ -27,10 +27,20 @@ const say = (s) => { lines.push(s); console.log(s); };
 const todo = [];
 
 async function http(url, init = {}, ms = 30000) {
+  // خطای شبکه (status 0) در Termux گذراست؛ تا ۳ بار با fetch→curl دوباره تلاش می‌شود. خطای HTTP (۴xx/۵xx) تکرار نمی‌شود.
+  let r;
+  for (let i = 0; i < 3; i++) {
+    r = await http1(url, init, ms);
+    if (r.status !== 0) return r;
+    await new Promise((res) => setTimeout(res, 1200 * (i + 1)));
+  }
+  return r;
+}
+async function http1(url, init = {}, ms = 30000) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try {
-    const r = await fetch(url, { ...init, signal: c.signal });
+    const r = await robustFetch(url, { ...init, signal: c.signal });
     let body = null;
     try { body = await r.json(); } catch { /* empty */ }
     return { ok: r.ok, status: r.status, body };
