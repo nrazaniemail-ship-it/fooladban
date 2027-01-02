@@ -20,6 +20,8 @@ const TOKEN_RAW = process.env.FOOLADB_IME_INGEST_TOKEN || "";
 const TOKEN = /^[\x21-\x7e]{24,}$/.test(TOKEN_RAW) ? TOKEN_RAW : ""; // توکن واقعی ASCII و حداقل ۲۴ نویسه؛ مقدار نمونه/فارسی نادیده گرفته می‌شود
 const SAKOO = (process.env.SAKOO_IME_SYNC_URL || "").replace(/\/+$/, "");
 const DRY = process.argv.includes("--dry-run");
+const _di = process.argv.indexOf("--days");
+const DAYS = Math.max(1, Math.min(45, Number(_di >= 0 ? process.argv[_di + 1] : 0) || 30)); // نمادهای کم‌معامله (مثل مبارکه) ممکن است در ۱۴ روز اخیر معامله نداشته باشند
 const lines = [];
 const say = (s) => { lines.push(s); console.log(s); };
 const todo = [];
@@ -61,7 +63,7 @@ async function main() {
   let rows = [], via = "";
   let directErr = null;
   for (let i = 0; i < 4 && !rows.length; i++) { // اتصال موبایل گاهی timeout می‌دهد؛ چند بار تلاش می‌شود
-    try { rows = await sakoo.fetchImeTrades(14, new Date(), robustFetch, 45000); via = "direct"; directErr = null; } catch (e) { directErr = e; if (i < 3) await new Promise((r) => setTimeout(r, 2000)); }
+    try { rows = await sakoo.fetchImeTrades(DAYS, new Date(), robustFetch, 45000); via = "direct"; directErr = null; } catch (e) { directErr = e; if (i < 3) await new Promise((r) => setTimeout(r, 2000)); }
   }
   if (directErr) { const e = directErr; say(`- دریافت مستقیم از IME (از GitHub): ناموفق (${String(e.message).slice(0, 60)}) — طبیعی است؛ IME معمولاً فقط از ایران در دسترس است`); }
   if (!rows.length && SAKOO && TOKEN) {
