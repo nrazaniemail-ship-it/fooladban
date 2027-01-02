@@ -141,3 +141,6 @@
 
 ## 2.1.20
 - `ime-bootstrap.mjs`: درخواست‌های Worker (سلامت و ثبت نماد) با fetch→curl و تا ۳ بار تلاش مجدد در خطای گذرای شبکه (status 0) انجام می‌شود؛ قبلاً دو نماد با «✗ … : 0» ثبت نمی‌شد.
+
+## 2.1.21
+- `scripts/termux/fooladkar-sync.sh`: همگام‌سازی خودکار بورس روی گوشی (termux-job-scheduler یا cron): نصب با `setup`، تعویض توکن، `run`/`status`/`remove`؛ قفل هم‌زمانی، یک تلاش مجدد، گزارش بدون توکن، توکن در `~/.fooladkar` با دسترسی ۶۰۰ خارج از مخزن. مستندات: `docs/TERMUX_AUTOSYNC.md`. تست: `tests/termux-sync.test.cjs`.
